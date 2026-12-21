@@ -1,0 +1,10 @@
+node_modules/
+dist/
+dist-single/
+test-results/
+# browser tests save screenshots here
+production/
+.env
+.env.local
+.env.*.local
+*.log
