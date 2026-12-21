@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="96" viewBox="0 0 128 96">
+  <ellipse cx="64" cy="74" rx="46" ry="20" fill="#2E1E14" opacity="0.22"/>
+  <polygon points="24,56 64,76 104,56 64,36" fill="#B88B5A" stroke="#5C3D28" stroke-width="2"/>
+  <!-- Market canopy & produce baskets -->
+  <circle cx="46" cy="58" r="5" fill="#C85A32" stroke="#5C3D28" stroke-width="1.5"/>
+  <circle cx="64" cy="64" r="5" fill="#6E9B43" stroke="#5C3D28" stroke-width="1.5"/>
+  <circle cx="82" cy="58" r="5" fill="#E5A93C" stroke="#5C3D28" stroke-width="1.5"/>
+  <polygon points="16,32 64,50 112,32 64,12" fill="#E09124" stroke="#5C3D28" stroke-width="2"/>
+  <polygon points="40,22 64,32 88,22 64,12" fill="#F3EAD3" opacity="0.85"/>
+</svg>

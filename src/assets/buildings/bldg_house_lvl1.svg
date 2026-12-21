@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="96" viewBox="0 0 128 96">
+  <!-- Ground shadow -->
+  <ellipse cx="64" cy="74" rx="46" ry="20" fill="#2E1E14" opacity="0.22"/>
+  <!-- Stone foundation -->
+  <polygon points="22,56 64,77 106,56 64,35" fill="#8C7B6B" stroke="#5C3D28" stroke-width="2"/>
+  <!-- Left limewash wall -->
+  <polygon points="26,54 64,73 64,45 26,26" fill="#F3EAD3" stroke="#5C3D28" stroke-width="2"/>
+  <!-- Right shaded wall -->
+  <polygon points="64,73 102,54 102,26 64,45" fill="#DDD0B3" stroke="#5C3D28" stroke-width="2"/>
+  <!-- Wooden door & window -->
+  <polygon points="38,60 48,65 48,47 38,42" fill="#5C3D28"/>
+  <polygon points="74,60 88,53 88,43 74,50" fill="#3D8B8E" stroke="#5C3D28" stroke-width="1.5"/>
+  <!-- Javanese limasan terracotta genteng roof -->
+  <polygon points="14,32 64,53 64,14 38,16" fill="#C85A32" stroke="#5C3D28" stroke-width="2"/>
+  <polygon points="64,53 114,32 90,16 64,14" fill="#B24A26" stroke="#5C3D28" stroke-width="2"/>
+  <polygon points="38,16 64,14 90,16 64,6" fill="#D96B43" stroke="#5C3D28" stroke-width="2"/>
+  <!-- Potted plant accent -->
+  <circle cx="55" cy="70" r="4" fill="#6E9B43" stroke="#5C3D28" stroke-width="1"/>
+</svg>

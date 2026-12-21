@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="72" viewBox="0 0 128 72">
+  <!-- Outer mud bund -->
+  <polygon points="64,4 124,34 64,64 4,34" fill="#8E6B43" stroke="#5C3D28" stroke-width="2"/>
+  <!-- Irrigated sawah water surface -->
+  <polygon points="64,10 114,34 64,58 14,34" fill="#5A8F69"/>
+  <!-- Water reflection sheen -->
+  <polygon points="64,14 96,30 64,46 32,30" fill="#3D8B8E" opacity="0.35"/>
+  <!-- Rice seedling rows -->
+  <g stroke="#6E9B43" stroke-width="2.5" stroke-linecap="round">
+    <line x1="44" y1="28" x2="44" y2="21"/>
+    <line x1="56" y1="22" x2="56" y2="15"/>
+    <line x1="72" y1="22" x2="72" y2="15"/>
+    <line x1="84" y1="28" x2="84" y2="21"/>
+    <line x1="36" y1="36" x2="36" y2="29"/>
+    <line x1="52" y1="36" x2="52" y2="29"/>
+    <line x1="68" y1="36" x2="68" y2="29"/>
+    <line x1="88" y1="36" x2="88" y2="29"/>
+    <line x1="50" y1="44" x2="50" y2="37"/>
+    <line x1="64" y1="48" x2="64" y2="41"/>
+    <line x1="78" y1="44" x2="78" y2="37"/>
+  </g>
+</svg>

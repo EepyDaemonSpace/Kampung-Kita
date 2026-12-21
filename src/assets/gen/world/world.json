@@ -1,0 +1,50 @@
+{
+  "world_hill": {
+    "width": 260,
+    "height": 224
+  },
+  "world_hut": {
+    "width": 112,
+    "height": 114
+  },
+  "world_jukung": {
+    "width": 96,
+    "height": 77
+  },
+  "world_jungle_a": {
+    "width": 118,
+    "height": 128
+  },
+  "world_jungle_b": {
+    "width": 108,
+    "height": 104
+  },
+  "world_jungle_c": {
+    "width": 108,
+    "height": 122
+  },
+  "world_palm_beach": {
+    "width": 62,
+    "height": 76
+  },
+  "world_peak_a": {
+    "width": 420,
+    "height": 350
+  },
+  "world_peak_b": {
+    "width": 440,
+    "height": 374
+  },
+  "world_rock_a": {
+    "width": 62,
+    "height": 56
+  },
+  "world_rock_b": {
+    "width": 54,
+    "height": 44
+  },
+  "world_volcano": {
+    "width": 680,
+    "height": 471
+  }
+}

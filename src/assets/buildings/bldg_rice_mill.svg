@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="96" viewBox="0 0 128 96">
+  <ellipse cx="64" cy="74" rx="46" ry="20" fill="#2E1E14" opacity="0.22"/>
+  <polygon points="24,54 64,74 64,42 24,22" fill="#D9C29C" stroke="#5C3D28" stroke-width="2"/>
+  <polygon points="64,74 104,54 104,22 64,42" fill="#C4AA82" stroke="#5C3D28" stroke-width="2"/>
+  <!-- Mill hopper & sacks -->
+  <polygon points="74,64 92,55 92,40 74,49" fill="#5C3D28"/>
+  <ellipse cx="42" cy="66" rx="7" ry="4" fill="#F3EAD3" stroke="#5C3D28" stroke-width="1.5"/>
+  <ellipse cx="50" cy="70" rx="7" ry="4" fill="#E5A93C" stroke="#5C3D28" stroke-width="1.5"/>
+  <!-- Gold-trimmed roof -->
+  <polygon points="16,28 64,48 112,28 64,6" fill="#E5A93C" stroke="#5C3D28" stroke-width="2"/>
+  <polygon points="64,6 112,28 64,48" fill="#C98D26" opacity="0.4"/>
+</svg>

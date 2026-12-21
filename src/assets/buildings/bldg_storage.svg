@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="96" viewBox="0 0 128 96">
+  <ellipse cx="64" cy="74" rx="46" ry="20" fill="#2E1E14" opacity="0.22"/>
+  <!-- Lumbung Desa (Javanese rice barn) -->
+  <polygon points="30,58 64,75 64,46 30,29" fill="#B88B5A" stroke="#5C3D28" stroke-width="2"/>
+  <polygon points="64,75 98,58 98,29 64,46" fill="#9E7347" stroke="#5C3D28" stroke-width="2"/>
+  <polygon points="20,34 64,52 108,34 64,4" fill="#C85A32" stroke="#5C3D28" stroke-width="2"/>
+  <rect x="42" y="52" width="10" height="12" fill="#5C3D28"/>
+</svg>

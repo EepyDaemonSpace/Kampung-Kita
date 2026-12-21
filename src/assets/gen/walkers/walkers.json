@@ -1,0 +1,38 @@
+{
+  "walk_anak": {
+    "frameWidth": 32,
+    "frameHeight": 64,
+    "width": 16.0,
+    "height": 32.0
+  },
+  "walk_ibu": {
+    "frameWidth": 40,
+    "frameHeight": 80,
+    "width": 20.0,
+    "height": 40.0
+  },
+  "walk_kakek": {
+    "frameWidth": 40,
+    "frameHeight": 76,
+    "width": 20.0,
+    "height": 38.0
+  },
+  "walk_pedagang": {
+    "frameWidth": 43,
+    "frameHeight": 80,
+    "width": 21.5,
+    "height": 40.0
+  },
+  "walk_pengrajin": {
+    "frameWidth": 44,
+    "frameHeight": 80,
+    "width": 22.0,
+    "height": 40.0
+  },
+  "walk_petani": {
+    "frameWidth": 50,
+    "frameHeight": 80,
+    "width": 25.0,
+    "height": 40.0
+  }
+}
