@@ -1,0 +1,143 @@
+/**
+ * Opening new land by logging it (design/gdd/forest-logging.md). The land outside the camp is
+ * forest in 2x2 patches; a woodcutter chops one on a timer and the player hauls the wood out,
+ * which opens the patch. No koin, level or population is asked. Pure and deterministic.
+ */
+import { ECONOMY } from '@/data/balance/economy';
+import { random } from '@/domain/orders/orders';
+import type { GameState } from '@/domain/world/starterWorld';
+import type { TerrainType, WorldState } from '@/domain/world/types';
+
+export const PATCH = 2;
+const F = ECONOMY.forest;
+
+export type PatchType = keyof typeof F.patches;
+export type Axe = 1 | 2 | 3;
+export interface LoggingJob {
+  /** `px,py` in patches. */
+  patch: string;
+  readyAt: number;
+}
+
+export type LoggingError =
+  | 'OFF_LAND'
+  | 'ALREADY_OPEN'
+  | 'BEING_LOGGED'
+  | 'NOT_BESIDE_LAND'
+  | 'NEEDS_TOOL'
+  | 'NO_WOODCUTTER'
+  | 'NOT_LOGGING'
+  | 'NOT_READY'
+  | 'INSUFFICIENT_INPUTS'
+  | 'AXE_AT_BEST';
+
+export const patchKey = (px: number, py: number): string => `${px},${py}`;
+export const patchAt = (x: number, y: number) => ({ px: Math.floor(x / PATCH), py: Math.floor(y / PATCH) });
+
+/** A repeatable number for one patch of one save. */
+const roll = (seed: number, px: number, py: number, salt: number): number =>
+  random((seed ^ Math.imul(px + 1, 0x27d4eb2d) ^ Math.imul(py + 1, 0x165667b1) ^ Math.imul(salt, 0x9e3779b1)) >>> 0)();
+
+export function patchType(seed: number, px: number, py: number): PatchType {
+  // bush beside the first camp (6x6 now, 10x10 in older towns), so logging can always start
+  if (((px === 3 || px === 5) && py < 3) || ((px === 1 || px === 2) && py === 3)) return 'semak';
+  let left = roll(seed, px, py, 1);
+  for (const [type, patch] of Object.entries(F.patches)) {
+    left -= patch.share;
+    if (left < 0) return type as PatchType;
+  }
+  return 'batu';
+}
+
+export const isFertile = (seed: number, px: number, py: number): boolean => roll(seed, px, py, 2) < F.fertileChance;
+
+const tiles = (px: number, py: number) =>
+  [0, 1].flatMap((dy) => [0, 1].map((dx) => ({ x: px * PATCH + dx, y: py * PATCH + dy })));
+
+/** How many patches may be logged at once. */
+export const woodcutters = (world: WorldState, extra = false): number =>
+  Math.min(F.woodcuttersMax, F.woodcutters + (extra ? 1 : 0) + world.buildings.filter((b) => b.definitionId === 'rumah_penebang').length);
+
+/** Why this patch cannot be started, or null when it can. */
+export function patchBlocker(state: GameState, px: number, py: number): LoggingError | null {
+  const { world } = state;
+  // the outer two rows of the map are sea
+  if (px < 0 || py < 0 || (px + 1) * PATCH > world.width - 2 || (py + 1) * PATCH > world.height - 2) return 'OFF_LAND';
+  const own = tiles(px, py);
+  if (own.every((t) => world.unlockedCells[t.y][t.x])) return 'ALREADY_OPEN';
+  if (state.logging.some((job) => job.patch === patchKey(px, py))) return 'BEING_LOGGED';
+  const beside = own.some((t) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => world.unlockedCells[t.y + dy]?.[t.x + dx]));
+  if (!beside) return 'NOT_BESIDE_LAND';
+  // the other tools are owned from the start; only old trees wait for a sharper axe
+  if (F.patches[patchType(state.orderSeed, px, py)].needs === 'kapak_tajam' && state.axe < 2) return 'NEEDS_TOOL';
+  if (state.logging.length >= woodcutters(world, state.extraCrew)) return 'NO_WOODCUTTER';
+  return null;
+}
+
+export const loggingMs = (type: PatchType, axe: Axe): number =>
+  F.patches[type].minutes * (axe === 3 ? 1 - F.toolUpgrades.kapak_besar.speed : 1) * 60_000;
+
+/** How long chopping this patch takes now: the very first falls in seconds, so a new player is not left waiting. */
+export function chopMs(state: GameState, px: number, py: number): number {
+  const first = state.logging.length === 0 && state.world.unlockedCells.reduce((sum, row) => sum + row.filter(Boolean).length, 0) === ECONOMY.founding.camp ** 2;
+  return first ? ECONOMY.founding.firstChopSeconds * 1000 : loggingMs(patchType(state.orderSeed, px, py), state.axe);
+}
+
+type Result = { ok: true; state: GameState } | { ok: false; error: LoggingError };
+
+export function startLogging(state: GameState, px: number, py: number, nowMs: number): Result {
+  const error = patchBlocker(state, px, py);
+  if (error) return { ok: false, error };
+  const readyAt = nowMs + chopMs(state, px, py);
+  return { ok: true, state: { ...state, logging: [...state.logging, { patch: patchKey(px, py), readyAt }] } };
+}
+
+/** Takes the wood of a finished patch and opens its land. */
+export function haulLogs(state: GameState, px: number, py: number, nowMs: number): Result {
+  const job = state.logging.find((j) => j.patch === patchKey(px, py));
+  if (!job) return { ok: false, error: 'NOT_LOGGING' };
+  if (job.readyAt > nowMs) return { ok: false, error: 'NOT_READY' };
+
+  const type = patchType(state.orderSeed, px, py);
+  const materials = { ...state.materials };
+  Object.entries(F.patches[type].yields as Record<string, number>).forEach(([id, amount], i) => {
+    // a fraction is the chance of one more
+    const found = Math.floor(amount) + (roll(state.orderSeed, px, py, 10 + i) < amount % 1 ? 1 : 0);
+    if (found) materials[id] = (materials[id] ?? 0) + found;
+  });
+
+  const fertile = isFertile(state.orderSeed, px, py);
+  const unlockedCells = state.world.unlockedCells.map((row) => [...row]);
+  const terrain: TerrainType[][] = state.world.terrain.map((row) => [...row]);
+  for (const { x, y } of tiles(px, py)) {
+    unlockedCells[y][x] = true;
+    if (fertile && terrain[y][x] === 'grass') terrain[y][x] = 'fertile';
+  }
+
+  return {
+    ok: true,
+    state: {
+      ...state,
+      materials,
+      logging: state.logging.filter((j) => j !== job),
+      world: { ...state.world, unlockedCells, terrain },
+    },
+  };
+}
+
+/** The next axe: sharpened to fell old trees, then bigger to work faster. */
+export function axeUpgrade(axe: Axe): { kayu: number; parang: number } | null {
+  const next = axe === 1 ? F.toolUpgrades.kapak_tajam : axe === 2 ? F.toolUpgrades.kapak_besar : null;
+  return next && { kayu: next.kayu, parang: next.parang };
+}
+
+export function sharpenAxe(state: GameState): Result {
+  const cost = axeUpgrade(state.axe);
+  if (!cost) return { ok: false, error: 'AXE_AT_BEST' };
+  const materials = { ...state.materials };
+  for (const [id, amount] of Object.entries(cost)) {
+    if ((materials[id] ?? 0) < amount) return { ok: false, error: 'INSUFFICIENT_INPUTS' };
+    materials[id] -= amount;
+  }
+  return { ok: true, state: { ...state, materials, axe: (state.axe + 1) as Axe } };
+}

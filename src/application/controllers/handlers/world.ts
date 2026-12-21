@@ -1,0 +1,386 @@
+import { landmarkLocked } from '@/domain/projects/projects';
+/** Commands for placing, moving and removing buildings, and logging. */
+import { ECONOMY } from '@/data/balance/economy';
+import { buildingFor, STARTER_BUILDINGS, buildCost } from '@/data/buildings/starterBuildings';
+import { createEmptyPlot } from '@/domain/farming/farming';
+import { createLivestockState } from '@/domain/livestock/livestock';
+import { haulLogs, isFertile, PATCH, patchAt, sharpenAxe, startLogging } from '@/domain/forest/logging';
+import { helperSlots } from '@/domain/trust/trust';
+import { buildPlan, isBuilt, queueStart, extraBuilders } from '@/domain/town/construction';
+import { needsMet, nextStage, residentsOf } from '@/domain/town/needs';
+import { createFactoryState } from '@/domain/production/production';
+import { populationCap } from '@/domain/town/town';
+import { getFootprintCells, isCellOccupied, validateMove, validatePlacement } from '@/domain/world/placement';
+import type { PlacedBuilding } from '@/domain/world/types';
+import { happiness, mood } from '@/domain/town/happiness';
+import type { Command, CommandResult, GameController } from '../gameController';
+
+export function onPlaceBuilding(c: GameController, command: Command<'PLACE_BUILDING'>): CommandResult {
+  // a shop decoration is placed only once it has been bought
+  if (command.definitionId.startsWith('shop_') && !c.state.owned.includes(command.definitionId)) return { ok: false, error: 'LOCKED' };
+  if (landmarkLocked(c.state, command.definitionId)) return { ok: false, error: 'LOCKED' };
+  const def = buildingFor(command.definitionId, c.state.world.buildings);
+  const cost = def ? buildCost(def, c.state.world.buildings) : 0;
+  const validation = validatePlacement(
+    c.state.world,
+    def && { ...def, cost },
+    command.originX,
+    command.originY,
+    c.state.currency,
+    c.state.level,
+    c.state.population,
+  );
+
+  if (!validation.valid || !def) {
+    const error = validation.error ?? 'DEFINITION_NOT_FOUND';
+    c.events.emit({ type: 'PLACEMENT_REJECTED', error });
+    return { ok: false, error };
+  }
+
+  // nobody moves to a town that cannot feed or look after the people it has
+  if (def.id === 'rumah' && c.state.level >= ECONOMY.needs.foodLevel && mood(happiness(c.state)) === 'unhappy') return { ok: false, error: 'TOWN_UNHAPPY' };
+
+  const plan = buildPlan(c.state.world.buildings, def, command.timestampMs, extraBuilders(c.state));
+  const owed = Object.entries(plan.materials);
+  if (owed.some(([id, amount]) => (c.state.materials[id] ?? 0) < amount)) return { ok: false, error: 'INSUFFICIENT_INPUTS' };
+
+  const building: PlacedBuilding = {
+    instanceId: `bldg_${c.state.nextInstanceSeq}`,
+    definitionId: def.id,
+    originX: command.originX,
+    originY: command.originY,
+    footprint: { ...def.footprint },
+    placedAt: command.timestampMs,
+    readyAt: plan.readyAt,
+    level: 1,
+    spent: { koin: cost, materials: plan.materials },
+  };
+
+  if (def.id === 'road') {
+    const nextTerrain = c.state.world.terrain.map((row) => [...row]);
+    nextTerrain[command.originY][command.originX] = 'road';
+  c.state = {
+      ...c.state,
+      currency: c.state.currency - cost,
+      world: {
+        ...c.state.world,
+        terrain: nextTerrain,
+      },
+    };
+    c.events.emit({
+      type: 'BUILDING_PLACED',
+      building,
+      remainingCurrency: c.state.currency,
+    });
+    c.notifyState();
+    return { ok: true, building };
+  }
+
+  const cropPlots =
+    def.category === 'agriculture'
+      ? [...c.state.cropPlots, createEmptyPlot(building.instanceId)]
+      : c.state.cropPlots;
+
+  const livestock =
+    def.category === 'livestock'
+      ? [
+          ...c.state.livestock,
+          createLivestockState(building.instanceId, def.id),
+        ]
+      : c.state.livestock;
+
+  const factories =
+    def.category === 'production'
+      ? [
+          ...c.state.factories,
+          createFactoryState(building.instanceId, def.id),
+        ]
+      : c.state.factories;
+
+  const populationGain =
+    def.category === 'residential' ? ECONOMY.house.population : 0;
+
+  const materials = { ...c.state.materials };
+  for (const [id, amount] of owed) materials[id] -= amount;
+
+  c.state = {
+    ...c.state,
+    currency: c.state.currency - cost,
+    materials,
+    nextInstanceSeq: c.state.nextInstanceSeq + 1,
+    population: c.state.population + populationGain,
+    cropPlots,
+    livestock,
+    factories,
+    world: {
+      ...c.state.world,
+      buildings: [...c.state.world.buildings, building],
+    },
+  };
+
+  c.events.emit({
+    type: 'BUILDING_PLACED',
+    building,
+    remainingCurrency: c.state.currency,
+  });
+  c.notifyState();
+  return { ok: true, building };
+}
+
+export function onRotateBuilding(c: GameController, command: Command<'ROTATE_BUILDING'>): CommandResult {
+  const bldg = c.state.world.buildings.find(
+    (b) => b.instanceId === command.buildingInstanceId,
+  );
+  const def = bldg && STARTER_BUILDINGS[bldg.definitionId];
+  if (!bldg || !def) return { ok: false, error: 'BUILDING_NOT_FOUND' };
+  // Mirroring a long building turns its footprint too, so that must still fit.
+  const footprint = { width: bldg.footprint.height, height: bldg.footprint.width };
+  const check = validateMove(
+    c.state.world,
+    { ...def, footprint },
+    bldg.instanceId,
+    bldg.originX,
+    bldg.originY,
+  );
+  if (footprint.width !== footprint.height && !check.valid) return { ok: false, error: check.error };
+
+  c.state = {
+    ...c.state,
+    world: {
+      ...c.state.world,
+      buildings: c.state.world.buildings.map((b) =>
+        b.instanceId === bldg.instanceId ? { ...b, footprint, flipped: !b.flipped } : b,
+      ),
+    },
+  };
+  c.notifyState();
+  return { ok: true };
+}
+
+export function onMoveBuilding(c: GameController, command: Command<'MOVE_BUILDING'>): CommandResult {
+  const bldg = c.state.world.buildings.find(
+    (b) => b.instanceId === command.buildingInstanceId,
+  );
+  const def = bldg && STARTER_BUILDINGS[bldg.definitionId];
+  if (!bldg || !def) return { ok: false, error: 'BUILDING_NOT_FOUND' };
+  const check = validateMove(
+    c.state.world,
+    { ...def, footprint: bldg.footprint },
+    bldg.instanceId,
+    command.originX,
+    command.originY,
+  );
+  if (!check.valid) return { ok: false, error: check.error };
+
+  // Queues, herds and crops are keyed by instance, so they travel along.
+  c.state = {
+    ...c.state,
+    world: {
+      ...c.state.world,
+      buildings: c.state.world.buildings.map((b) =>
+        b.instanceId === bldg.instanceId
+          ? { ...b, originX: command.originX, originY: command.originY }
+          : b,
+      ),
+    },
+  };
+  c.notifyState();
+  return { ok: true };
+}
+
+export function onRemoveBuilding(c: GameController, command: Command<'REMOVE_BUILDING'>): CommandResult {
+  const bldg = c.state.world.buildings.find(
+    (b) => b.instanceId === command.buildingInstanceId,
+  );
+  if (!bldg) return { ok: false, error: 'BUILDING_NOT_FOUND' };
+
+  const factory = c.state.factories.find(
+    (f) => f.buildingInstanceId === bldg.instanceId,
+  );
+  if (factory && factory.jobs.length > 0) {
+    return { ok: false, error: 'FACTORY_NOT_IDLE' };
+  }
+  const herd = c.state.livestock.find((l) => l.buildingInstanceId === bldg.instanceId);
+  if (herd?.animals.some((a) => a.status !== 'IDLE')) {
+    return { ok: false, error: 'ANIMALS_BUSY' };
+  }
+
+  const def = STARTER_BUILDINGS[bldg.definitionId];
+  const populationLoss = def?.category === 'residential' ? residentsOf(bldg) : 0;
+  const population = c.state.population - populationLoss;
+  // A house cannot go while a workshop or field still depends on its people.
+  const others = c.state.world.buildings.filter((b) => b.instanceId !== bldg.instanceId);
+  const overfull =
+    populationCap(others) < populationCap(c.state.world.buildings) &&
+    population > populationCap(others);
+  const stranded =
+    overfull ||
+    (populationLoss > 0 &&
+    others.some(
+      (b) => (STARTER_BUILDINGS[b.definitionId]?.requiresPopulation ?? 0) > population,
+    ));
+  if (stranded) return { ok: false, error: 'PEOPLE_NEEDED' };
+  // a free field pays nothing back, or placing and removing it would mint koin
+  const free =
+    bldg.definitionId === 'sawah' &&
+    c.state.world.buildings.filter((b) => b.definitionId === 'sawah').length <= ECONOMY.founding.freeSawah;
+  const unbuilt = bldg.level === 1 && !isBuilt(bldg, c.state.lastSimAt);
+  const refund = unbuilt ? (bldg.spent?.koin ?? 0) : def && !free ? Math.floor(def.cost * 0.5) : 0;
+  const returned = unbuilt ? (bldg.spent?.materials ?? {}) : {};
+  c.removal = { at: c.state.lastSimAt, state: c.state, buildingId: bldg.instanceId, refund, returned };
+
+  c.state = {
+    ...c.state,
+    currency: c.state.currency + refund,
+    materials: Object.entries(returned).reduce((m, [id, amount]) => ({ ...m, [id]: (m[id] ?? 0) + amount }), c.state.materials),
+    population,
+    // the neighbour who helped here is free to help elsewhere
+    helped: c.state.helped.filter((id) => id !== bldg.instanceId),
+    cropPlots: c.state.cropPlots.filter(
+      (p) => p.buildingInstanceId !== bldg.instanceId,
+    ),
+    livestock: c.state.livestock.filter(
+      (l) => l.buildingInstanceId !== bldg.instanceId,
+    ),
+    factories: c.state.factories.filter(
+      (f) => f.buildingInstanceId !== bldg.instanceId,
+    ),
+    world: {
+      ...c.state.world,
+      buildings: c.state.world.buildings.filter(
+        (b) => b.instanceId !== bldg.instanceId,
+      ),
+    },
+  };
+  c.notifyState();
+  return { ok: true };
+}
+
+export function onUpgradeHouse(c: GameController, command: Command<'UPGRADE_HOUSE'>): CommandResult {
+  const house = c.state.world.buildings.find((b) => b.instanceId === command.buildingInstanceId);
+  const stage = house?.definitionId === 'rumah' ? nextStage(house) : null;
+  if (!house || !stage) return { ok: false, error: 'BUILDING_NOT_FOUND' };
+  if (!isBuilt(house, c.state.lastSimAt)) return { ok: false, error: 'UNDER_CONSTRUCTION' };
+  const met = needsMet(c.state.world, house, c.state.lastSimAt) as string[];
+  if (stage.needs.some((need) => !met.includes(need))) return { ok: false, error: 'NEEDS_MISSING' };
+  const price = Object.entries(stage.cost as Record<string, number>);
+  if (price.some(([id, amount]) => (c.state.materials[id] ?? 0) < amount)) return { ok: false, error: 'INSUFFICIENT_INPUTS' };
+
+  const gain = residentsOf({ ...house, level: house.level + 1 }) - residentsOf(house);
+  if (c.state.population + gain > populationCap(c.state.world.buildings)) return { ok: false, error: 'POPULATION_LIMIT' };
+
+  const materials = { ...c.state.materials };
+  for (const [id, amount] of price) materials[id] -= amount;
+  const grown = {
+    ...house,
+    level: house.level + 1,
+    readyAt: queueStart(c.state.world.buildings, command.timestampMs, extraBuilders(c.state)) + stage.minutes * 60_000,
+  };
+  c.state = {
+    ...c.state,
+    materials,
+    population: c.state.population + residentsOf(grown) - residentsOf(house),
+    world: { ...c.state.world, buildings: c.state.world.buildings.map((b) => (b === house ? grown : b)) },
+  };
+  c.notifyState();
+  return { ok: true };
+}
+
+export function onLogging(c: GameController, command: Command<'START_LOGGING' | 'HAUL_LOGS' | 'SHARPEN_AXE'>): CommandResult {
+  const res =
+    command.type === 'SHARPEN_AXE'
+      ? sharpenAxe(c.state)
+      : (command.type === 'START_LOGGING' ? startLogging : haulLogs)(
+          c.state,
+          patchAt(command.x, command.y).px,
+          patchAt(command.x, command.y).py,
+          command.timestampMs,
+        );
+  if (!res.ok) return { ok: false, error: res.error };
+  c.state = res.state;
+  c.notifyState();
+  return { ok: true };
+}
+
+export function onUndoRemove(c: GameController, _command: Command<'UNDO_REMOVE'>): CommandResult {
+  const last = c.removal;
+  if (!last || c.state.lastSimAt - last.at > 10_000) return { ok: false, error: 'NOTHING_TO_UNDO' };
+  const building = last.state.world.buildings.find((b) => b.instanceId === last.buildingId)!;
+  const taken = getFootprintCells(building.originX, building.originY, building.footprint.width, building.footprint.height);
+  if (taken.some((cell) => isCellOccupied(c.state.world.buildings, cell.x, cell.y))) return { ok: false, error: 'COLLISION' };
+  if (c.state.currency < last.refund) return { ok: false, error: 'INSUFFICIENT_CURRENCY' };
+  const returned = Object.entries(last.returned);
+  if (returned.some(([id, amount]) => (c.state.materials[id] ?? 0) < amount)) return { ok: false, error: 'INSUFFICIENT_INPUTS' };
+  // another may have been built, or people may have moved in, since the removal
+  const count = (list: PlacedBuilding[]) => list.filter((b) => b.definitionId === building.definitionId).length;
+  const max = buildingFor(building.definitionId, c.state.world.buildings)?.maxCount;
+  if (max !== undefined && count(c.state.world.buildings) >= Math.max(max, count(last.state.world.buildings))) {
+    return { ok: false, error: 'MAX_COUNT_REACHED' };
+  }
+  const residents = STARTER_BUILDINGS[building.definitionId]?.category === 'residential' ? residentsOf(building) : 0;
+  if (residents && c.state.population + residents > Math.max(populationCap(c.state.world.buildings), last.state.population)) {
+    return { ok: false, error: 'POPULATION_LIMIT' };
+  }
+  const helpedAgain = last.state.helped.includes(last.buildingId) && c.state.helped.length < helperSlots(c.state);
+
+  const mine = <T extends { buildingInstanceId: string }>(list: T[]) => list.filter((x) => x.buildingInstanceId === last.buildingId);
+  c.removal = null;
+  c.state = {
+    ...c.state,
+    currency: c.state.currency - last.refund,
+    population: c.state.population + residents,
+    materials: returned.reduce((m, [id, amount]) => ({ ...m, [id]: m[id] - amount }), c.state.materials),
+    helped: helpedAgain ? [...c.state.helped, last.buildingId] : c.state.helped,
+    cropPlots: [...c.state.cropPlots, ...mine(last.state.cropPlots)],
+    livestock: [...c.state.livestock, ...mine(last.state.livestock)],
+    factories: [...c.state.factories, ...mine(last.state.factories)],
+    world: { ...c.state.world, buildings: [...c.state.world.buildings, building] },
+  };
+  c.notifyState();
+  return { ok: true };
+}
+
+/** Spare building materials go for a little koin, so a pile never just sits. */
+export function onSellMaterial(c: GameController, command: Command<'SELL_MATERIAL'>): CommandResult {
+  const price = (ECONOMY.materialPrices as Record<string, number>)[command.materialId];
+  const have = c.state.materials[command.materialId] ?? 0;
+  if (!price || !Number.isInteger(command.quantity) || command.quantity < 1 || command.quantity > have) return { ok: false, error: 'INSUFFICIENT_QUANTITY' };
+  c.state = {
+    ...c.state,
+    currency: c.state.currency + price * command.quantity,
+    materials: { ...c.state.materials, [command.materialId]: have - command.quantity },
+  };
+  c.notifyState();
+  return { ok: true };
+}
+
+/** Fertile ground becomes plain grass; only empty ground can be cleared. */
+export function onClearSoil(c: GameController, command: Command<'CLEAR_SOIL'>): CommandResult {
+  const { x, y } = command;
+  const built = c.state.world.buildings.some(
+    (b) => x >= b.originX && x < b.originX + b.footprint.width && y >= b.originY && y < b.originY + b.footprint.height,
+  );
+  if (c.state.world.terrain[y]?.[x] !== 'fertile' || built) return { ok: false, error: 'NOT_FERTILE' };
+  const terrain = c.state.world.terrain.map((row) => [...row]);
+  // shortcut: a road laid here and lifted again brings the rich soil back; store cleared cells if that matters
+  terrain[y][x] = 'grass';
+  c.state = { ...c.state, world: { ...c.state.world, terrain } };
+  c.notifyState();
+  return { ok: true };
+}
+
+export function onRemoveRoad(c: GameController, command: Command<'REMOVE_ROAD'>): CommandResult {
+  if (c.state.world.terrain[command.y]?.[command.x] !== 'road') return { ok: false, error: 'NOT_A_ROAD' };
+  const { px, py } = patchAt(command.x, command.y);
+  const camp = ECONOMY.founding.camp / PATCH;
+  const terrain = c.state.world.terrain.map((row) => [...row]);
+  // rich soil that logging found is still there under the road
+  terrain[command.y][command.x] = (px >= camp || py >= camp) && isFertile(c.state.orderSeed, px, py) ? 'fertile' : 'grass';
+  c.state = {
+    ...c.state,
+    currency: c.state.currency + Math.floor(ECONOMY.buildings.road.cost * 0.5),
+    world: { ...c.state.world, terrain },
+  };
+  c.notifyState();
+  return { ok: true };
+}
