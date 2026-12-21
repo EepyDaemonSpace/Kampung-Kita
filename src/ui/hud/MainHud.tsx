@@ -1,0 +1,300 @@
+import { ITEM_ICONS } from '@/data/assets/itemIcons';
+import { getItemCount } from '@/domain/inventory/inventory';
+import { useState } from 'react';
+import React, { useEffect } from 'react';
+import { currentSeason } from '@/domain/season/fieldRules';
+import { msUntilTurn, otherSeason } from '@/domain/season/season';
+import { ECONOMY, unlocksAt } from '@/data/balance/economy';
+import { happiness, mood, taxDue } from '@/domain/town/happiness';
+import { activeEvent } from '@/domain/events/events';
+import { formatTime } from '@/shared/formatTime';
+import { claimableDistricts } from '@/domain/world/districts';
+import { claimable } from '@/domain/daily/claimable';
+import { XP_THRESHOLDS } from '@/data/balance/progression';
+import { unlockNameKey } from '@/data/localization/unlockNames';
+import { t } from '@/data/localization/strings';
+import { getUsedCapacity } from '@/domain/inventory/inventory';
+import { readyThings, restartable } from '@/domain/town/ready';
+import { SPRITE_MANIFEST } from '@/data/assets/spriteManifest';
+import { STARTER_BUILDINGS } from '@/data/buildings/starterBuildings';
+import { TipsList } from '@/ui/hud/TipsList';
+import { useGameStore } from '@/ui/stores/useGameStore';
+import { cycleOn, isNight, msUntilChange, townLit } from '@/domain/daylight/cycle';
+import { Icon } from '@/ui/theme';
+
+
+// long enough to read, and to reach for Undo
+const ERROR_MS = 4_000;
+const UNDO_MS = 6_000;
+
+export function MainHud(): React.ReactElement {
+  const {
+    snapshot,
+    placingBuildingId,
+    lastError,
+    locale,
+    buildMenuOpen,
+    inventoryOpen,
+    ordersOpen,
+    townOpen,
+    townSection,
+    toggleBuildMenu,
+    toggleInventory,
+    toggleOrders,
+    toggleTown,
+    spot,
+    openTown,
+    toggleSettings,
+    cancelPlacing,
+    removedAt,
+    setRemovedAt,
+    dispatch,
+    setLastError,
+    goHome,
+    news,
+  } = useGameStore();
+  const [clockOpen, setClockOpen] = useState(false);
+  const undoable = removedAt !== null && snapshot !== null && snapshot.lastSimAt - removedAt <= 10_000;
+  useEffect(() => {
+    if (!lastError) return;
+    const timer = window.setTimeout(() => setLastError(null), ERROR_MS);
+    return () => window.clearTimeout(timer);
+  }, [lastError, setLastError]);
+  useEffect(() => {
+    if (removedAt === null) return;
+    const timer = window.setTimeout(() => setRemovedAt(null), UNDO_MS);
+    return () => window.clearTimeout(timer);
+  }, [removedAt, setRemovedAt]);
+
+  const level = snapshot?.level ?? 1;
+  const xp = snapshot?.xp ?? 0;
+  const floor = XP_THRESHOLDS[level - 1] ?? 0;
+  const next = XP_THRESHOLDS[level] ?? floor + 500;
+  const xpPct = Math.min(100, Math.max(0, Math.round(((xp - floor) / Math.max(1, next - floor)) * 100)));
+  const unlock = unlocksAt(level + 1)[0];
+  const xpText = `${t(locale, 'hud.level')} ${level}, ${xp} ${t(locale, 'hud.xp')}`;
+  const ready = snapshot?.orders.filter((o) =>
+    o.lines.every((l) => getItemCount(snapshot.inventory, l.itemId) >= l.quantity),
+  ).length;
+
+  const season = snapshot ? currentSeason(snapshot) : null;
+  const feast = snapshot && snapshot.hajatan.endsAt > snapshot.lastSimAt && !snapshot.hajatan.chest ? snapshot.hajatan.endsAt - snapshot.lastSimAt : null;
+  const party = snapshot && snapshot.level >= ECONOMY.events.level ? activeEvent(snapshot.lastSimAt) : null;
+  const event =
+    feast !== null
+      ? { label: formatTime(feast), open: toggleOrders }
+      : party
+        ? { label: t(locale, `event.${party.id}`), open: () => openTown('tasks') }
+        : null;
+  const waiting = snapshot ? readyThings(snapshot).length : 0;
+  const nextArt = unlock ? (ITEM_ICONS[unlock] ?? SPRITE_MANIFEST[STARTER_BUILDINGS[unlock]?.assetKey ?? '']?.url) : undefined;
+  const districtDue = snapshot ? claimableDistricts(snapshot) : 0;
+  const sunset = snapshot && cycleOn(snapshot) ? { night: isNight(snapshot.lastSimAt), left: msUntilChange(snapshot.lastSimAt) } : null;
+  const stored = snapshot ? getUsedCapacity(snapshot.inventory) : 0;
+  const restart = snapshot ? restartable(snapshot).length : 0;
+  const nearlyFull = snapshot !== null && stored >= snapshot.inventory.capacity * 0.9;
+  return (
+    <div className="kk-hud">
+      <div className="kk-hud-top">
+        {/* one status strip: who you are, what is happening, what you hold */}
+        <header className="kk-top">
+          <button type="button" className="kk-level" data-testid="hud-level" onClick={() => openTown('road')} title={xpText} aria-label={xpText}>
+            {districtDue > 0 && <span className="kk-badge">!</span>}
+            <span className="ring" style={{ '--xp': `${xpPct}%` } as React.CSSProperties}>
+              <b>{level}</b>
+            </span>
+            {unlock && (
+              <span className="next" data-testid="hud-next-unlock" aria-label={`${t(locale, 'level.next')}: ${t(locale, unlockNameKey(unlock))}`}>
+                {nextArt ? <img src={nextArt} alt="" /> : <Icon name="star" size={18} />}
+                <span className="kk-next-name">
+                  {t(locale, 'level.next')}: {t(locale, unlockNameKey(unlock))}
+                </span>
+              </span>
+            )}
+          </button>
+
+          <div className="kk-status">
+            {sunset && (
+              <button type="button" className={`kk-pill clock${sunset.night ? ' night' : ''}`} data-testid="hud-clock" aria-expanded={clockOpen} onClick={() => setClockOpen(!clockOpen)}
+                aria-label={`${t(locale, sunset.night ? 'clock.night' : 'clock.day')} ${formatTime(sunset.left)}`}>
+                <span aria-hidden="true">{sunset.night ? '🌙' : '☀️'}</span>
+                {formatTime(sunset.left)}
+              </button>
+            )}
+            {snapshot && snapshot.level >= ECONOMY.needs.foodLevel && (
+              <button type="button" className={`kk-pill ${mood(happiness(snapshot))}`} data-testid="hud-mood" onClick={() => openTown('village')}>
+                <Icon name="happiness" size={24} />
+                {t(locale, `mood.${mood(happiness(snapshot))}`)}
+                {taxDue(snapshot) >= snapshot.population && <span className="kk-badge">!</span>}
+              </button>
+            )}
+            {season && snapshot && (
+              <div className="kk-pill" data-testid="hud-season" title={t(locale, `season.effect.${season}`)}>
+                {t(locale, `season.${season}`)}
+                {/* the next season is announced a day early */}
+                {msUntilTurn(snapshot.seasonAnchor!, snapshot.lastSimAt) < 86_400_000 && ` → ${t(locale, `season.${otherSeason(season)}`)}`}
+              </div>
+            )}
+            {event && (
+              <button type="button" className="kk-pill" data-testid="btn-event" onClick={event.open}>
+                <Icon name="timer" size={20} />
+                {event.label}
+              </button>
+            )}
+          </div>
+
+          <div className="kk-purses">
+            <div className="kk-chip" data-testid="hud-currency" title={t(locale, 'hud.currency')}>
+              <Icon name="coin" size={26} />
+              {snapshot?.currency ?? 0}
+            </div>
+            <button type="button" className="kk-chip" data-testid="hud-kepeng" onClick={() => openTown('shop')} aria-label={`${t(locale, 'hud.shop')}: ${snapshot?.kepeng ?? 0} ${t(locale, 'shop.kepeng')}`}>
+              <Icon name="star" size={26} />
+              {snapshot?.kepeng ?? 0} <span aria-hidden="true">+</span>
+            </button>
+          </div>
+
+          <button type="button" className="kk-round" data-testid="btn-settings" onClick={toggleSettings} aria-label={t(locale, 'settings.title')}>
+            <Icon name="settings" size={28} />
+          </button>
+        </header>
+
+        {/* what this half of the game day is good for */}
+        {sunset && clockOpen && snapshot && (
+          <div className="kk-clock-card" data-testid="clock-card">
+            <strong>
+              {sunset.night ? '🌙' : '☀️'} {t(locale, sunset.night ? 'clock.night' : 'clock.day')}
+            </strong>
+            {sunset.night ? (
+              <>
+                <span>
+                  <img src={ITEM_ICONS.nasi_goreng} alt="" /> {t(locale, 'clock.night.food')}
+                </span>
+                <span>
+                  <img src={ITEM_ICONS.lele} alt="" /> {t(locale, 'clock.night.pond')}
+                </span>
+                <span>
+                  <img src={ITEM_ICONS.padi} alt="" /> {t(locale, 'clock.night.crops')}
+                </span>
+                <span className={townLit(snapshot) ? 'on' : 'off'}>
+                  <Icon name={townLit(snapshot) ? 'check' : 'lock'} size={28} /> {t(locale, 'clock.night.lit')}
+                </span>
+              </>
+            ) : (
+              <span>
+                <img src={ITEM_ICONS.padi} alt="" /> {t(locale, 'clock.day.crops')}
+              </span>
+            )}
+          </div>
+        )}
+
+        <TipsList />
+        {/* messages float over the game, under the bar at the top, and close themselves */}
+        <div className="kk-toasts">
+          {lastError && (
+            <div role="alert" data-testid="placement-error" className="kk-toast">
+              <Icon name="warning" /> {t(locale, `error.${lastError}`)}
+            </div>
+          )}
+
+          {news && (
+            <div role="status" data-testid="town-news" className="kk-toast">
+              <Icon name="star" /> {t(locale, news[0])} {t(locale, news[1])}
+            </div>
+          )}
+
+          {undoable && !lastError && (
+            <div role="status" data-testid="undo-remove" className="kk-toast">
+              {t(locale, 'removed.toast')}
+              <button
+                type="button"
+                className="kk-btn"
+                data-testid="btn-undo-remove"
+                onClick={() => {
+                  const res = dispatch?.({ type: 'UNDO_REMOVE' });
+                  setRemovedAt(null);
+                  setLastError(res?.ok ? null : (res?.error ?? null));
+                }}
+              >
+                {t(locale, 'action.undo')}
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="kk-foot">
+        <div className="kk-float">
+          <span className="kk-actions">
+            {restart >= 2 && (
+              <button
+                type="button"
+                className="kk-collect restart"
+                data-testid="btn-restart-all"
+                onClick={() => {
+                  const res = dispatch?.({ type: 'RESTART_ALL', timestampMs: Date.now() });
+                  setLastError(res?.ok ? null : (res?.error ?? null));
+                }}
+              >
+                <Icon name="timer" size={28} />
+                {t(locale, 'hud.restart')} ({restart})
+              </button>
+            )}
+          {waiting >= 3 && (
+            <button
+              type="button"
+              className="kk-collect"
+              data-testid="btn-collect-all"
+              onClick={() => {
+                const res = dispatch?.({ type: 'COLLECT_ALL' });
+                setLastError(res?.ok ? null : (res?.error ?? null));
+              }}
+            >
+              <Icon name="check" size={28} />
+              {t(locale, 'hud.collect')} ({waiting})
+            </button>
+          )}
+          </span>
+        </div>
+        {/* a bar at the bottom on narrow screens, a rail down the left on wide ones */}
+        <nav className="kk-dock">
+          <button type="button" className={`gold${spot === 'build' ? ' kk-spot' : ''}`} data-testid="btn-build-menu" aria-expanded={buildMenuOpen} onClick={toggleBuildMenu}>
+            <Icon name="build" size={30} />
+            {t(locale, 'hud.build')}
+          </button>
+          <button type="button" className={nearlyFull ? 'full' : undefined} data-testid="btn-inventory" aria-expanded={inventoryOpen} onClick={toggleInventory} aria-label={`${t(locale, 'hud.inventory')} ${stored}/${snapshot?.inventory.capacity ?? 0}`}>
+            <Icon name="inventory" size={30} />
+            {t(locale, 'hud.inventory')}
+            {snapshot && <span className="kk-badge count">{`${stored}/${snapshot.inventory.capacity}`}</span>}
+          </button>
+          <button type="button" className={spot === 'orders' ? 'kk-spot' : undefined} data-testid="btn-orders" aria-expanded={ordersOpen} onClick={toggleOrders}>
+            <Icon name="orders" size={30} />
+            {t(locale, 'hud.orders')}
+            {(ready ?? 0) > 0 && <span className="kk-badge">{ready}</span>}
+          </button>
+          <button type="button" data-testid="btn-town" aria-expanded={townOpen && townSection !== 'tasks'} onClick={toggleTown}>
+            <Icon name="guide" size={30} />
+            {t(locale, 'hud.village')}
+          </button>
+          {snapshot && snapshot.level >= ECONOMY.login.level && (
+            <button type="button" data-testid="btn-missions" aria-expanded={townOpen && townSection === 'tasks'} onClick={() => openTown('tasks')}>
+              <Icon name="check" size={30} />
+              {t(locale, 'mission.title')}
+              {claimable(snapshot) > 0 && <span className="kk-badge">{claimable(snapshot)}</span>}
+            </button>
+          )}
+          {placingBuildingId && (
+            <button type="button" className="brick" data-testid="btn-cancel-place" onClick={cancelPlacing}>
+              <Icon name="close" size={30} />
+              {t(locale, 'hud.cancel')}
+            </button>
+          )}
+          {/* last on the rail; on narrow screens it floats just above the bar */}
+          <button type="button" className="kk-home" data-testid="btn-home" onClick={goHome} aria-label={t(locale, 'action.home')} title={t(locale, 'action.home')}>
+            <Icon name="buildings" size={28} />
+          </button>
+        </nav>
+      </div>
+    </div>
+  );
+}

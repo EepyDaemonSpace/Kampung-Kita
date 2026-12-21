@@ -1,0 +1,227 @@
+import { create } from 'zustand';
+import type { GameState } from '@/domain/world/starterWorld';
+import type { GridCoord } from '@/shared/math/isometric';
+import type { Locale } from '@/data/localization/strings';
+import type { GameCommand, CommandResult } from '@/application/controllers/gameController';
+
+export interface GameUiStore {
+  snapshot: GameState | null;
+  selectedTile: GridCoord | null;
+  selectedBuildingInstanceId: string | null;
+  placingBuildingId: string | null;
+  /** Set while relocating an existing building; placingBuildingId then names its type. */
+  movingInstanceId: string | null;
+  startMoving: (instanceId: string, definitionId: string) => void;
+  buildMenuOpen: boolean;
+  inventoryOpen: boolean;
+  ordersOpen: boolean;
+  cloudOpen: boolean;
+  settingsOpen: boolean;
+  reducedMotion: boolean;
+  lastError: string | null;
+  setLastCrop: (cropId: string) => void;
+  /** The crop chosen most recently, for "plant all". */
+  lastCropId: string | null;
+  /** Spend a compost on each field planted from now on. */
+  useCompost: boolean;
+  toggleCompost: () => void;
+  /** Turns the day and night cycle off (GDD §13.11), remembered between visits. */
+  alwaysDay: boolean;
+  toggleAlwaysDay: () => void;
+  locale: Locale;
+  dispatch: ((cmd: GameCommand) => CommandResult) | null;
+  setDispatch: (fn: (cmd: GameCommand) => CommandResult) => void;
+  setSnapshot: (snapshot: GameState) => void;
+  setSelectedTile: (tile: GridCoord | null, buildingInstanceId: string | null) => void;
+  startPlacing: (definitionId: string) => void;
+  cancelPlacing: () => void;
+  toggleBuildMenu: () => void;
+  toggleInventory: () => void;
+  toggleOrders: () => void;
+  townOpen: boolean;
+  /** Which part of the Kampung hub is showing; null is the grid of cards. */
+  townSection: string | null;
+  /** The button the beginner tips are pointing at, if any. */
+  spot: 'build' | 'orders' | null;
+  setSpot: (spot: 'build' | 'orders' | null) => void;
+  openTown: (section: string | null) => void;
+  toggleTown: () => void;
+  /** Puts away whatever is open (Escape). */
+  closePanels: () => void;
+  toggleCloud: () => void;
+  toggleSettings: () => void;
+  toggleReducedMotion: () => void;
+  setLastError: (error: string | null) => void;
+  toggleLocale: () => void;
+  /** Game time of the last removal, while it can still be undone. */
+  removedAt: number | null;
+  setRemovedAt: (at: number | null) => void;
+  /** Counts presses of the Home button; the scene moves the camera on each. */
+  homeRequests: number;
+  goHome: () => void;
+  /** Shows, over each house, how many of its needs are met. */
+  needsView: boolean;
+  toggleNeedsView: () => void;
+  /** The town rank just reached, announced once. */
+  /** Good news announced once: a sentence key and the key of what it is about. */
+  news: [string, string] | null;
+  setNews: (news: [string, string] | null) => void;
+}
+
+export const useGameStore = create<GameUiStore>((set, get) => ({
+  snapshot: null,
+  removedAt: null,
+  setRemovedAt: (removedAt) => set({ removedAt }),
+  homeRequests: 0,
+  needsView: false,
+  toggleNeedsView: () => set((s) => ({ needsView: !s.needsView })),
+  news: null,
+  setNews: (news) => set({ news }),
+  goHome: () => set((s) => ({ homeRequests: s.homeRequests + 1 })),
+  selectedTile: null,
+  selectedBuildingInstanceId: null,
+  placingBuildingId: null,
+  movingInstanceId: null,
+  startMoving: (movingInstanceId, placingBuildingId) =>
+    set({
+      movingInstanceId,
+      placingBuildingId,
+      selectedBuildingInstanceId: null,
+      lastError: null,
+    }),
+  buildMenuOpen: false,
+  inventoryOpen: false,
+  ordersOpen: false,
+  cloudOpen: false,
+  settingsOpen: false,
+  reducedMotion:
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+  lastError: null,
+  setLastCrop: (lastCropId) => set({ lastCropId }),
+  lastCropId: null,
+  useCompost: false,
+  toggleCompost: () => set((s) => ({ useCompost: !s.useCompost })),
+  alwaysDay: globalThis.localStorage?.getItem('kk_always_day') === '1',
+  toggleAlwaysDay: () =>
+    set((s) => {
+      globalThis.localStorage?.setItem('kk_always_day', s.alwaysDay ? '0' : '1');
+      return { alwaysDay: !s.alwaysDay };
+    }),
+  locale: 'id',
+  dispatch: null,
+  setDispatch: (dispatch) => set({ dispatch }),
+  setSnapshot: (snapshot) => set({ snapshot }),
+  setSelectedTile: (selectedTile, selectedBuildingInstanceId) =>
+    set({
+      selectedTile,
+      selectedBuildingInstanceId,
+      ...(selectedBuildingInstanceId ? { townOpen: false } : {}),
+    }),
+  startPlacing: (definitionId) =>
+    set({
+      placingBuildingId: definitionId,
+      movingInstanceId: null,
+      townOpen: false,
+      buildMenuOpen: false,
+      inventoryOpen: false,
+      ordersOpen: false,
+      cloudOpen: false,
+      settingsOpen: false,
+      selectedBuildingInstanceId: null,
+      lastError: null,
+    }),
+  cancelPlacing: () => set({ placingBuildingId: null, movingInstanceId: null, lastError: null }),
+  toggleBuildMenu: () =>
+    set((s) => ({
+      buildMenuOpen: !s.buildMenuOpen,
+      townOpen: false,
+      selectedBuildingInstanceId: null,
+      inventoryOpen: false,
+      ordersOpen: false,
+      cloudOpen: false,
+      settingsOpen: false,
+      lastError: null,
+    })),
+  toggleInventory: () =>
+    set((s) => ({
+      inventoryOpen: !s.inventoryOpen,
+      townOpen: false,
+      selectedBuildingInstanceId: null,
+      buildMenuOpen: false,
+      ordersOpen: false,
+      cloudOpen: false,
+      settingsOpen: false,
+      lastError: null,
+    })),
+  toggleOrders: () =>
+    set((s) => ({
+      ordersOpen: !s.ordersOpen,
+      townOpen: false,
+      selectedBuildingInstanceId: null,
+      buildMenuOpen: false,
+      inventoryOpen: false,
+      cloudOpen: false,
+      settingsOpen: false,
+      lastError: null,
+    })),
+  townSection: null,
+  spot: null,
+  setSpot: (spot) => set({ spot }),
+  openTown: (townSection) => {
+    get().closePanels();
+    set({ townOpen: true, townSection });
+  },
+  toggleTown: () =>
+    set((s) => ({
+      townOpen: !s.townOpen,
+      townSection: null,
+      selectedBuildingInstanceId: null,
+      buildMenuOpen: false,
+      inventoryOpen: false,
+      ordersOpen: false,
+      cloudOpen: false,
+      settingsOpen: false,
+      lastError: null,
+    })),
+  townOpen: false,
+  closePanels: () =>
+    set({
+      buildMenuOpen: false,
+      inventoryOpen: false,
+      ordersOpen: false,
+      townOpen: false,
+      cloudOpen: false,
+      settingsOpen: false,
+      selectedBuildingInstanceId: null,
+      lastError: null,
+      selectedTile: null,
+    }),
+  toggleCloud: () =>
+    set((s) => ({
+      cloudOpen: !s.cloudOpen,
+      townOpen: false,
+      selectedBuildingInstanceId: null,
+      buildMenuOpen: false,
+      inventoryOpen: false,
+      ordersOpen: false,
+      settingsOpen: false,
+      lastError: null,
+    })),
+  toggleSettings: () =>
+    set((s) => ({
+      settingsOpen: !s.settingsOpen,
+      townOpen: false,
+      selectedBuildingInstanceId: null,
+      buildMenuOpen: false,
+      inventoryOpen: false,
+      ordersOpen: false,
+      cloudOpen: false,
+      lastError: null,
+    })),
+  toggleReducedMotion: () =>
+    set((s) => ({ reducedMotion: !s.reducedMotion })),
+  setLastError: (lastError) => set({ lastError }),
+  toggleLocale: () =>
+    set((s) => ({ locale: s.locale === 'id' ? 'en' : 'id' })),
+}));

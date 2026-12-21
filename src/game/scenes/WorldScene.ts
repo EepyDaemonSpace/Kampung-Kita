@@ -1,0 +1,1377 @@
+import * as Phaser from 'phaser';
+import { SPRITE_MANIFEST } from '@/data/assets/spriteManifest';
+import { WORLD_TEXTURES } from '@/data/assets/worldTextures';
+import { ECONOMY } from '@/data/balance/economy';
+import SCENERY_SIZES from '@/assets/gen/world/world.json';
+import { drawIsland, SEA_COLOR } from '@/game/rendering/island';
+import { isBuilt } from '@/domain/town/construction';
+import { daylightAt } from '@/domain/daylight/daylight';
+import { gameMinuteOfDay } from '@/domain/daylight/cycle';
+import { distance, needsMet, nextStage } from '@/domain/town/needs';
+import { PATCH, patchKey, patchType, patchAt } from '@/domain/forest/logging';
+import { forestSpots, noise } from '@/game/rendering/islandShape';
+import { PIXEL_RATIO } from '@/game/rendering/pixelRatio';
+import chopUrl from '@/assets/gen/chop/chop.webp';
+import chopSize from '@/assets/gen/chop/chop.json';
+import { soundEngine } from '@/game/audio/soundEngine';
+import { swingFrame } from '@/game/rendering/swing';
+import { birds, confetti, drive, dust, fireworks, makeFxTextures, smoke } from '@/game/fx/ambient';
+import { breathe, POP_MS, popScale, sway } from '@/game/fx/motion';
+import vehOjek from '@/assets/gen/veh_ojek.webp';
+import vehKereta from '@/assets/gen/veh_kereta.webp';
+import { VILLAGER_SHEETS, type VillagerSheet } from '@/data/assets/villagerSheets';
+import { isWalkable, nearestWalkable, stepVillager, walkFrame, type Villager } from '@/domain/npc/villagers';
+import { waiting } from '@/domain/town/waiting';
+import { needScores } from '@/domain/town/happiness';
+import { tipsDone } from '@/domain/progression/tips';
+import { texturePoint } from '@/shared/math/hit';
+import { clampToMap, townCentre } from '@/shared/math/cameraBounds';
+import { buildingFor, STARTER_BUILDINGS } from '@/data/buildings/starterBuildings';
+import { validateMove, validatePlacement } from '@/domain/world/placement';
+import type { PlacedBuilding } from '@/domain/world/types';
+import type { GameCommand, GameController } from '@/application/controllers/gameController';
+import { registerStarterTextures } from '@/game/rendering/proceduralTextures';
+import hudBuild from '@/assets/gen/hud_build.webp';
+import hudPeople from '@/assets/gen/hud_population.webp';
+
+const CRITTER_ART = import.meta.glob<string>('@/assets/gen/critter_*.webp', { eager: true, import: 'default' });
+const PROP_ART = import.meta.glob<string>('@/assets/gen/prop_*.webp', { eager: true, import: 'default' });
+import { ITEM_ICONS } from '@/data/assets/itemIcons';
+import { STARTER_LIVESTOCK } from '@/domain/livestock/livestock';
+import { CRITTERS, critterPose, type Critter } from '@/data/assets/critters';
+import { LIGHTS } from '@/data/assets/lights';
+import {
+  DEFAULT_TILE_HEIGHT,
+  DEFAULT_TILE_WIDTH,
+  gridToScreen,
+  screenToTile,
+} from '@/shared/math/isometric';
+import { formatTime } from '@/shared/formatTime';
+import { t } from '@/data/localization/strings';
+import { useGameStore } from '@/ui/stores/useGameStore';
+
+const SPRITE_CLOUD_SIZE = { width: 230, height: 127 };
+const CLOUD_ALPHA = 0.18;
+/** The interface's own typeface, for the signs on the map. */
+const SIGN_FONT = "ui-rounded, 'Segoe UI Variable Display', 'Trebuchet MS', system-ui, sans-serif";
+
+/** Draw order: the ground is 0; things standing on it sort by how far down the screen they are. */
+// the night wash lies over the world and clouds, never over the labels
+const DEPTH = { standing: 10, preview: 300, clouds: 340, wash: 350, glow: 360, badges: 400 };
+/** What stands where a patch of each kind is being cut. */
+const CUTTING = { semak: 'deco_bush', bambu: 'deco_tree_bamboo', pohon: 'deco_tree', pohon_tua: 'deco_tree_banana', batu: 'world_rock_a' };
+/** The woodcutter's two-pose swing, cut by tools/asset-pipeline/build_assets.py. */
+const CHOP = { key: 'chop', url: chopUrl, ...chopSize };
+
+interface NpcAgent {
+  sprite: Phaser.GameObjects.Sprite;
+  walk: Villager;
+  /** Which walk sheet this villager wears, and how far they have walked. */
+  look: number;
+  tiles: number;
+  /** Every third villager is on the way to market with a basket. */
+  basket?: Phaser.GameObjects.Image;
+}
+
+export class WorldScene extends Phaser.Scene {
+  private controller: GameController;
+  private terrainLayer!: Phaser.GameObjects.Container;
+  private tiles: Phaser.GameObjects.Image[] = [];
+  /** Trees over locked land, and what they were last grown from. */
+  private forest: Phaser.GameObjects.Image[] = [];
+  private grownFrom: readonly unknown[] = [];
+  /** What the tiles were last drawn from; the state changes every second, the map rarely. */
+  private drawnTerrain: readonly unknown[] = [];
+  private previewGraphics!: Phaser.GameObjects.Graphics;
+  /** Everything drawn for buildings; rebuilt on each render. */
+  private structures: Phaser.GameObjects.GameObject[] = [];
+  private fxLayer!: Phaser.GameObjects.Container;
+  private clouds: Phaser.GameObjects.Image[] = [];
+  private wash!: Phaser.GameObjects.Rectangle;
+  private glowing = false;
+  private lightAt = -Infinity;
+  private npcs: NpcAgent[] = [];
+  private hoverTile: { x: number; y: number } | null = null;
+  private isDragging = false;
+  private dragStart = new Phaser.Math.Vector2();
+  private camStart = new Phaser.Math.Vector2();
+  private dragDistance = 0;
+  /** While set, dragging works fields ('harvest' or a crop id) instead of moving the camera. */
+  private paint: string | null = null;
+  private pinchStartDist = 0;
+  private pinchStartZoom = 1;
+  private unsubState?: () => void;
+  private unsubCommands?: () => void;
+  /** Buildings that just landed, and when. */
+  private popping = new Map<string, number>();
+  /** Sites still going up, so finishing one can be celebrated. */
+  private sites = new Set<string>();
+  /** Things that lean in the breeze: crops and nearby trees. */
+  private leafy: Phaser.GameObjects.Sprite[] = [];
+  /** Pens with animals eating, which shift about. */
+  private busyPens = new Set<string>();
+  /** Kitchens with work on, each with its smoke. */
+  private chimneys = new Map<string, Phaser.GameObjects.Particles.ParticleEmitter>();
+  private birdsAt = 6000;
+  /** The bubble over a villager who wants something. */
+  private speech?: Phaser.GameObjects.Text;
+  private unsubHome?: () => void;
+  /** Ready bubbles on screen: one tap on a bubble collects without opening anything. */
+  /** Woodcutters at work, and the patch each is cutting. */
+  private choppers: Array<{ sprite: Phaser.GameObjects.Sprite; x: number; y: number }> = [];
+  private bubbles: Array<{ area: Phaser.Geom.Rectangle; command: GameCommand }> = [];
+  /** The animals out in their pens, moved each frame. */
+  private critters: Array<{ sprite: Phaser.GameObjects.Image; critter: Critter; index: number; x: number; y: number; moving: boolean }> = [];
+  /** Bubbles that bob to catch the eye, with the height they bob around. */
+  private bobbers: Array<{ box: Phaser.GameObjects.Container; y: number }> = [];
+  /** Signs that open the building they stand over. */
+  private signs: Array<{ area: Phaser.Geom.Rectangle; building: PlacedBuilding }> = [];
+  /** Each standing building's sprite, for taps. */
+  private pictures: Array<{ sprite: Phaser.GameObjects.Sprite; id: string }> = [];
+  private viewSize = { width: 0, height: 0 };
+  private unsubEvents?: () => void;
+
+  constructor(controller: GameController) {
+    super({ key: 'WorldScene' });
+    this.controller = controller;
+  }
+
+  create(): void {
+    // Phaser calls neither of these by name, and a map left listening breaks the one that replaces it
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.shutdown, this);
+    this.events.once(Phaser.Scenes.Events.DESTROY, this.shutdown, this);
+    registerStarterTextures(this);
+    makeFxTextures(this);
+    this.popping = new Map();
+    this.sites = new Set();
+    this.chimneys = new Map();
+    this.speech = undefined;
+    this.loadManifestImages();
+
+    this.tiles = [];
+    this.drawnTerrain = [];
+    this.forest = [];
+    this.grownFrom = [];
+    this.clouds = [];
+    this.terrainLayer = this.add.container(0, 0);
+    this.structures = [];
+    this.previewGraphics = this.add.graphics().setDepth(DEPTH.preview);
+    this.fxLayer = this.add.container(0, 0).setDepth(500);
+    this.wash = this.add.rectangle(0, 0, 40000, 40000, 0, 0).setDepth(DEPTH.wash);
+    this.glowing = false;
+    this.lightAt = -Infinity;
+    if (!this.textures.exists('kk_glow')) {
+      const canvas = this.textures.createCanvas('kk_glow', 128, 128)!;
+      const gradient = canvas.context.createRadialGradient(64, 64, 0, 64, 64, 64);
+      gradient.addColorStop(0, 'rgba(255, 180, 80, 0.45)');
+      gradient.addColorStop(1, 'rgba(255, 190, 90, 0)');
+      canvas.context.fillStyle = gradient;
+      canvas.context.fillRect(0, 0, 128, 128);
+      canvas.refresh();
+    }
+
+    const cam = this.cameras.main;
+    cam.setBackgroundColor(SEA_COLOR);
+    const { world: map } = this.controller.getState();
+    const island = drawIsland(this, map.width, map.height, useGameStore.getState().reducedMotion, () => this.growForest());
+    // the view stays over the island and its sea, so the town cannot be dragged out of sight
+    cam.setBounds(island.x, island.y, island.width, island.height);
+    const center = gridToScreen(5, 5);
+    cam.centerOn(center.x, center.y);
+    cam.setZoom(1.2 * PIXEL_RATIO);
+    // a resized or rotated screen keeps the same spot in the middle
+    this.viewSize = { width: this.scale.width, height: this.scale.height };
+    this.scale.on('resize', this.keepMiddle, this);
+
+    this.input.addPointer(1);
+
+    this.renderTerrain();
+    this.growForest();
+    this.renderBuildings();
+    this.npcs = [];
+    this.syncVillagers();
+
+    this.time.addEvent({
+      delay: 1000,
+      loop: true,
+      callback: () => {
+        const s = this.controller.getState();
+        const hasActiveTimer =
+          s.cropPlots.some((p) => p.status === 'GROWING') ||
+          s.factories.some((f) => f.jobs.length > 0) ||
+          s.livestock.some((l) => l.animals.some((a) => a.status === 'PRODUCING'));
+        if (hasActiveTimer) {
+          this.renderBuildings();
+        }
+      },
+    });
+
+    this.unsubHome = useGameStore.subscribe((ui, before) => {
+      if (ui.needsView !== before.needsView) this.renderBuildings();
+      if (ui.alwaysDay !== before.alwaysDay) this.updateLight();
+      if (ui.homeRequests === before.homeRequests) return;
+      const tile = townCentre(this.controller.getState().world.buildings);
+      const at = gridToScreen(tile.x, tile.y);
+      cam.setZoom(1.2 * PIXEL_RATIO);
+      cam.centerOn(at.x, at.y);
+    });
+
+    this.unsubState = this.controller.subscribeState(() => {
+      this.renderTerrain();
+      this.growForest();
+      this.renderBuildings();
+      this.renderPreview();
+      this.syncVillagers();
+    });
+
+    this.unsubEvents = this.controller.events.subscribe((ev) => {
+      if (ev.type === 'ORDER_COMPLETED') this.sendOff('veh_ojek', 46);
+      if (ev.type === 'TRAIN_SENT') this.sendOff('veh_kereta', 130);
+      if (ev.type === 'BUILDING_PLACED') {
+        this.popping.set(ev.building.instanceId, this.time.now);
+        const c = gridToScreen(
+          ev.building.originX + ev.building.footprint.width / 2,
+          ev.building.originY + ev.building.footprint.height / 2,
+        );
+        this.spawnFloatingText(c.x, c.y - 24, '🔨 +1', '#E5A93C');
+        if (!useGameStore.getState().reducedMotion) dust(this, c.x, c.y);
+      } else if (ev.type === 'CROP_HARVESTED') {
+        const b = this.controller
+          .getState()
+          .world.buildings.find((x) => x.instanceId === ev.buildingInstanceId);
+        if (b) {
+          const c = gridToScreen(b.originX + 0.5, b.originY + 0.5);
+          this.spawnFloatingText(c.x, c.y - 24, `+${ev.quantity} 🌾`, '#FFF9EC');
+        }
+      } else if (ev.type === 'PRODUCTION_COLLECTED') {
+        const b = this.controller
+          .getState()
+          .world.buildings.find((x) => x.instanceId === ev.buildingInstanceId);
+        if (b) {
+          const c = gridToScreen(b.originX + 1, b.originY + 1);
+          this.spawnFloatingText(c.x, c.y - 24, '+📦', '#E5A93C');
+        }
+      } else if (ev.type === 'LEVEL_UP') {
+        this.spawnFloatingText(cam.midPoint.x, cam.midPoint.y - 40, `★ Level ${ev.newLevel}!`, '#E5A93C');
+        if (!useGameStore.getState().reducedMotion) {
+          fireworks(this, cam.midPoint.x, cam.midPoint.y);
+          // the view steps back to take it in; zoom only, so it never fights a drag
+          this.tweens.add({ targets: cam, zoom: cam.zoom * 0.86, duration: 420, yoyo: true, hold: 500, ease: 'Sine.easeInOut' });
+        }
+      }
+    });
+
+    this.unsubCommands = this.controller.onCommand((command, result) => {
+      if (result.ok && command.type === 'SEND_TRUCK') this.sendOff('veh_ojek', 90);
+    });
+    // the two vehicles the map drives are interface art, so they are loaded here
+    for (const [key, url] of [['veh_ojek', vehOjek], ['veh_kereta', vehKereta], ['ui_build', hudBuild], ['ui_people', hudPeople], ...Object.entries(ITEM_ICONS).map(([id, url]) => [`item_${id}`, url]),
+      ...Object.entries({ ...CRITTER_ART, ...PROP_ART }).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -'.webp'.length), url])]) {
+      if (this.textures.exists(key)) continue;
+      const img = new Image();
+      img.onload = () => {
+        if (this.sys?.isActive() && !this.textures.exists(key)) this.textures.addImage(key, img);
+      };
+      img.src = url;
+    }
+
+    this.setupInput();
+  }
+
+  /** Something leaves from the warung, or from the middle of town. */
+  private sendOff(key: string, width: number): void {
+    if (useGameStore.getState().reducedMotion) return;
+    const { world } = this.controller.getState();
+    const warung = world.buildings.find((b) => b.definitionId === 'warung') ?? world.buildings[0];
+    if (warung) drive(this, key, gridToScreen(warung.originX + 1, warung.originY + 2), width);
+  }
+
+  /** Moves what moves: new buildings settle, leaves sway, busy kitchens breathe, birds pass. */
+  private voiceNeed(): void {
+    const short = needScores(this.controller.getState()).find((n) => n.score < ECONOMY.needs.unhappyBelow);
+    const who = this.npcs[0];
+    if (!short || !who) {
+      this.speech?.destroy();
+      this.speech = undefined;
+      return;
+    }
+    const locale = useGameStore.getState().locale;
+    const words = `${t(locale, short.need === 'food' ? 'needs.food' : `building.${short.need}`)}?`;
+    this.speech ??= this.add.text(0, 0, words, { fontFamily: SIGN_FONT, fontSize: '12px', fontStyle: 'bold', color: '#2E1E14', stroke: '#FFF9EA', strokeThickness: 5 }).setOrigin(0.5).setDepth(DEPTH.badges);
+    this.speech.setText(words).setPosition(who.sprite.x, who.sprite.y - 54);
+  }
+
+  private animateTown(time: number): void {
+    const view = this.cameras.main.worldView;
+    for (const [id, since] of this.popping) {
+      const picture = this.pictures.find((p) => p.id === id);
+      const age = time - since;
+      if (picture) {
+        const { width, height } = this.baseSize(picture.sprite);
+        const k = popScale(age);
+        picture.sprite.setDisplaySize(width * k.x, height * k.y);
+      }
+      if (age > POP_MS) this.popping.delete(id);
+    }
+    let moving = 0;
+    for (const [i, plant] of this.leafy.entries()) {
+      if (moving >= 120) break;
+      if (!view.contains(plant.x, plant.y)) continue;
+      plant.setAngle(sway(time, i % 11));
+      moving += 1;
+    }
+    for (const [i, picture] of this.pictures.entries()) {
+      if ((!this.chimneys.has(picture.id) && !this.busyPens.has(picture.id)) || this.popping.has(picture.id)) continue;
+      const { width, height } = this.baseSize(picture.sprite);
+      picture.sprite.setDisplaySize(width, height * breathe(time, i));
+    }
+    if (time > this.birdsAt) {
+      this.birdsAt = time + 14_000 + Math.random() * 10_000;
+      birds(this, this.cameras.main.midPoint);
+    }
+  }
+
+  /** A building picture's resting size, remembered the first time it is touched. */
+  private baseSize(sprite: Phaser.GameObjects.Sprite): { width: number; height: number } {
+    let size = sprite.getData('rest') as { width: number; height: number } | undefined;
+    if (!size) {
+      size = { width: sprite.displayWidth, height: sprite.displayHeight };
+      sprite.setData('rest', size);
+    }
+    return size;
+  }
+
+  /** Smoke over every workshop with a job still running; gone when it stops. */
+  private syncSmoke(): void {
+    const { factories, livestock, world, lastSimAt } = this.controller.getState();
+    this.busyPens = new Set(livestock.filter((h) => h.animals.some((a) => a.status === 'PRODUCING')).map((h) => h.buildingInstanceId));
+    const busy = new Set(factories.filter((f) => f.jobs.some((j) => j.readyAt > lastSimAt)).map((f) => f.buildingInstanceId));
+    const still = useGameStore.getState().reducedMotion;
+    for (const [id, emitter] of this.chimneys) {
+      const b = world.buildings.find((x) => x.instanceId === id);
+      if (!still && busy.has(id) && b) continue;
+      emitter.destroy();
+      this.chimneys.delete(id);
+    }
+    for (const b of world.buildings) {
+      if (still || !busy.has(b.instanceId)) continue;
+      const at = gridToScreen(b.originX + b.footprint.width / 2, b.originY + b.footprint.height / 2);
+      const spot = { x: at.x + 12, y: at.y - DEFAULT_TILE_HEIGHT * 1.8 };
+      const emitter = this.chimneys.get(b.instanceId);
+      if (emitter) emitter.setPosition(spot.x, spot.y);
+      else this.chimneys.set(b.instanceId, smoke(this, spot.x, spot.y, DEPTH.clouds - 1));
+    }
+  }
+
+  /** A site that has just become a building gets its cheer. */
+  private noticeFinished(): void {
+    const { world, lastSimAt } = this.controller.getState();
+    for (const b of world.buildings) {
+      const site = !isBuilt(b, lastSimAt);
+      if (site) this.sites.add(b.instanceId);
+      else if (this.sites.delete(b.instanceId) && !useGameStore.getState().reducedMotion) {
+        this.popping.set(b.instanceId, this.time.now);
+        const at = gridToScreen(b.originX + b.footprint.width / 2, b.originY + b.footprint.height / 2);
+        confetti(this, at.x, at.y - 30);
+      }
+    }
+  }
+
+  private spawnCloud(textureKey: 'cloud_a' | 'cloud_b'): void {
+    const positions =
+      textureKey === 'cloud_a'
+        ? [{ x: -1700, y: 250 }, { x: -600, y: 1700 }]
+        : [{ x: 1500, y: 700 }];
+    const { width, height } = SPRITE_CLOUD_SIZE;
+    for (const p of positions) {
+      this.clouds.push(
+        this.add.image(p.x, p.y, textureKey).setDisplaySize(width, height).setAlpha(CLOUD_ALPHA).setDepth(DEPTH.clouds),
+      );
+    }
+  }
+
+  private spawnFloatingText(x: number, y: number, text: string, color: string): void {
+    const label = this.add
+      .text(x, y, text, {
+        fontSize: '15px',
+        fontStyle: 'bold',
+        color,
+        stroke: '#2E1E14',
+        strokeThickness: 4,
+      })
+      .setOrigin(0.5);
+    this.fxLayer.add(label);
+
+    if (useGameStore.getState().reducedMotion) {
+      this.time.delayedCall(900, () => label.destroy());
+      return;
+    }
+
+    this.tweens.add({
+      targets: label,
+      y: y - 36,
+      alpha: 0,
+      duration: 1100,
+      ease: 'Cubic.easeOut',
+      onComplete: () => label.destroy(),
+    });
+  }
+
+  private loadManifestImages(): void {
+    const assets = [
+      ...Object.values(SPRITE_MANIFEST).map((a) => [a.textureKey, a.url] as const),
+      ...Object.entries(WORLD_TEXTURES),
+    ];
+    for (const sheet of VILLAGER_SHEETS) this.loadSheet(sheet);
+    this.loadSheet(CHOP);
+
+    for (const [key, url] of assets) {
+      const img = new Image();
+      img.onload = () => {
+        if (!this.sys || !this.sys.isActive() || !this.textures) return;
+        if (this.textures.exists(key)) {
+          this.textures.remove(key);
+        }
+        this.textures.addImage(key, img);
+        if (key === 'npc_villager') {
+          for (const npc of this.npcs) {
+            npc.sprite.setTexture(key).setDisplaySize(SPRITE_MANIFEST[key].width, SPRITE_MANIFEST[key].height);
+            this.dress(npc); // the plain villager is only the stand-in until the walk sheets arrive
+          }
+        } else if (key === 'cloud_a' || key === 'cloud_b') {
+          this.spawnCloud(key);
+        } else if (key.startsWith('ground_')) {
+          this.renderTerrain();
+        } else {
+          this.growForest();
+          this.renderBuildings();
+        }
+      };
+      img.src = url;
+    }
+  }
+
+  private loadSheet(sheet: VillagerSheet): void {
+    const img = new Image();
+    img.onload = () => {
+      if (!this.sys || !this.sys.isActive() || !this.textures) return;
+      if (!this.textures.exists(sheet.key)) {
+        this.textures.addSpriteSheet(sheet.key, img, { frameWidth: sheet.frameWidth, frameHeight: sheet.frameHeight });
+      }
+      for (const npc of this.npcs) this.dress(npc);
+    };
+    img.src = sheet.url;
+  }
+
+  /** Puts a villager's own look on, once its sheet has loaded. */
+  private dress(npc: NpcAgent): void {
+    const sheet = VILLAGER_SHEETS[npc.look % VILLAGER_SHEETS.length];
+    if (!sheet || !this.textures.exists(sheet.key)) return;
+    npc.sprite.setTexture(sheet.key, 1).setDisplaySize(sheet.width, sheet.height);
+  }
+
+  /** Moves each woodcutter to the pose of this moment, with a thud as the blade lands. */
+  private chop(time: number): void {
+    const frame = swingFrame(time);
+    for (const cutter of this.choppers) {
+      const landed = frame === 1 && String(cutter.sprite.frame.name) === '0';
+      if (landed && this.cameras.main.worldView.contains(cutter.x, cutter.y)) soundEngine.play('chop');
+      cutter.sprite.setFrame(frame);
+    }
+  }
+
+  /** The wash follows the game's own day; lamps and windows light up for the evening. */
+  private updateLight(): void {
+    const { tint, alpha, glow } = useGameStore.getState().alwaysDay || this.controller.getState().level < 3
+      ? { tint: 0, alpha: 0, glow: false }
+      : daylightAt(gameMinuteOfDay(Date.now()));
+    this.wash.setFillStyle(tint, alpha);
+    // fainter at night, when a pale patch over the town stands out
+    for (const cloud of this.clouds) cloud.setAlpha(CLOUD_ALPHA * (1 - alpha * 1.5));
+    if (glow !== this.glowing) {
+      this.glowing = glow;
+      this.renderBuildings();
+    }
+  }
+
+  /** Fields and the market are heard while they are on screen. */
+  private updateAmbience(): void {
+    const view = this.cameras.main.worldView;
+    const inView = (id: string) =>
+      this.controller.getState().world.buildings.some((b) => {
+        if (b.definitionId !== id) return false;
+        const at = gridToScreen(b.originX + b.footprint.width / 2, b.originY + b.footprint.height / 2);
+        return view.contains(at.x, at.y);
+      });
+    soundEngine.setAmbience({ field: inView('sawah'), market: inView('warung') });
+  }
+
+  update(time: number, delta: number): void {
+    // before the reduced-motion check: the light changes too slowly to count as motion
+    if (time - this.lightAt >= 1000) {
+      this.lightAt = time;
+      this.updateLight();
+      this.updateAmbience();
+    }
+    if (useGameStore.getState().reducedMotion) return;
+    // from the clock, not a tween: the bubbles are rebuilt every second and must not jump
+    for (const { box, y } of this.bobbers) box.y = y + Math.sin(time / 220) * 3;
+    for (const c of this.critters) {
+      if (!c.moving) continue;
+      const at = critterPose(c.critter, c.index, time, true);
+      c.sprite.setPosition(c.x + at.x, c.y + at.y).setFlipX(at.facingLeft);
+    }
+    this.chop(time);
+    this.animateTown(time);
+    this.voiceNeed();
+    const cloudStep = (delta / 1000) * 14;
+    for (const cloud of this.clouds) {
+      cloud.x += cloudStep;
+      if (cloud.x > 2400) cloud.x = -2400;
+    }
+    const { world } = this.controller.getState();
+    // A stalled tab must not teleport villagers, so one frame never counts for more than 0.1 s.
+    const seconds = Math.min(delta, 100) / 1000;
+    for (const npc of this.npcs) {
+      const before = npc.walk;
+      npc.walk = stepVillager(before, world, seconds, ECONOMY.villagers.speed, Math.random);
+      npc.tiles += Math.hypot(npc.walk.x - before.x, npc.walk.y - before.y);
+      this.placeVillager(npc, npc.walk.x - before.x, npc.walk.y - before.y);
+    }
+  }
+
+  /** Puts the sprite on its tile, facing the way it goes, with a little bounce while walking. */
+  private placeVillager(npc: NpcAgent, dx: number, dy: number): void {
+    const { x, y, path } = npc.walk;
+    const pos = gridToScreen(x + 0.5, y + 0.5);
+    npc.sprite.setPosition(pos.x, pos.y).setDepth(DEPTH.standing + x + y + 1);
+    if (npc.sprite.texture.frameTotal > 2) {
+      npc.sprite.setFrame(walkFrame(npc.tiles, path.length > 0, ECONOMY.villagers.framesPerTile, 4));
+    }
+    if (dx !== dy) npc.sprite.setFlipX(dx - dy < 0);
+    if (npc.look % 3 === 0 && this.textures.exists('prop_basket')) {
+      npc.basket ??= this.add.image(0, 0, 'prop_basket').setDisplaySize(16, 16);
+      npc.basket.setPosition(pos.x + (npc.sprite.flipX ? -9 : 9), pos.y - 12).setDepth(npc.sprite.depth + 0.1);
+    }
+  }
+
+  /** More residents, more people out walking (economy.json `villagers`). */
+  private syncVillagers(): void {
+    const { world, population } = this.controller.getState();
+    const { min, max, perPeople } = ECONOMY.villagers;
+    const wanted = Math.min(max, min + Math.floor(population / perPeople));
+    const home = world.buildings.find((b) => b.definitionId === 'warung') ?? world.buildings[0];
+    while (this.npcs.length < wanted) {
+      const near = home ? { x: home.originX + this.npcs.length, y: home.originY } : { x: 2, y: 2 };
+      const start = isWalkable(world, near.x, near.y) ? near : nearestWalkable(world, near);
+      if (!start) return;
+      const sprite = this.add
+        .sprite(0, 0, 'npc_villager')
+        .setOrigin(0.5, SPRITE_MANIFEST.npc_villager.originY);
+      if (this.textures.exists('npc_villager')) {
+        sprite.setDisplaySize(SPRITE_MANIFEST.npc_villager.width, SPRITE_MANIFEST.npc_villager.height);
+      }
+      const npc = {
+        sprite,
+        walk: { ...start, path: [], wait: this.npcs.length * 0.7 },
+        look: this.npcs.length,
+        tiles: 0,
+      };
+      this.dress(npc);
+      this.placeVillager(npc, 0, 0);
+      this.npcs.push(npc);
+    }
+    while (this.npcs.length > wanted) {
+      const gone = this.npcs.pop()!;
+      gone.sprite.destroy();
+      gone.basket?.destroy();
+    }
+  }
+
+  private setupInput(): void {
+    const cam = this.cameras.main;
+
+    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      if (this.input.pointer1.isDown && this.input.pointer2.isDown) {
+        const p1 = this.input.pointer1;
+        const p2 = this.input.pointer2;
+        this.pinchStartDist = Phaser.Math.Distance.Between(p1.x, p1.y, p2.x, p2.y);
+        this.pinchStartZoom = cam.zoom;
+        this.isDragging = false;
+        this.paint = null;
+        return;
+      }
+
+      if (this.startPaint(pointer)) return;
+
+      this.isDragging = true;
+      this.dragDistance = 0;
+      this.dragStart.set(pointer.x, pointer.y);
+      this.camStart.set(cam.scrollX, cam.scrollY);
+    });
+
+    this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
+      if (this.input.pointer1.isDown && this.input.pointer2.isDown) {
+        const p1 = this.input.pointer1;
+        const p2 = this.input.pointer2;
+        const dist = Phaser.Math.Distance.Between(p1.x, p1.y, p2.x, p2.y);
+        if (this.pinchStartDist > 0) {
+          cam.setZoom(
+            Phaser.Math.Clamp(this.pinchStartZoom * (dist / this.pinchStartDist), 0.25 * PIXEL_RATIO, 2.4 * PIXEL_RATIO),
+          );
+        }
+        return;
+      }
+
+      if (this.paint && pointer.isDown) {
+        if (this.paint === 'haul') this.haulUnder(pointer);
+        else if (this.paint === 'road') this.layRoad(pointer);
+        else this.paintField(pointer);
+      }
+
+      if (this.isDragging && pointer.isDown) {
+        const dx = pointer.x - this.dragStart.x;
+        const dy = pointer.y - this.dragStart.y;
+        this.dragDistance = Math.hypot(dx, dy);
+        if (this.dragDistance > 6 * PIXEL_RATIO) {
+          cam.scrollX = this.camStart.x - dx / cam.zoom;
+          cam.scrollY = this.camStart.y - dy / cam.zoom;
+          const { world } = this.controller.getState();
+          const middle = clampToMap({ x: cam.scrollX + cam.width / 2, y: cam.scrollY + cam.height / 2 }, world.width, world.height);
+          cam.scrollX = middle.x - cam.width / 2;
+          cam.scrollY = middle.y - cam.height / 2;
+        }
+      }
+
+      const worldPoint = cam.getWorldPoint(pointer.x, pointer.y);
+      const tile = screenToTile(worldPoint.x, worldPoint.y);
+      const { width, height } = this.controller.getState().world;
+      this.hoverTile =
+        tile.x >= 0 && tile.x < width && tile.y >= 0 && tile.y < height ? tile : null;
+      this.renderPreview();
+    });
+
+    this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+      const painted = this.paint !== null;
+      const wasTap = this.dragDistance <= 8;
+      this.paint = null;
+      this.isDragging = false;
+      this.pinchStartDist = 0;
+      if (painted) return;
+
+      if (!wasTap) return;
+
+      const worldPoint = cam.getWorldPoint(pointer.x, pointer.y);
+      const ui = useGameStore.getState();
+      const busy = Boolean(ui.movingInstanceId || ui.placingBuildingId);
+      if (!busy) {
+        const sign = this.bubbles.find((b) => b.area.contains(worldPoint.x, worldPoint.y));
+        if (sign) {
+          const collected = this.controller.dispatch(sign.command);
+          ui.setLastError(collected.ok ? null : (collected.error ?? null));
+          return;
+        }
+        // then signs, and what is drawn under the finger, roof and all, before the ground behind it
+        const under = screenToTile(worldPoint.x, worldPoint.y);
+        const field = this.controller.getState().world.buildings.find((b) => b.definitionId === 'sawah' && b.originX === under.x && b.originY === under.y);
+        const seen = this.signs.find((s) => s.area.contains(worldPoint.x, worldPoint.y))?.building ?? field ?? this.buildingSeenAt(worldPoint);
+        if (seen) {
+          ui.setSelectedTile({ x: seen.originX, y: seen.originY }, seen.instanceId);
+          return;
+        }
+      }
+
+      const tile = screenToTile(worldPoint.x, worldPoint.y);
+      const state = this.controller.getState();
+      if (
+        tile.x < 0 ||
+        tile.x >= state.world.width ||
+        tile.y < 0 ||
+        tile.y >= state.world.height
+      ) {
+        return;
+      }
+
+      if (ui.movingInstanceId) {
+        const moved = this.controller.dispatch({
+          type: 'MOVE_BUILDING',
+          buildingInstanceId: ui.movingInstanceId,
+          originX: tile.x,
+          originY: tile.y,
+        });
+        if (moved.ok) ui.cancelPlacing();
+        ui.setLastError(moved.ok ? null : (moved.error ?? null));
+        return;
+      }
+
+      if (ui.placingBuildingId) {
+        ui.setSelectedTile(tile, null);
+        const result = this.controller.dispatch({
+          type: 'PLACE_BUILDING',
+          definitionId: ui.placingBuildingId,
+          originX: tile.x,
+          originY: tile.y,
+          timestampMs: Date.now(),
+        });
+
+        if (result.ok) {
+          ui.setLastError(null);
+          ui.cancelPlacing();
+        } else if (result.error) {
+          ui.setLastError(result.error);
+        }
+        return;
+      }
+
+      const hitBuilding = state.world.buildings.find(
+        (b) =>
+          tile.x >= b.originX &&
+          tile.x < b.originX + b.footprint.width &&
+          tile.y >= b.originY &&
+          tile.y < b.originY + b.footprint.height,
+      );
+      ui.setSelectedTile(tile, hitBuilding?.instanceId ?? null);
+    });
+
+    this.input.on(
+      'wheel',
+      (
+        _pointer: Phaser.Input.Pointer,
+        _currentlyOver: Phaser.GameObjects.GameObject[],
+        _deltaX: number,
+        deltaY: number,
+      ) => {
+        const zoomFactor = deltaY > 0 ? 0.9 : 1.1;
+        cam.setZoom(Phaser.Math.Clamp(cam.zoom * zoomFactor, 0.2 * PIXEL_RATIO, 2.4 * PIXEL_RATIO));
+      },
+    );
+
+    this.input.keyboard?.on('keydown-ESC', () => {
+      useGameStore.getState().cancelPlacing();
+      this.renderPreview();
+    });
+  }
+
+  /** The front-most building whose picture covers this point. Fields lie flat and go by their tile. */
+  private buildingSeenAt(point: { x: number; y: number }): PlacedBuilding | undefined {
+    const front = [...this.pictures].sort((a, b) => b.sprite.depth - a.sprite.depth);
+    const hit = front.find(({ sprite }) => {
+      const at = texturePoint(point, sprite);
+      return at !== null && (this.textures.getPixelAlpha(at.x, at.y, sprite.texture.key) ?? 0) > 20;
+    });
+    return hit && this.controller.getState().world.buildings.find((b) => b.instanceId === hit.id);
+  }
+
+  private keepMiddle(size: Phaser.Structs.Size): void {
+    const cam = this.cameras.main;
+    cam.scrollX += (this.viewSize.width - size.width) / 2;
+    cam.scrollY += (this.viewSize.height - size.height) / 2;
+    this.viewSize = { width: size.width, height: size.height };
+  }
+
+  private fieldUnder(pointer: Phaser.Input.Pointer) {
+    const worldPoint = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    const tile = screenToTile(worldPoint.x, worldPoint.y);
+    const state = this.controller.getState();
+    const field = state.world.buildings.find(
+      (b) => b.definitionId === 'sawah' && b.originX === tile.x && b.originY === tile.y,
+    );
+    return state.cropPlots.find((p) => p.buildingInstanceId === field?.instanceId);
+  }
+
+  /** A press on a ripe field harvests; on an empty one it plants the chosen crop. */
+  private startPaint(pointer: Phaser.Input.Pointer): boolean {
+    const ui = useGameStore.getState();
+    if (ui.placingBuildingId === 'road' && !ui.movingInstanceId) {
+      // a road is drawn: every tile the finger crosses is laid
+      this.paint = 'road';
+      this.dragDistance = 0;
+      this.layRoad(pointer);
+      return true;
+    }
+    if (ui.placingBuildingId) return false;
+    // a press on felled logs hauls them, and every other pile the finger then crosses
+    if (!ui.movingInstanceId && this.haulUnder(pointer)) {
+      this.paint = 'haul';
+      this.dragDistance = 0;
+      return true;
+    }
+    const plot = this.fieldUnder(pointer);
+    // with no field under the finger, a roof keeps the press for itself
+    if (!plot && this.buildingSeenAt(this.cameras.main.getWorldPoint(pointer.x, pointer.y))) return false;
+    // a swipe harvests; an empty field is tapped, and asks what to sow
+    this.paint = plot?.status === 'READY' ? 'harvest' : null;
+    if (!this.paint) return false;
+    this.dragDistance = 0;
+    this.paintField(pointer);
+    return true;
+  }
+
+  /** Hauls the finished patch under the pointer, if there is one. */
+  private haulUnder(pointer: Phaser.Input.Pointer): boolean {
+    const at = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    const tile = screenToTile(at.x, at.y);
+    const { px, py } = patchAt(tile.x, tile.y);
+    const now = Date.now();
+    if (!this.controller.getState().logging.some((job) => job.patch === patchKey(px, py) && job.readyAt <= now)) return false;
+    return this.controller.dispatch({ type: 'HAUL_LOGS', x: tile.x, y: tile.y, timestampMs: now }).ok;
+  }
+
+  private layRoad(pointer: Phaser.Input.Pointer): void {
+    const at = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    const tile = screenToTile(at.x, at.y);
+    const terrain = this.controller.getState().world.terrain[tile.y]?.[tile.x];
+    if (terrain === undefined || terrain === 'road') return;
+    const placed = this.controller.dispatch({ type: 'PLACE_BUILDING', definitionId: 'road', originX: tile.x, originY: tile.y, timestampMs: Date.now() });
+    useGameStore.getState().setLastError(placed.ok ? null : (placed.error ?? null));
+  }
+
+  private paintField(pointer: Phaser.Input.Pointer): void {
+    const plot = this.fieldUnder(pointer);
+    if (plot?.status !== 'READY') return;
+    const error = this.controller.dispatch({ type: 'HARVEST_CROP', buildingInstanceId: plot.buildingInstanceId }).error;
+    if (error) useGameStore.getState().setLastError(error);
+  }
+
+  private drawIsoTile(
+    g: Phaser.GameObjects.Graphics,
+    gx: number,
+    gy: number,
+    fillColor: number,
+    alpha: number,
+    strokeColor?: number,
+  ): void {
+    const top = gridToScreen(gx, gy);
+    const right = gridToScreen(gx + 1, gy);
+    const bottom = gridToScreen(gx + 1, gy + 1);
+    const left = gridToScreen(gx, gy + 1);
+
+    g.fillStyle(fillColor, alpha);
+    g.beginPath();
+    g.moveTo(top.x, top.y);
+    g.lineTo(right.x, right.y);
+    g.lineTo(bottom.x, bottom.y);
+    g.lineTo(left.x, left.y);
+    g.closePath();
+    g.fillPath();
+
+    if (strokeColor !== undefined) {
+      g.lineStyle(1, strokeColor, 0.35);
+      g.strokePath();
+    }
+  }
+
+  private renderTerrain(): void {
+    const { world } = this.controller.getState();
+    const ground = Object.keys(WORLD_TEXTURES).filter((k) => k.startsWith('ground_') && this.textures.exists(k));
+    const drawn = [world.terrain, world.unlockedCells, ground.length];
+    if (drawn.every((part, i) => part === this.drawnTerrain[i])) return;
+    this.drawnTerrain = drawn;
+
+    for (let y = 0; y < world.height; y++) {
+      for (let x = 0; x < world.width; x++) {
+        const terrain = world.terrain[y][x];
+        const key =
+          terrain === 'grass'
+            ? `ground_grass_${(x + y) % 2 === 0 ? 'b' : 'a'}`
+            : `ground_${terrain}`;
+        // the map's water rows are the island's beach, drawn with the island
+        if (terrain === 'water' || !this.textures.exists(key)) continue;
+
+        // Images are created once and reused: this runs on every state change.
+        const i = y * world.width + x;
+        let tile = this.tiles[i];
+        if (!tile) {
+          const c = gridToScreen(x + 0.5, y + 0.5);
+          tile = this.add.image(c.x, c.y, key);
+          this.tiles[i] = tile;
+          this.terrainLayer.add(tile);
+        }
+        tile
+          .setTexture(key)
+          .setDisplaySize(DEFAULT_TILE_WIDTH + 2, DEFAULT_TILE_HEIGHT + 1)
+          .setTint(world.unlockedCells[y][x] ? 0xffffff : 0x8aa978);
+      }
+    }
+  }
+
+  /** Plants the forest on locked land; replanted only when land opens or art arrives. */
+  private growForest(): void {
+    const { world } = this.controller.getState();
+    const { orderSeed, logging } = this.controller.getState();
+    const loaded = [
+      'deco_tree', 'deco_tree_banana', 'deco_tree_bamboo', 'deco_bush',
+      'world_jungle_a', 'world_jungle_b', 'world_jungle_c', 'world_rock_a',
+    ].filter((k) => this.textures.exists(k));
+    const from = [world.unlockedCells, loaded.length, logging];
+    if (from.every((part, i) => part === this.grownFrom[i])) return;
+    this.grownFrom = from;
+
+    for (const tree of this.forest) tree.destroy();
+    // a patch being logged shows its woodcutter and stumps instead of trees
+    const busy = new Set(logging.map((job) => job.patch));
+    this.forest = forestSpots(world, orderSeed)
+      .filter((spot) => loaded.includes(spot.tree) && !busy.has(patchKey(spot.x >> 1, spot.y >> 1)))
+      .map((spot) => {
+        const pos = gridToScreen(spot.x + 0.5 + spot.dx, spot.y + 0.5 + spot.dy);
+        const clump = spot.tree.startsWith('world_');
+        const { originY, width, height } = clump
+          ? { originY: 0.85, ...(SCENERY_SIZES as Record<string, { width: number; height: number }>)[spot.tree] }
+          : SPRITE_MANIFEST[spot.tree];
+        return this.add
+          .image(pos.x, pos.y, spot.tree)
+          .setOrigin(0.5, originY)
+          .setDisplaySize(width * spot.scale, height * spot.scale)
+          // two greens so the canopy has depth
+          .setTint(noise(spot.x, spot.y, 16) > 0.5 ? 0xc4d9b4 : 0x9fbd93)
+          .setDepth(DEPTH.standing + spot.x + spot.y + 1);
+      });
+  }
+
+  private renderBuildings(): void {
+    for (const object of this.structures) {
+      this.tweens.killTweensOf(object);
+      object.destroy();
+    }
+    this.structures = [];
+    this.bubbles = [];
+    this.bobbers = [];
+    this.critters = [];
+    this.signs = [];
+    this.pictures = [];
+    this.choppers = [];
+    const state = this.controller.getState();
+    const sorted = [...state.world.buildings].sort(
+      (a, b) => a.originX + a.originY - (b.originX + b.originY),
+    );
+
+    for (const b of sorted) {
+      this.drawBuilding(b);
+    }
+    this.drawLogging();
+    this.drawLights();
+    this.drawTownMarks();
+    this.drawWaiting();
+    this.fadeRoofs();
+    this.drawFirstChop();
+    this.noticeFinished();
+    this.syncSmoke();
+    this.leafy = [
+      ...(this.structures.filter((o) => o instanceof Phaser.GameObjects.Sprite && /^(crop_|deco_tree|deco_bush)/.test(o.texture.key)) as Phaser.GameObjects.Sprite[]),
+      ...(this.forest.filter((tree) => !tree.texture.key.startsWith('world_')) as unknown as Phaser.GameObjects.Sprite[]),
+    ];
+  }
+
+  /** Patches being logged: the woodcutter and a countdown, then the felled logs to haul. */
+  private drawMark(x: number, y: number, text: string, colour: string): void {
+    this.pill(x, y, text, Phaser.Display.Color.HexStringToColor(colour).color, '#2E1E14');
+  }
+
+  /** A rounded tag for a number: countdowns and the needs view. Returns where it can be tapped. */
+  private pill(x: number, y: number, text: string, fill = 0x3d2a18, ink = '#FFF9EA'): Phaser.Geom.Rectangle {
+    const label = this.add.text(0, 0, text, { fontFamily: SIGN_FONT, fontSize: '13px', fontStyle: 'bold', color: ink }).setOrigin(0.5);
+    const w = label.width + 18;
+    const h = 22;
+    const back = this.add.graphics();
+    back.fillStyle(0x2e1e14, 1).fillRoundedRect(-w / 2 - 2, -h / 2 - 2, w + 4, h + 6, 13);
+    back.fillStyle(fill, 1).fillRoundedRect(-w / 2, -h / 2, w, h, 11);
+    this.keep(this.add.container(x, y, [back, label]), DEPTH.badges + 1);
+    return new Phaser.Geom.Rectangle(x - w / 2 - 2, y - h / 2 - 2, w + 4, h + 6);
+  }
+
+  /**
+   * A round speech bubble holding a picture, so what waits here is read without words.
+   * `ring` says what kind of call it is; `done` adds a tick for something to pick up.
+   */
+  private bubble(x: number, y: number, art: string | null, ring: number, done = false, mark = ''): Phaser.Geom.Rectangle {
+    const back = this.add.graphics();
+    back.fillStyle(0x2e1e14, 1).fillCircle(0, 2, 21).fillTriangle(-9, 16, 9, 16, 0, 30);
+    back.fillStyle(ring, 1).fillCircle(0, 0, 19).fillTriangle(-6, 15, 6, 15, 0, 25);
+    back.fillStyle(0xfff9ea, 1).fillCircle(0, 0, 15);
+    const parts: Phaser.GameObjects.GameObject[] = [back];
+    if (art && this.textures.exists(art)) parts.push(this.add.image(0, 0, art).setDisplaySize(24, 24));
+    else parts.push(this.add.text(0, 0, mark, { fontFamily: SIGN_FONT, fontSize: '14px', fontStyle: 'bold', color: '#2E1E14' }).setOrigin(0.5));
+    if (done) {
+      const tick = this.add.graphics();
+      tick.fillStyle(0xffffff, 1).fillCircle(14, -13, 9);
+      tick.fillStyle(0x2f7a2c, 1).fillCircle(14, -13, 7);
+      tick.lineStyle(2, 0xffffff, 1).lineBetween(11, -13, 13, -10).lineBetween(13, -10, 18, -16);
+      parts.push(tick);
+    }
+    const box = this.add.container(x, y, parts);
+    this.keep(box, DEPTH.badges + 1);
+    this.bobbers.push({ box, y });
+    return new Phaser.Geom.Rectangle(x - 22, y - 22, 44, 52);
+  }
+
+  /** After dark, light shows at the windows and lamps of what stands, and nowhere else. */
+  private drawLights(): void {
+    if (!this.glowing) return;
+    for (const { sprite } of this.pictures) {
+      for (const light of LIGHTS[sprite.texture.key] ?? []) {
+        const fx = sprite.flipX ? 1 - light.x : light.x;
+        const x = sprite.x + (fx - sprite.originX) * sprite.displayWidth;
+        const y = sprite.y + (light.y - sprite.originY) * sprite.displayHeight;
+        // a building or a tree standing in front hides the light behind it
+        const inFront = (other: Phaser.GameObjects.GameObject) => other instanceof Phaser.GameObjects.Image && other.depth > sprite.depth && this.covers(other, x, y);
+        if (this.pictures.some((p) => inFront(p.sprite)) || this.forest.some(inFront)) continue;
+        const halo = light.kind === 'lamp' ? Math.max(30, sprite.displayWidth * light.spread) : sprite.displayWidth * 0.14;
+        this.keep(this.add.image(x, y, 'kk_glow').setDisplaySize(halo, halo).setBlendMode(Phaser.BlendModes.ADD), DEPTH.glow);
+        if (light.kind === 'window') {
+          const w = Math.max(3, sprite.displayWidth * 0.035);
+          this.keep(this.add.rectangle(x, y, w, w * 1.3, 0xffd98a, 0.85).setStrokeStyle(1, 0x7a4a1e, 0.8), DEPTH.glow);
+        } else {
+          // a small bright core: larger reads as a floating ball
+          this.keep(this.add.circle(x, y, Math.min(3, Math.max(1.5, sprite.displayWidth * 0.06)), 0xfff1b8, 0.85), DEPTH.glow);
+        }
+      }
+    }
+  }
+
+  private covers(sprite: Phaser.GameObjects.Image, x: number, y: number): boolean {
+    const bounds = sprite.getBounds();
+    if (!bounds.contains(x, y)) return false;
+    const fx = (x - bounds.x) / bounds.width;
+    const px = Math.floor((sprite.flipX ? 1 - fx : fx) * sprite.frame.width);
+    const py = Math.floor(((y - bounds.y) / bounds.height) * sprite.frame.height);
+    return (this.textures.getPixelAlpha(px, py, sprite.texture.key) ?? 0) > 128;
+  }
+
+  /** Countdowns over building sites and, in the needs view, each house's needs. */
+  private drawTownMarks(): void {
+    const state = this.controller.getState();
+    const now = state.lastSimAt;
+    const view = useGameStore.getState().needsView;
+    for (const b of state.world.buildings) {
+      const at = gridToScreen(b.originX + b.footprint.width / 2, b.originY + b.footprint.height / 2);
+      const y = at.y - DEFAULT_TILE_HEIGHT * 1.4;
+      if (!isBuilt(b, now)) {
+        this.drawMark(at.x, y, formatTime(b.readyAt - now), '#F3EAD3');
+      } else if (view && b.definitionId === 'rumah') {
+        // a tick or a cross beside the count, so colour is not the only sign
+        const met = needsMet(state.world, b, now) as string[];
+        const wanted = (nextStage(b) ?? ECONOMY.town.stages[ECONOMY.town.stages.length - 1]).needs;
+        const have = wanted.filter((need) => met.includes(need)).length;
+        this.drawMark(at.x, y, `${have === wanted.length ? '✓' : '✗'} ${have}/${wanted.length}`, have === wanted.length ? '#bfe3a8' : '#f4b59a');
+      }
+    }
+  }
+
+  /** A building drawn across a field that wants attention is shown half through. */
+  private fadeRoofs(): void {
+    const { cropPlots, world } = this.controller.getState();
+    const wanting = new Set(cropPlots.filter((p) => p.status !== 'GROWING').map((p) => p.buildingInstanceId));
+    const spots = world.buildings.filter((b) => wanting.has(b.instanceId)).map((b) => ({ ...gridToScreen(b.originX + 0.5, b.originY + 0.5), depth: b.originX + b.originY }));
+    for (const { sprite } of this.pictures) {
+      const bounds = sprite.getBounds();
+      const hides = spots.some((s) => DEPTH.standing + s.depth + 1 < sprite.depth && bounds.contains(s.x, s.y));
+      sprite.setAlpha(hides ? 0.55 : 1);
+    }
+  }
+
+  /** Until the first patch is cut, a bouncing arrow points at the bush below the camp. */
+  private drawFirstChop(): void {
+    const state = this.controller.getState();
+    if (state.level >= 3 || tipsDone(state).log) return;
+    const at = gridToScreen(5, 7); // below the camp, inside a phone's first view
+    const arrow = this.add.text(at.x, at.y - 34, '▼', { fontFamily: SIGN_FONT, fontSize: '30px', color: '#FFD166', stroke: '#2E1E14', strokeThickness: 5 }).setOrigin(0.5);
+    this.keep(arrow, DEPTH.badges + 2);
+    if (!useGameStore.getState().reducedMotion) this.tweens.add({ targets: arrow, y: arrow.y - 10, duration: 500, yoyo: true, repeat: -1 });
+  }
+
+  /** A bubble over whatever stands idle, so it can be seen without opening it. */
+  private drawWaiting(): void {
+    const state = this.controller.getState();
+    for (const { kind, building: b } of waiting(state)) {
+      const at = gridToScreen(b.originX + b.footprint.width / 2, b.originY + b.footprint.height / 2);
+      // fields are many and small: a faint plus on the soil, no bubble
+      if (kind === 'field') {
+        const plus = this.add.text(at.x, at.y, '+', { fontFamily: SIGN_FONT, fontSize: '18px', fontStyle: 'bold', color: '#F3EAD3' }).setOrigin(0.5).setAlpha(0.55);
+        this.keep(plus, DEPTH.badges);
+        // a field's small plus gets a finger-sized target
+        const area = plus.getBounds();
+        Phaser.Geom.Rectangle.Inflate(area, 14, 8);
+        this.signs.push({ area, building: b });
+        continue;
+      }
+      const herd = state.livestock.find((l) => l.buildingInstanceId === b.instanceId);
+      const y = at.y - DEFAULT_TILE_HEIGHT * 1.6;
+      if (kind === 'short') {
+        // nobody to work it: people, on red
+        this.signs.push({ area: this.bubble(at.x, y, 'ui_people', 0xc0452f, false, '!'), building: b });
+        continue;
+      }
+      // a hungry pen shows what it eats; an idle workshop shows the hammer
+      const area = herd
+        ? this.bubble(at.x, y, `item_${STARTER_LIVESTOCK[herd.definitionId].feedItemId}`, 0xc0452f, false, '!')
+        : this.bubble(at.x, y, 'ui_build', 0x8a6a45, false, 'Zz');
+      this.signs.push({ area, building: b });
+    }
+  }
+
+  private drawLogging(): void {
+    const now = Date.now();
+    for (const job of this.controller.getState().logging) {
+      const [px, py] = job.patch.split(',').map(Number);
+      const x = px * PATCH;
+      const y = py * PATCH;
+      const at = gridToScreen(x + 1, y + 1);
+      const ready = job.readyAt <= now;
+      // in front of the trees of the patches just beyond, so the work is never hidden
+      const depth = DEPTH.standing + x + y + 7;
+
+      // while chopping, what is being cut stands there; afterwards its wood lies on the ground
+      const type = patchType(this.controller.getState().orderSeed, px, py);
+      const art = ready ? 'deco_logs' : CUTTING[type];
+      if (this.textures.exists(art)) {
+        if (art === 'world_rock_a') this.keep(this.add.image(at.x, at.y, art).setOrigin(0.5, 0.85).setDisplaySize(56, 44), depth);
+        else this.addWorldSprite(art, at.x, at.y, depth);
+      }
+      if (!ready && this.textures.exists(CHOP.key)) {
+        // facing the stump from its right; mirrored art mirrors the feet inside the frame too
+        const still = useGameStore.getState().reducedMotion;
+        const cutter = this.add
+          .sprite(at.x + 22, at.y + 6, CHOP.key, still ? 1 : swingFrame(this.time.now))
+          .setOrigin(1 - CHOP.originX, CHOP.originY)
+          .setDisplaySize(CHOP.width, CHOP.height)
+          .setFlipX(true);
+        this.keep(cutter, depth + 0.5);
+        if (!still) this.choppers.push({ sprite: cutter, x: at.x, y: at.y });
+      }
+
+      const y2 = at.y - DEFAULT_TILE_HEIGHT * 1.6;
+      if (ready) this.bubbles.push({ area: this.bubble(at.x, y2, 'item_kayu', 0xe5a93c, true, '✓'), command: { type: 'HAUL_LOGS', x, y, timestampMs: now } });
+      else this.pill(at.x, y2, formatTime(job.readyAt - now));
+    }
+  }
+
+  private drawBuilding(b: PlacedBuilding): void {
+    const def = STARTER_BUILDINGS[b.definitionId];
+    const site = !isBuilt(b, this.controller.getState().lastSimAt);
+    // a house under improvement shows as a building site too, and grows a stage when it is done
+    // a bought house style covers every stage; it changes looks only
+    const style = b.definitionId === 'rumah' ? this.controller.getState().worn.house : undefined;
+    // a workshop grown to level 3 wears its bigger building
+    const grown = b.level >= 3 && SPRITE_MANIFEST[`up_${b.definitionId}`] ? `up_${b.definitionId}` : undefined;
+    const key = site ? 'bldg_scaffold' : grown ? grown : style ? `bldg_${style}` : b.definitionId === 'rumah' && b.level > 1 ? `bldg_house_lvl${b.level}` : def?.assetKey;
+    const manifest = key ? SPRITE_MANIFEST[key] : undefined;
+    const center = gridToScreen(
+      b.originX + b.footprint.width / 2,
+      b.originY + b.footprint.height / 2,
+    );
+
+    // Roads lie flat under everything; anything else sorts by the middle of its footprint.
+    const depth =
+      b.definitionId === 'road'
+        ? 1
+        : DEPTH.standing + b.originX + b.originY + (b.footprint.width + b.footprint.height) / 2;
+    if (manifest && this.textures.exists(manifest.textureKey)) {
+      // the scaffold is drawn for a 2x2 plot and shrunk for smaller ones
+      const sprite = this.addWorldSprite(manifest.textureKey, center.x, center.y, depth, site ? (b.footprint.width + b.footprint.height) / 4 : 1, !site && b.flipped);
+      if (site && this.textures.exists(CHOP.key)) {
+        const builder = this.add.sprite(center.x + 26, center.y + 22, CHOP.key, 1).setOrigin(1 - CHOP.originX, CHOP.originY).setDisplaySize(CHOP.width, CHOP.height).setFlipX(true);
+        this.keep(builder, depth + 2); // in front of whatever stands beside the site
+        if (!useGameStore.getState().reducedMotion) this.choppers.push({ sprite: builder, x: center.x, y: center.y });
+      }
+      if (b.definitionId !== 'sawah') this.pictures.push({ sprite, id: b.instanceId });
+      if (!site) this.drawCritters(b, center, depth);
+    }
+
+    const state = this.controller.getState();
+    const plot = state.cropPlots.find((p) => p.buildingInstanceId === b.instanceId);
+    const factory = state.factories.find((f) => f.buildingInstanceId === b.instanceId);
+    const herd = state.livestock.find((l) => l.buildingInstanceId === b.instanceId);
+    const animalReady = herd?.animals.some((a) => a.status === 'READY');
+    const nextAnimal = herd?.animals
+      .filter((a) => a.status === 'PRODUCING' && a.startedAt && a.readyAt)
+      .sort((x, y) => x.readyAt! - y.readyAt!)[0];
+
+    if (plot?.status === 'GROWING' && this.textures.exists('crop_growing')) {
+      this.addWorldSprite('crop_growing', center.x, center.y, depth + 0.1, b.footprint.width / 2);
+    } else if (plot?.status === 'READY' && this.textures.exists('crop_ready')) {
+      this.addWorldSprite('crop_ready', center.x, center.y, depth + 0.1, b.footprint.width / 2);
+    }
+
+    let badgeText = '';
+    let badgeIcon = '';
+    let progressRatio: number | null = null;
+    const now = Date.now();
+
+    if (plot?.status === 'READY' || animalReady) {
+      badgeIcon = 'badge_ready';
+    } else if (plot?.status === 'GROWING' && plot.plantedAt && plot.readyAt) {
+      progressRatio = Math.min(
+        1,
+        Math.max(0, (now - plot.plantedAt) / Math.max(1, plot.readyAt - plot.plantedAt)),
+      );
+      badgeIcon = 'badge_growing';
+      badgeText = `${formatTime(plot.readyAt - now)}`;
+    } else if (nextAnimal?.startedAt && nextAnimal.readyAt) {
+      progressRatio = Math.min(
+        1,
+        Math.max(0, (now - nextAnimal.startedAt) / Math.max(1, nextAnimal.readyAt - nextAnimal.startedAt)),
+      );
+      badgeIcon = 'badge_animal';
+      badgeText = `${formatTime(nextAnimal.readyAt - now)}`;
+    } else if (factory?.jobs.some((j) => j.readyAt <= now)) {
+      badgeIcon = 'badge_production';
+    } else if (factory?.jobs.length) {
+      const job = factory.jobs[0];
+      progressRatio = Math.min(
+        1,
+        Math.max(0, (now - job.startedAt) / Math.max(1, job.readyAt - job.startedAt)),
+      );
+      badgeIcon = 'hud_timer';
+      badgeText = `${formatTime(job.readyAt - now)}`;
+    }
+
+    if (plot) {
+      // Fields sit side by side, so they get a bare icon when ripe instead of text labels.
+      if (plot.status === 'READY' && this.textures.exists('badge_ready')) {
+        this.keep(
+          this.add.image(center.x, center.y - DEFAULT_TILE_HEIGHT * 0.7, 'badge_ready').setDisplaySize(18, 18),
+          DEPTH.badges,
+        );
+      }
+      return;
+    }
+
+    if (progressRatio !== null) {
+      const bar = this.add.graphics();
+      const bx = center.x - 22;
+      const by = center.y - DEFAULT_TILE_HEIGHT * 0.85;
+      bar.fillStyle(0x2e1e14, 0.85);
+      bar.fillRoundedRect(bx, by, 44, 6, 3);
+      bar.fillStyle(0x4d9a4e, 1);
+      bar.fillRoundedRect(bx + 1, by + 1, Math.max(2, Math.round(42 * progressRatio)), 4, 2);
+      this.keep(bar, DEPTH.badges);
+    }
+
+    const y = center.y - DEFAULT_TILE_HEIGHT * 1.5;
+    const buildingInstanceId = b.instanceId;
+    if (badgeIcon === 'badge_production' && factory) {
+      const job = factory.jobs.find((j) => j.readyAt <= now)!;
+      this.bubbles.push({ area: this.bubble(center.x, y, `item_${job.recipeId}`, 0xe5a93c, true, '✓'), command: { type: 'COLLECT_PRODUCTION', buildingInstanceId } });
+    } else if (badgeIcon === 'badge_ready' && herd) {
+      this.bubbles.push({ area: this.bubble(center.x, y, `item_${STARTER_LIVESTOCK[herd.definitionId].productItemId}`, 0xe5a93c, true, '✓'), command: { type: 'COLLECT_ANIMAL_PRODUCT', buildingInstanceId } });
+    } else if (badgeText) {
+      this.pill(center.x, center.y - DEFAULT_TILE_HEIGHT * 1.2, badgeText);
+    }
+  }
+
+  /** Each animal of a pen as its own sprite, in front of the building it lives in. */
+  private drawCritters(b: PlacedBuilding, center: { x: number; y: number }, depth: number): void {
+    const critter = CRITTERS[b.definitionId];
+    const herd = this.controller.getState().livestock.find((l) => l.buildingInstanceId === b.instanceId);
+    if (!critter || !herd || !this.textures.exists(critter.art)) return;
+    const still = useGameStore.getState().reducedMotion;
+    herd.animals.forEach((animal, index) => {
+      const moving = !still && animal.status !== 'IDLE';
+      const at = critterPose(critter, index, this.time.now, moving);
+      const sprite = this.add.image(center.x + at.x, center.y + at.y, critter.art).setOrigin(0.5, 0.85);
+      sprite.setScale(critter.size / Math.max(sprite.width, sprite.height)).setFlipX(at.facingLeft);
+      // nearer the bottom of the yard is nearer the eye
+      this.keep(sprite, depth + 0.3 + (at.y - critter.yard.y) / 1000);
+      this.critters.push({ sprite, critter, index, x: center.x, y: center.y, moving });
+    });
+  }
+
+  private keep(object: Phaser.GameObjects.GameObject & { setDepth(depth: number): unknown }, depth: number): void {
+    object.setDepth(depth);
+    this.structures.push(object);
+  }
+
+  private addWorldSprite(key: string, x: number, y: number, depth: number, scale = 1, flip = false): Phaser.GameObjects.Sprite {
+    const { originX, originY, width, height } = SPRITE_MANIFEST[key];
+    const sprite = this.add.sprite(x, y, key).setOrigin(originX, originY).setDisplaySize(width * scale, height * scale).setFlipX(flip);
+    this.keep(sprite, depth);
+    return sprite;
+  }
+
+  /** While placing something houses need: the tiles it reaches and the houses it would serve. */
+  private drawReach(def: { id: string; footprint: { width: number; height: number } }, x: number, y: number): void {
+    const reach = (ECONOMY.town.reach as Record<string, number>)[def.id];
+    if (reach === undefined) return;
+    const { world } = this.controller.getState();
+    const { width, height } = def.footprint;
+    for (let ty = y - reach - 1; ty < y + height + reach + 1; ty++) {
+      for (let tx = x - reach - 1; tx < x + width + reach + 1; tx++) {
+        if (tx >= 0 && ty >= 0 && world.unlockedCells[ty]?.[tx]) this.drawIsoTile(this.previewGraphics, tx, ty, 0x5ab4d6, 0.18);
+      }
+    }
+    const here = { instanceId: '', definitionId: def.id, originX: x, originY: y, footprint: def.footprint, placedAt: 0, readyAt: 0, level: 1 };
+    for (const house of world.buildings) {
+      if (house.definitionId !== 'rumah' || distance(here, house) > reach) continue;
+      for (let dy = 0; dy < house.footprint.height; dy++) {
+        for (let dx = 0; dx < house.footprint.width; dx++) this.drawIsoTile(this.previewGraphics, house.originX + dx, house.originY + dy, 0xffd66b, 0.5, 0xffd66b);
+      }
+    }
+  }
+
+  private renderPreview(): void {
+    this.previewGraphics.clear();
+    if (!this.hoverTile) return;
+
+    const ui = useGameStore.getState();
+    const defId = ui.placingBuildingId;
+    if (!defId) {
+      this.drawIsoTile(
+        this.previewGraphics,
+        this.hoverTile.x,
+        this.hoverTile.y,
+        0xe5a93c,
+        0.35,
+        0xe5a93c,
+      );
+      return;
+    }
+
+    const state = this.controller.getState();
+    const base = buildingFor(defId, state.world.buildings);
+    if (!base) return;
+    // a turned building keeps its turned footprint while it is being moved
+    const moving = state.world.buildings.find((b) => b.instanceId === ui.movingInstanceId);
+    const def = moving ? { ...base, footprint: moving.footprint } : base;
+
+    const check = ui.movingInstanceId
+      ? validateMove(state.world, def, ui.movingInstanceId, this.hoverTile.x, this.hoverTile.y)
+      : validatePlacement(
+          state.world,
+          def,
+          this.hoverTile.x,
+          this.hoverTile.y,
+          state.currency,
+          state.level,
+          state.population,
+        );
+
+    this.drawReach(def, this.hoverTile.x, this.hoverTile.y);
+    const previewColor = check.valid ? 0x4d9a4e : 0xd1493b;
+    for (let dy = 0; dy < def.footprint.height; dy++) {
+      for (let dx = 0; dx < def.footprint.width; dx++) {
+        const gx = this.hoverTile.x + dx;
+        const gy = this.hoverTile.y + dy;
+        if (gx < state.world.width && gy < state.world.height) {
+          this.drawIsoTile(
+            this.previewGraphics,
+            gx,
+            gy,
+            previewColor,
+            0.55,
+            previewColor,
+          );
+        }
+      }
+    }
+  }
+
+  shutdown(): void {
+    this.scale.off('resize', this.keepMiddle, this);
+    this.unsubState?.();
+    this.unsubHome?.();
+    this.unsubEvents?.();
+    this.unsubCommands?.();
+  }
+}
+
+export { DEFAULT_TILE_WIDTH };

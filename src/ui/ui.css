@@ -1,0 +1,1581 @@
+/*
+ * Kampung Kita interface: painted warung signboards (river teal with a batik kawung band) on
+ * teak-framed limewash panels; dark teak chips over the grass. Palette from the art bible.
+ */
+:root {
+  --ink: #2e1e14;
+  --teak: #5c3d28;
+  --teak-dark: #3b2616;
+  --cream: #fff9ea;
+  --paper: #f3ead3;
+  --teal: #2f6b6e;
+  --leaf: #2f6b30;
+  --gold: #e5a93c;
+  --brick: #a8402c;
+  --display: ui-rounded, 'Segoe UI Variable Display', 'Trebuchet MS', system-ui, sans-serif;
+}
+
+/* Accessibility floor (GDD v3 §9): 44px targets and 14px text. */
+#ui-overlay button {
+  min-height: 44px;
+  min-width: 44px;
+}
+#ui-overlay,
+#ui-overlay button,
+#ui-overlay input {
+  font-size: 14px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+#ui-overlay button:focus-visible,
+#ui-overlay input:focus-visible {
+  outline: 3px solid var(--teal);
+  outline-offset: 2px;
+}
+
+/* ---- buttons ---- */
+.kk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 14px;
+  font-weight: 800;
+  cursor: pointer;
+  background: var(--cream);
+  border: 2px solid var(--teak);
+  border-radius: 12px;
+  box-shadow: 0 3px 0 var(--teak);
+}
+.kk-btn:active:not(:disabled) {
+  box-shadow: 0 1px 0 var(--teak);
+}
+.kk-btn:disabled {
+  cursor: not-allowed;
+  background: #e2d6bb;
+  color: #6b5a47;
+  box-shadow: none;
+}
+#ui-overlay .kk-btn.leaf:not(:disabled) {
+  background: var(--leaf);
+  color: #fff;
+}
+#ui-overlay .kk-btn.gold:not(:disabled) {
+  background: var(--gold);
+}
+#ui-overlay .kk-btn.brick:not(:disabled) {
+  background: var(--cream);
+  color: var(--brick);
+  border-color: var(--brick);
+  box-shadow: 0 3px 0 var(--brick);
+}
+#ui-overlay .kk-btn.brick.armed {
+  background: var(--brick);
+  color: #fff;
+}
+.kk-btn.wide {
+  width: 100%;
+}
+
+/* ---- panel: a signboard over a paper body, in a teak frame ---- */
+.kk-panel {
+  position: absolute;
+  left: 50%;
+  bottom: 92px;
+  transform: translateX(-50%);
+  width: min(94vw, 540px);
+  max-height: min(64vh, 620px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--paper);
+  border: 4px solid var(--teak-dark);
+  border-radius: 18px;
+  box-shadow: 0 0 0 2px var(--gold), 0 14px 30px rgba(36, 22, 10, 0.4);
+  pointer-events: auto;
+}
+.kk-sign {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px 8px 14px;
+  /* kawung: four petals from overlapping circles */
+  background:
+    radial-gradient(circle at 0 0, transparent 9px, rgba(255, 249, 234, 0.16) 10px, transparent 11px) 0 0 / 22px 22px,
+    radial-gradient(circle at 100% 100%, transparent 9px, rgba(255, 249, 234, 0.16) 10px, transparent 11px) 0 0 / 22px 22px,
+    var(--teal);
+  border-bottom: 3px solid var(--gold);
+}
+#ui-overlay .kk-sign h2 {
+  margin: 0;
+  font: 800 18px/1.2 var(--display);
+  color: var(--cream);
+  text-shadow: 0 2px 0 var(--teak-dark);
+}
+.kk-body {
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.kk-section {
+  margin: 4px 0 0;
+  font: 800 15px/1.3 var(--display);
+  color: var(--teal);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.kk-section::after {
+  content: '';
+  flex: 1;
+  height: 2px;
+  background: #d8c79e;
+}
+
+/* ---- pieces ---- */
+.kk-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: var(--cream);
+  border: 2px solid #c9a86a;
+  border-radius: 12px;
+}
+/* on narrow screens the buttons drop below the name instead of squeezing it */
+.kk-card:not(.column) {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.kk-card:not(.column) > .kk-grow {
+  flex: 1 1 120px;
+}
+.kk-card.column {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.kk-grow {
+  flex: 1;
+  min-width: 0;
+}
+.kk-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.kk-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(144px, 1fr));
+  gap: 8px;
+}
+#ui-overlay .kk-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 6px;
+  text-align: center;
+  cursor: pointer;
+  background: var(--cream);
+  border: 2px solid var(--teak);
+  border-radius: 14px;
+  box-shadow: 0 3px 0 var(--teak);
+}
+#ui-overlay .kk-tile:disabled {
+  cursor: not-allowed;
+  background: #e6dcc4;
+  box-shadow: none;
+  color: #5d4d3c;
+}
+.kk-tile:disabled img {
+  filter: grayscale(0.7) opacity(0.7);
+}
+.kk-tile img.art {
+  width: 72px;
+  height: 56px;
+  object-fit: contain;
+}
+.kk-tile strong {
+  font: 800 14px/1.2 var(--display);
+}
+.kk-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 800;
+}
+.kk-need {
+  color: var(--brick);
+  font-weight: 700;
+}
+.kk-good {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  background: var(--paper);
+  border: 1.5px solid #c9a86a;
+  border-radius: 999px;
+  font-weight: 700;
+}
+.kk-good.short {
+  border-color: var(--brick);
+  color: var(--brick);
+}
+.kk-bar {
+  height: 8px;
+  background: #d8c79e;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.kk-bar i {
+  display: block;
+  height: 100%;
+  background: var(--leaf);
+}
+.kk-avatar {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  background: #f3e2c0;
+  object-fit: cover;
+}
+
+.kk-vehicle {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+  height: 72px;
+  object-fit: contain;
+}
+
+/* ---- tabs ---- */
+.kk-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 8px 10px 0;
+  flex-wrap: wrap;
+  border-bottom: 2px solid #c9a86a;
+  flex: none;
+}
+#ui-overlay .kk-tabs button {
+  padding: 4px 14px;
+  font-weight: 800;
+  cursor: pointer;
+  background: #e2d6bb;
+  border: 2px solid #c9a86a;
+  border-bottom: none;
+  border-radius: 12px 12px 0 0;
+  white-space: nowrap;
+}
+#ui-overlay .kk-tabs button[aria-selected='true'] {
+  background: var(--teak);
+  border-color: var(--teak);
+  color: var(--cream);
+}
+
+/* ---- messages ---- */
+.kk-toasts {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  pointer-events: none;
+}
+.kk-toast {
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  font-weight: 800;
+  background: var(--brick);
+  border: 2px solid var(--cream);
+  border-radius: 999px;
+  pointer-events: auto;
+}
+#ui-overlay .kk-toast {
+  color: #fff;
+}
+.kk-step {
+  flex: none;
+  padding: 4px 8px;
+  font-weight: 800;
+  background: var(--teal);
+  border-radius: 999px;
+}
+#ui-overlay .kk-step {
+  color: var(--cream);
+}
+
+/* ---- the town hub ---- */
+#ui-overlay .kk-hub {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+#ui-overlay .kk-hub button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 96px;
+  padding: 8px;
+  font-weight: 800;
+  cursor: pointer;
+  background: var(--cream);
+  border: 2px solid #c9a86a;
+  border-radius: 16px;
+}
+#ui-overlay .kk-hub img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+#ui-overlay .kk-hub button.locked {
+  opacity: 0.55;
+}
+#ui-overlay .kk-hub button.wide {
+  grid-column: 1 / -1;
+}
+
+/* ---- dialogs ---- */
+.kk-backdrop {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(36, 22, 10, 0.55);
+  pointer-events: auto;
+}
+.kk-panel.dialog {
+  position: static;
+  transform: none;
+  width: min(92vw, 400px);
+  max-height: 86vh;
+}
+#ui-overlay .kk-input {
+  min-height: 44px;
+  padding: 0 12px;
+  background: var(--cream);
+  border: 2px solid var(--teak);
+  border-radius: 10px;
+}
+.kk-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  text-align: center;
+}
+.kk-stats strong {
+  display: block;
+  font: 800 26px/1.1 var(--display);
+}
+/* the level-up and festival cards float over the map; two classes so no panel rule outranks this */
+.kk-panel.kk-levelup {
+  position: absolute;
+  left: 50%;
+  top: 22%;
+  bottom: auto;
+  transform: translateX(-50%);
+  width: min(90vw, 340px);
+  z-index: 5;
+}
+
+/* ---- phones ---- */
+@media (max-width: 600px) {
+  .wide-only {
+    display: none !important;
+  }
+  #ui-overlay .kk-chip {
+    padding: 0 9px 0 4px;
+    gap: 4px;
+  }
+  .kk-chip .level {
+    min-width: 34px;
+  }
+  .kk-panel {
+    bottom: 88px;
+    width: calc(100vw - 16px);
+    max-height: 62vh;
+  }
+  .kk-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* the whole screen, when the game cannot start here */
+.kk-gate {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  background: #1b2419;
+}
+
+.kk-gate .kk-card {
+  max-width: 360px;
+}
+
+/* the tips line: the text itself unfolds the list */
+.kk-tip {
+  border: 0;
+  background: none;
+  padding: 0;
+  min-height: 44px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.kk-tip ul {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.kk-tip li[data-done='true'] {
+  opacity: 0.6;
+}
+
+/* ---- rewards in flight ---- */
+.kk-flight {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  pointer-events: none;
+  z-index: 30;
+}
+
+/* ---- missions and express orders ---- */
+.kk-express {
+  border-color: var(--brick) !important;
+}
+.kk-ladder {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+}
+.kk-ladder span {
+  display: grid;
+  place-items: center;
+  min-height: 34px;
+  background: var(--cream);
+  border: 2px solid #c9a86a;
+  border-radius: 8px;
+  font-weight: 800;
+}
+.kk-ladder .done {
+  background: #bfe3a8;
+}
+.kk-ladder .today {
+  background: var(--gold);
+}
+
+.kk-meter {
+  width: 40%;
+}
+
+/* ---- the level chest opens its rewards one after another ---- */
+.kk-chest > * {
+  animation: kk-reveal 360ms ease-out both;
+}
+.kk-chest > :nth-child(2) {
+  animation-delay: 220ms;
+}
+.kk-chest > :nth-child(3) {
+  animation-delay: 440ms;
+}
+@keyframes kk-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.85);
+  }
+}
+/* ---- the beginner tips point at a button ---- */
+#ui-overlay .kk-dock button.kk-spot {
+  animation: kk-pulse 1.1s ease-in-out infinite;
+}
+@keyframes kk-pulse {
+  50% {
+    box-shadow: 0 0 0 6px rgba(229, 169, 60, 0.75);
+    transform: translateY(-3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kk-chest > *,
+  #ui-overlay .kk-dock button.kk-spot {
+    animation: none;
+  }
+  #ui-overlay .kk-dock button.kk-spot {
+    box-shadow: 0 0 0 5px rgba(229, 169, 60, 0.75);
+  }
+}
+
+/* =====================================================================
+   HUD and panel layout: one status strip on top, a menu that is a bar on
+   narrow screens and a rail on wide ones, panels as a sheet or a drawer.
+   ===================================================================== */
+/* the frame lets taps through to the map; outranks the page's `#ui-overlay > *` rule */
+#ui-overlay > .kk-hud {
+  pointer-events: none;
+}
+.kk-hud {
+  height: 100%;
+  box-sizing: border-box;
+  /* installed on a phone, keep clear of the notch and the home bar */
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom))
+    max(8px, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+/* the toasts hang below whatever is at the top */
+.kk-hud-top {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---- status strip ---- */
+.kk-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+#ui-overlay .kk-level {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.kk-level .ring {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: conic-gradient(var(--gold) var(--xp), rgba(36, 22, 10, 0.55) 0);
+  box-shadow: 0 3px 0 rgba(36, 22, 10, 0.45);
+}
+.kk-level .ring b {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--teak-dark);
+  color: var(--cream);
+  font-size: 18px;
+}
+.kk-level .next {
+  position: absolute;
+  left: 30px;
+  top: 26px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--cream);
+  border: 2px solid var(--gold);
+}
+.kk-level .next img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+.kk-next-name {
+  display: none;
+}
+.kk-status {
+  order: 5; /* its own row under the strip while the screen is narrow */
+  flex-basis: 100%;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap; /* never a sideways scroll: a pill that does not fit drops a line */
+}
+.kk-status:empty {
+  display: none;
+}
+#ui-overlay .kk-pill {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  background: var(--cream);
+  border: 2px solid var(--teak-dark);
+  border-radius: 999px;
+  box-shadow: 0 2px 0 var(--teak-dark);
+  pointer-events: auto;
+}
+#ui-overlay button.kk-pill {
+  cursor: pointer;
+}
+#ui-overlay .kk-pill.happy {
+  background: #bfe3a8;
+}
+#ui-overlay .kk-pill.unhappy {
+  background: #f4b59a;
+}
+.kk-pill .kk-badge {
+  top: -4px;
+}
+.kk-purses {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+  pointer-events: auto;
+}
+#ui-overlay .kk-chip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 10px 0 5px;
+  background: var(--teak-dark);
+  border: 2px solid var(--gold);
+  border-radius: 999px;
+  box-shadow: 0 3px 0 rgba(36, 22, 10, 0.45);
+  color: var(--cream);
+  font-weight: 800;
+}
+#ui-overlay .kk-round {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 46px;
+  height: 46px;
+  cursor: pointer;
+  background: var(--cream);
+  border: 2px solid var(--teak-dark);
+  border-radius: 50%;
+  box-shadow: 0 3px 0 var(--teak-dark);
+  font-weight: 800;
+  pointer-events: auto;
+}
+.kk-strip {
+  align-self: center;
+  margin-top: 8px;
+  max-width: min(94vw, 560px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  background: var(--cream);
+  border: 2px solid var(--teak-dark);
+  border-radius: 999px;
+  box-shadow: 0 4px 12px rgba(36, 22, 10, 0.3);
+  pointer-events: auto;
+}
+
+/* ---- bottom of the screen: home, collect all and the menu ---- */
+.kk-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.kk-float {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+#ui-overlay .kk-collect {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  margin-left: auto;
+  padding: 0 16px;
+  font-weight: 800;
+  background: #bfe3a8;
+  border: 3px solid var(--teak-dark);
+  border-radius: 999px;
+  box-shadow: 0 4px 0 var(--teak-dark);
+  pointer-events: auto;
+  cursor: pointer;
+}
+.kk-dock {
+  align-self: center;
+  display: flex;
+  gap: 6px;
+  width: 100%;
+  max-width: 560px;
+  box-sizing: border-box;
+  padding: 6px;
+  background: var(--teak);
+  border: 3px solid var(--teak-dark);
+  border-radius: 20px;
+  box-shadow: inset 0 2px 0 #8a6342, 0 6px 16px rgba(36, 22, 10, 0.4);
+  pointer-events: auto;
+}
+#ui-overlay .kk-dock button {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 60px;
+  padding: 2px;
+  font-weight: 800;
+  line-height: 1.1;
+  cursor: pointer;
+  background: var(--cream);
+  border: 2px solid var(--teak-dark);
+  border-radius: 14px;
+  box-shadow: 0 3px 0 var(--teak-dark);
+}
+/* the button whose panel is open sits pressed in */
+#ui-overlay .kk-dock button[aria-expanded='true'] {
+  background: var(--teak-dark);
+  color: var(--cream);
+  box-shadow: none;
+  transform: translateY(3px);
+}
+#ui-overlay .kk-dock button.gold {
+  background: var(--gold);
+}
+#ui-overlay .kk-dock button.brick {
+  background: var(--brick);
+  color: #fff;
+}
+/* a lumbung about to overflow says so where it lives */
+#ui-overlay .kk-dock button.full {
+  background: #f4b59a;
+}
+.kk-badge {
+  position: absolute;
+  top: -8px;
+  right: -4px;
+  min-width: 22px;
+  padding: 0 5px;
+  line-height: 20px;
+  background: var(--brick);
+  color: #fff;
+  border: 2px solid var(--cream);
+  border-radius: 999px;
+  text-align: center;
+}
+
+/* ---- narrow screens: panels are a sheet above the menu ---- */
+@media (max-width: 899px) and (orientation: portrait), (max-width: 899px) and (min-height: 501px) {
+  .kk-panel:not(.dialog):not(.kk-levelup) {
+    bottom: 92px;
+    width: min(calc(100vw - 16px), 600px);
+    max-height: 62vh;
+  }
+  .kk-panel.compact:not(.dialog) {
+    max-height: 68vh;
+  }
+}
+
+/* room to name the next unlock beside the level ring */
+@media (min-width: 900px) {
+  .kk-next-name {
+    display: block;
+    padding: 0 10px 0 4px;
+    white-space: nowrap;
+    font-weight: 800;
+  }
+  .kk-level .next {
+    position: static;
+    display: flex;
+    width: auto;
+    height: auto;
+    min-height: 36px;
+    padding: 0 0 0 6px;
+    border-radius: 999px;
+  }
+}
+
+/* ---- wide screens: a menu rail on the left, panels in a drawer on the right ---- */
+@media (min-width: 900px), (orientation: landscape) and (max-height: 500px) {
+  .kk-top {
+    flex-wrap: nowrap;
+  }
+  .kk-status {
+    order: 0;
+    flex-basis: auto;
+    margin-left: 12px;
+  }
+  .kk-dock {
+    position: absolute;
+    left: max(8px, env(safe-area-inset-left));
+    top: 50%;
+    transform: translateY(-50%);
+    flex-direction: column;
+    width: 92px;
+  }
+  #ui-overlay .kk-dock button {
+    flex: none;
+    height: 68px;
+  }
+  .kk-panel:not(.dialog):not(.kk-levelup) {
+    left: auto;
+    right: 12px;
+    top: 68px;
+    bottom: 12px;
+    transform: none;
+    width: clamp(360px, 32vw, 440px);
+    max-height: none;
+  }
+  /* the home and collect buttons keep clear of the rail and the drawer */
+  .kk-float {
+    padding: 0 8px 4px 108px;
+  }
+}
+
+/* short screens: a slimmer rail that fits under the level ring, and a narrower drawer */
+@media (orientation: landscape) and (max-height: 500px) {
+  .kk-dock {
+    top: auto;
+    bottom: max(6px, env(safe-area-inset-bottom));
+    transform: none;
+    width: 78px;
+    gap: 2px;
+    padding: 4px;
+  }
+  #ui-overlay .kk-dock button {
+    height: 50px;
+    gap: 0;
+  }
+  .kk-dock button svg,
+  .kk-dock button img {
+    width: 22px;
+    height: 22px;
+  }
+  .kk-panel:not(.dialog):not(.kk-levelup) {
+    top: 62px;
+    bottom: 6px;
+    right: 6px;
+    width: min(400px, 52vw);
+  }
+  .kk-float {
+    padding-left: 90px;
+  }
+}
+
+
+/* =====================================================================
+   Game pieces: chunky buttons, item slots, reward chips and thick bars.
+   ===================================================================== */
+#ui-overlay .kk-sign h2 {
+  flex: 1;
+}
+.kk-medal {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 3px;
+  object-fit: contain;
+  background: radial-gradient(circle at 50% 35%, #fff9ea, #f3d999);
+  border: 3px solid var(--gold);
+  border-radius: 50%;
+  box-shadow: 0 2px 0 var(--teak-dark);
+}
+.kk-body {
+  background: linear-gradient(#fbf1d8, #f1dfb8);
+}
+#ui-overlay .kk-card {
+  background: linear-gradient(#fffdf5, #fcf0d4);
+  border: 2px solid #c59f5a;
+  border-radius: 16px;
+  box-shadow: 0 3px 0 #c59f5a, inset 0 2px 0 #fff;
+}
+#ui-overlay .kk-btn {
+  min-height: 48px;
+  font-weight: 900;
+  background: linear-gradient(#fffdf6, #f6e3b8);
+  border: 2px solid var(--teak-dark);
+  border-radius: 14px;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.6), 0 4px 0 var(--teak-dark);
+}
+#ui-overlay .kk-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.4), 0 1px 0 var(--teak-dark);
+}
+#ui-overlay .kk-btn.leaf:not(:disabled) {
+  background: linear-gradient(#4f9e3c, #2f7a2c);
+  color: #fff;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
+}
+#ui-overlay .kk-btn.gold:not(:disabled) {
+  background: linear-gradient(#ffd966, #f2ae22);
+}
+#ui-overlay .kk-btn.brick:not(:disabled) {
+  background: linear-gradient(#fffdf6, #f8dccf);
+  border-color: var(--brick);
+  box-shadow: 0 4px 0 var(--brick);
+}
+#ui-overlay .kk-btn.brick.armed {
+  background: var(--brick);
+}
+#ui-overlay .kk-btn:disabled {
+  background: #e4dac2;
+  border-color: #a8987a;
+  color: #6b5a47;
+  box-shadow: 0 2px 0 #a8987a;
+}
+#ui-overlay .kk-btn:disabled img {
+  filter: grayscale(0.8) opacity(0.6);
+}
+#ui-overlay .kk-btn.icon {
+  flex: none;
+  width: 48px;
+  padding: 0;
+}
+.kk-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-start;
+}
+.kk-slot {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  width: 66px;
+}
+.kk-slot .pic {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  background: radial-gradient(circle at 50% 35%, #fff, #f3e0b4);
+  border: 3px solid #c59f5a;
+  border-radius: 16px;
+  box-shadow: inset 0 3px 6px rgba(93, 61, 30, 0.22);
+}
+.kk-slot .pic img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+.kk-slot .amount {
+  position: relative;
+  margin-top: -11px;
+  min-width: 34px;
+  padding: 0 7px;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+  white-space: nowrap;
+  background: var(--teak-dark);
+  color: #fff;
+  border: 2px solid #fff;
+  border-radius: 999px;
+}
+.kk-slot.short .pic {
+  border-color: var(--brick);
+}
+.kk-slot.short .amount {
+  background: var(--brick);
+}
+.kk-slot.full .amount {
+  background: #2f7a2c;
+}
+.kk-slot .tick,
+.kk-slot .star {
+  position: absolute;
+  top: -7px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 900;
+  border: 2px solid #fff;
+  border-radius: 50%;
+}
+.kk-slot .tick {
+  right: -7px;
+  background: #2f7a2c;
+  color: #fff;
+}
+.kk-slot .star {
+  left: -7px;
+  background: var(--gold);
+}
+.kk-slot .note {
+  margin-top: 2px;
+  font-size: 14px;
+  line-height: 1.15;
+  font-weight: 800;
+  text-align: center;
+}
+/* only a shortage is red; what a chop gives is not one */
+.kk-slot.short .note {
+  color: var(--brick);
+}
+.kk-slot.small {
+  width: 56px;
+}
+.kk-slot.small .pic {
+  width: 48px;
+  height: 48px;
+}
+.kk-slot.small .pic img {
+  width: 34px;
+  height: 34px;
+}
+.kk-reward {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.kk-reward > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px 2px 5px;
+  font-size: 16px;
+  font-weight: 900;
+  background: #fff3cc;
+  border: 2px solid #dfb24a;
+  border-radius: 999px;
+}
+.kk-reward .kepeng b {
+  color: #0e7c74;
+  padding-left: 3px;
+}
+.kk-meter2 {
+  position: relative;
+  display: block;
+  min-width: 90px;
+  height: 22px;
+  overflow: hidden;
+  background: #6f5233;
+  border: 2px solid var(--teak-dark);
+  border-radius: 999px;
+}
+.kk-meter2 i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: linear-gradient(#68b84c, #2f7a2c);
+}
+.kk-meter2.low i {
+  background: linear-gradient(#d9694a, #a33a22);
+}
+.kk-meter2 b {
+  position: relative;
+  display: block;
+  font-size: 14px;
+  line-height: 18px;
+  text-align: center;
+  color: #fff;
+  text-shadow: 0 1px 2px #000;
+}
+#ui-overlay .kk-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 10px 1px 4px;
+  font-weight: 900;
+  background: var(--teak-dark);
+  color: #fff;
+  border-radius: 999px;
+}
+.kk-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.kk-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.kk-who strong {
+  font: 900 16px/1.2 var(--display);
+}
+.kk-hearts {
+  color: #c8324c;
+  font-size: 18px;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+.kk-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 10px;
+}
+#ui-overlay .kk-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 8px 6px;
+  text-align: center;
+}
+.kk-item .kk-btn {
+  width: 100%;
+  padding: 4px 6px;
+}
+.kk-item .art {
+  width: 72px;
+  height: 56px;
+  object-fit: contain;
+}
+.kk-item strong {
+  font: 900 14px/1.2 var(--display);
+}
+.kk-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  font-weight: 800;
+  background: #fff;
+  border: 2px solid #c59f5a;
+  border-radius: 999px;
+}
+.kk-tag.short {
+  border-color: var(--brick);
+  color: var(--brick);
+}
+.kk-tag.good {
+  border-color: #2f7a2c;
+  color: #2a6e27;
+}
+.kk-tag img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+.kk-arrow {
+  align-self: center;
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--teak);
+}
+.kk-tile .kk-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 72px;
+  background: radial-gradient(circle at 50% 60%, #e6f1c4, transparent 70%);
+}
+#ui-overlay .kk-tile img.art {
+  width: 96px;
+  height: 72px;
+}
+.kk-lock {
+  position: absolute;
+  bottom: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 10px 0 4px;
+  font-weight: 900;
+  background: var(--teak-dark);
+  color: #fff;
+  border-radius: 999px;
+}
+.kk-tile .kk-slots {
+  justify-content: center;
+}
+
+.kk-queue {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.kk-pot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 72px;
+}
+.kk-pot .ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle closest-side, #fff8e6 78%, transparent 80%),
+    conic-gradient(#3f9a35 var(--pct), #c59f5a 0);
+  box-shadow: 0 3px 0 rgba(93, 61, 30, 0.45);
+}
+.kk-pot .ring img {
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+}
+.kk-pot .ring > b {
+  font-size: 30px;
+  color: #a8875a;
+}
+.kk-pot.done .ring {
+  animation: kk-bob 0.9s ease-in-out infinite alternate;
+}
+.kk-pot .tick {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  font-style: normal;
+  font-weight: 900;
+  background: #2f7a2c;
+  color: #fff;
+  border: 2px solid #fff;
+  border-radius: 50%;
+}
+.kk-pot .left {
+  font-size: 14px;
+}
+@keyframes kk-bob {
+  to {
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kk-pot.done .ring {
+    animation: none;
+  }
+}
+.kk-manage {
+  padding-top: 6px;
+  border-top: 2px dashed #c59f5a;
+}
+.kk-road {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+}
+.kk-road > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+#ui-overlay .kk-road img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+.kk-road b {
+  font-size: 14px;
+}
+#ui-overlay .kk-tabs button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+}
+#ui-overlay .kk-hub button {
+  position: relative;
+  font-size: 16px;
+  background: linear-gradient(#fffdf5, #f6e3b8);
+  border: 2px solid var(--teak-dark);
+  box-shadow: inset 0 2px 0 #fff, 0 4px 0 var(--teak-dark);
+}
+#ui-overlay .kk-hub img {
+  width: 60px;
+  height: 52px;
+}
+#ui-overlay .kk-hub .kk-road img {
+  width: 40px;
+  height: 40px;
+}
+.kk-tile .kk-art img + .kk-lock {
+  bottom: -2px;
+}
+/* read by screen readers, not shown */
+.kk-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* a flex column squeezes anything that hides its overflow: nothing in a panel body may shrink */
+.kk-body > * {
+  flex-shrink: 0;
+}
+#ui-overlay .kk-tabs {
+  flex-wrap: nowrap;
+}
+#ui-overlay .kk-tabs button {
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  min-width: 0;
+}
+#ui-overlay .kk-item .kk-btn {
+  min-height: 44px;
+}
+/* the way back is a small tab of its own, not a full-width bar */
+#ui-overlay .kk-tabs button:not([role='tab']) {
+  flex: none;
+  flex-direction: row;
+}
+/* five menu words on a narrow phone */
+@media (max-width: 420px) {
+  .kk-dock {
+    gap: 3px;
+    padding: 4px;
+  }
+  #ui-overlay .kk-dock button {
+    font-size: 14px;
+    letter-spacing: -0.2px;
+    padding: 2px 0;
+  }
+}
+
+/* words that wrap stay in a rounded box, not an oval */
+.kk-tag {
+  justify-content: center;
+  text-align: center;
+  border-radius: 12px;
+  min-height: 28px;
+}
+/* cards in a row line their buttons up along the bottom */
+#ui-overlay .kk-card.kk-item {
+  flex-wrap: nowrap;
+}
+.kk-item > .kk-btn:last-child {
+  margin-top: auto;
+}
+
+/* menu words need air around them */
+#ui-overlay .kk-dock button {
+  font-size: 14px;
+}
+.kk-dock .kk-badge.count {
+  top: -10px;
+  right: -2px;
+  background: var(--teak-dark);
+}
+.kk-dock .full .kk-badge.count {
+  background: var(--brick);
+}
+@media (max-width: 420px) {
+  .kk-dock {
+    width: calc(100% + 12px);
+    max-width: none;
+    margin: 0 -6px;
+    border-radius: 16px;
+  }
+}
+@media (min-width: 900px) {
+  .kk-dock {
+    width: 108px;
+    padding: 8px;
+  }
+  .kk-float {
+    padding-left: 126px;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .kk-dock {
+    width: 88px;
+    padding: 4px;
+  }
+  .kk-float {
+    padding-left: 100px;
+  }
+}
+
+/* nothing may scroll a panel's frame, only its body */
+.kk-panel {
+  overflow: clip;
+}
+.kk-items > * {
+  min-width: 0;
+}
+.kk-tag {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
+#ui-overlay .kk-dock button.kk-home {
+  flex: none;
+  align-self: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 50%;
+}
+@media (max-width: 899px) and (orientation: portrait), (max-width: 899px) and (min-height: 501px) {
+  .kk-dock {
+    position: relative;
+  }
+  #ui-overlay .kk-dock button.kk-home {
+    position: absolute;
+    left: 6px;
+    bottom: calc(100% + 10px);
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #ui-overlay .kk-dock button:not(.kk-home) {
+    height: 46px;
+  }
+}
+
+/* the sun and moon clock, and what this half of the day is for */
+#ui-overlay .kk-pill.clock {
+  background: #ffe9a8;
+}
+#ui-overlay .kk-pill.clock.night {
+  background: #243a63;
+  color: #fff;
+}
+.kk-clock-card {
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: min(92vw, 380px);
+  margin-top: 8px;
+  padding: 10px 12px;
+  background: var(--cream);
+  border: 3px solid var(--teak-dark);
+  border-radius: 16px;
+  box-shadow: 0 6px 16px rgba(36, 22, 10, 0.4);
+  pointer-events: auto;
+}
+.kk-clock-card > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+.kk-clock-card img {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+.kk-clock-card .off {
+  opacity: 0.6;
+}
+@media (max-width: 420px) {
+  #ui-overlay .kk-dock button:not(.kk-home) {
+    font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+}
+
+/* the field sheet: every crop in view, none squeezed, none off to the side */
+.kk-panel.compact .kk-grid {
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 8px 6px;
+}
+#ui-overlay .kk-panel.compact .kk-tile {
+  min-width: 0;
+  padding: 6px 2px;
+  gap: 2px;
+}
+.kk-tile .kk-price {
+  white-space: nowrap;
+}
+/* on wide screens a short sheet ends where its content does */
+@media (min-width: 900px), (orientation: landscape) and (max-height: 500px) {
+  .kk-panel.compact:not(.dialog):not(.kk-levelup) {
+    bottom: auto;
+    max-height: calc(100% - 80px);
+  }
+}
+
+/* cancelling a placement floats above the bar, so five menu buttons never become six */
+@media (max-width: 899px) and (orientation: portrait), (max-width: 899px) and (min-height: 501px) {
+  #ui-overlay .kk-dock button.brick {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 10px);
+    transform: translateX(-50%);
+    flex-direction: row;
+    width: auto;
+    height: 48px;
+    padding: 0 18px;
+  }
+}
+
+/* the two one-tap buttons stack at the bottom right */
+.kk-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+#ui-overlay .kk-collect.restart {
+  background: #ffe9a8;
+}
+/* a long barn: smaller tiles, three across on a phone */
+.kk-items.compact {
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 8px;
+}
+#ui-overlay .kk-items.compact .kk-item {
+  gap: 4px;
+  padding: 6px 4px;
+}
+#ui-overlay .kk-items.compact .kk-btn {
+  min-height: 44px;
+  padding: 2px;
+  font-size: 15px;
+}
+
+
+/* a slot that names where its item comes from needs the room to say it */
+.kk-slot:has(.note),
+.kk-slot.small:has(.note) {
+  width: 92px;
+}
