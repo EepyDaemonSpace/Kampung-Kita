@@ -17,6 +17,8 @@ import { soundEngine } from '@/game/audio/soundEngine';
 import { swingFrame } from '@/game/rendering/swing';
 import { birds, confetti, drive, dust, fireworks, makeFxTextures, smoke } from '@/game/fx/ambient';
 import { breathe, POP_MS, popScale, sway } from '@/game/fx/motion';
+import { WHEEL, wheelSpeed } from '@/game/fx/wheel';
+import fxMillWheel from '@/assets/gen/fx_mill_wheel.webp';
 import vehOjek from '@/assets/gen/veh_ojek.webp';
 import vehKereta from '@/assets/gen/veh_kereta.webp';
 import { VILLAGER_SHEETS, type VillagerSheet } from '@/data/assets/villagerSheets';
@@ -53,12 +55,14 @@ import { useGameStore } from '@/ui/stores/useGameStore';
 
 const SPRITE_CLOUD_SIZE = { width: 230, height: 127 };
 const CLOUD_ALPHA = 0.18;
+const SHADE_ALPHA = 0.1;
+const SHADE_OFFSET = { x: 420, y: 300 };
 /** The interface's own typeface, for the signs on the map. */
 const SIGN_FONT = "ui-rounded, 'Segoe UI Variable Display', 'Trebuchet MS', system-ui, sans-serif";
 
 /** Draw order: the ground is 0; things standing on it sort by how far down the screen they are. */
 // the night wash lies over the world and clouds, never over the labels
-const DEPTH = { standing: 10, preview: 300, clouds: 340, wash: 350, glow: 360, badges: 400 };
+const DEPTH = { standing: 10, preview: 300, shade: 330, clouds: 340, wash: 350, glow: 360, badges: 400 };
 /** What stands where a patch of each kind is being cut. */
 const CUTTING = { semak: 'deco_bush', bambu: 'deco_tree_bamboo', pohon: 'deco_tree', pohon_tua: 'deco_tree_banana', batu: 'world_rock_a' };
 /** The woodcutter's two-pose swing, cut by tools/asset-pipeline/build_assets.py. */
@@ -95,6 +99,10 @@ export class WorldScene extends Phaser.Scene {
   private structures: Phaser.GameObjects.GameObject[] = [];
   private fxLayer!: Phaser.GameObjects.Container;
   private clouds: Phaser.GameObjects.Image[] = [];
+  /** The patch of shade each cloud throws on the ground, moving with it. */
+  private cloudShadows: Phaser.GameObjects.Image[] = [];
+  /** The rice mills' wheels, each drawn over the picture's baked one and turned every frame. */
+  private wheels: Array<{ box: Phaser.GameObjects.Container; picture: Phaser.GameObjects.Image; id: string }> = [];
   private wash!: Phaser.GameObjects.Rectangle;
   private glowing = false;
   private lightAt = -Infinity;
@@ -161,6 +169,7 @@ export class WorldScene extends Phaser.Scene {
     this.forest = [];
     this.grownFrom = [];
     this.clouds = [];
+    this.cloudShadows = [];
     this.terrainLayer = this.add.container(0, 0);
     this.structures = [];
     this.previewGraphics = this.add.graphics().setDepth(DEPTH.preview);
@@ -273,7 +282,7 @@ export class WorldScene extends Phaser.Scene {
       if (result.ok && command.type === 'SEND_TRUCK') this.sendOff('veh_ojek', 90);
     });
     // the two vehicles the map drives are interface art, so they are loaded here
-    for (const [key, url] of [['veh_ojek', vehOjek], ['veh_kereta', vehKereta], ['ui_build', hudBuild], ['ui_people', hudPeople], ['ui_sprout', hudSprout], ...Object.entries(ITEM_ICONS).map(([id, url]) => [`item_${id}`, url]),
+    for (const [key, url] of [['veh_ojek', vehOjek], ['veh_kereta', vehKereta], ['ui_build', hudBuild], ['ui_people', hudPeople], ['ui_sprout', hudSprout], ['fx_mill_wheel', fxMillWheel], ...Object.entries(ITEM_ICONS).map(([id, url]) => [`item_${id}`, url]),
       ...Object.entries({ ...CRITTER_ART, ...PROP_ART }).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -'.webp'.length), url])]) {
       if (this.textures.exists(key)) continue;
       const img = new Image();
@@ -333,9 +342,32 @@ export class WorldScene extends Phaser.Scene {
       const { width, height } = this.baseSize(picture.sprite);
       picture.sprite.setDisplaySize(width, height * breathe(time, i));
     }
+    this.turnWheels(time, view);
     if (time > this.birdsAt) {
       this.birdsAt = time + 14_000 + Math.random() * 10_000;
       birds(this, this.cameras.main.midPoint);
+    }
+  }
+
+  /** Lays a turning wheel over the mill picture's baked one. */
+  private addWheel(id: string, sprite: Phaser.GameObjects.Sprite, flipped: boolean, depth: number): void {
+    const { width, height } = this.baseSize(sprite);
+    const dx = (WHEEL.x - sprite.originX) * width * (flipped ? -1 : 1);
+    const dy = (WHEEL.y - sprite.originY) * height;
+    const radius = WHEEL.rx * width;
+    // a dark disc hides the baked wheel between the spokes; the picture turns on it, squashed and tilted to match the mill's view
+    const disc = this.add.graphics().fillStyle(0x7a4a26, 1).fillCircle(0, 0, radius * 0.92);
+    const picture = this.add.image(0, 0, 'fx_mill_wheel').setDisplaySize(radius * 2, radius * 2);
+    const box = this.add.container(sprite.x + dx, sprite.y + dy, [disc, picture]).setScale(1, (WHEEL.ry * height) / radius).setRotation(WHEEL.tilt * (flipped ? -1 : 1));
+    this.keep(box, depth + 0.5);
+    this.wheels.push({ box, picture, id });
+  }
+
+  /** Turns each wheel in view: slowly while its mill idles, faster while it works. */
+  private turnWheels(time: number, view: Phaser.Geom.Rectangle): void {
+    for (const wheel of this.wheels) {
+      if (!view.contains(wheel.box.x, wheel.box.y)) continue;
+      wheel.picture.setRotation((time * wheelSpeed(this.chimneys.has(wheel.id))) % (Math.PI * 2));
     }
   }
 
@@ -394,6 +426,10 @@ export class WorldScene extends Phaser.Scene {
     for (const p of positions) {
       this.clouds.push(
         this.add.image(p.x, p.y, textureKey).setDisplaySize(width, height).setAlpha(CLOUD_ALPHA).setDepth(DEPTH.clouds),
+      );
+      // the shade falls down and to the right of the cloud, darker than the cloud is pale
+      this.cloudShadows.push(
+        this.add.image(p.x + SHADE_OFFSET.x, p.y + SHADE_OFFSET.y, textureKey).setDisplaySize(width, height).setTint(0x16240f).setAlpha(SHADE_ALPHA).setDepth(DEPTH.shade),
       );
     }
   }
@@ -496,6 +532,8 @@ export class WorldScene extends Phaser.Scene {
     this.wash.setFillStyle(tint, alpha);
     // fainter at night, when a pale patch over the town stands out
     for (const cloud of this.clouds) cloud.setAlpha(CLOUD_ALPHA * (1 - alpha * 1.5));
+    // and no shade by night: there is no sun to throw it
+    for (const shade of this.cloudShadows) shade.setAlpha(SHADE_ALPHA * (1 - alpha * 2));
     if (glow !== this.glowing) {
       this.glowing = glow;
       this.renderBuildings();
@@ -533,9 +571,10 @@ export class WorldScene extends Phaser.Scene {
     this.animateTown(time);
     this.voiceNeed();
     const cloudStep = (delta / 1000) * 14;
-    for (const cloud of this.clouds) {
+    for (const [i, cloud] of this.clouds.entries()) {
       cloud.x += cloudStep;
       if (cloud.x > 2400) cloud.x = -2400;
+      this.cloudShadows[i]?.setPosition(cloud.x + SHADE_OFFSET.x, cloud.y + SHADE_OFFSET.y);
     }
     const { world } = this.controller.getState();
     // A stalled tab must not teleport villagers, so one frame never counts for more than 0.1 s.
@@ -957,6 +996,7 @@ export class WorldScene extends Phaser.Scene {
     this.critters = [];
     this.signs = [];
     this.pictures = [];
+    this.wheels = [];
     this.choppers = [];
     const state = this.controller.getState();
     const sorted = [...state.world.buildings].sort(
@@ -1217,6 +1257,7 @@ export class WorldScene extends Phaser.Scene {
         if (!useGameStore.getState().reducedMotion) this.choppers.push({ sprite: builder, x: center.x, y: center.y });
       }
       if (b.definitionId !== 'sawah') this.pictures.push({ sprite, id: b.instanceId });
+      if (b.definitionId === 'penggilingan' && !site && !useGameStore.getState().reducedMotion && this.textures.exists('fx_mill_wheel')) this.addWheel(b.instanceId, sprite, !!b.flipped, depth);
       if (!site) this.drawCritters(b, center, depth);
     }
 
