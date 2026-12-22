@@ -145,16 +145,16 @@
     "originY": 0.714
   },
   "crop_growing": {
-    "width": 71,
-    "height": 55,
-    "originX": 0.498,
-    "originY": 0.583
+    "width": 68,
+    "height": 45,
+    "originX": 0.499,
+    "originY": 0.539
   },
   "crop_ready": {
-    "width": 69,
-    "height": 55,
-    "originX": 0.5,
-    "originY": 0.548
+    "width": 68,
+    "height": 45,
+    "originX": 0.499,
+    "originY": 0.553
   },
   "tile_road": {
     "width": 64,
@@ -372,94 +372,94 @@
     "originY": 0.66
   },
   "crop_ready_padi": {
-    "width": 69,
-    "height": 55,
-    "originX": 0.5,
-    "originY": 0.548
+    "width": 68,
+    "height": 45,
+    "originX": 0.499,
+    "originY": 0.553
   },
   "crop_ready_jagung": {
-    "width": 70,
-    "height": 57,
-    "originX": 0.499,
-    "originY": 0.599
+    "width": 68,
+    "height": 49,
+    "originX": 0.5,
+    "originY": 0.585
   },
   "crop_ready_singkong": {
-    "width": 69,
-    "height": 46,
+    "width": 67,
+    "height": 49,
     "originX": 0.499,
-    "originY": 0.506
+    "originY": 0.548
   },
   "crop_ready_cabai": {
-    "width": 69,
-    "height": 46,
+    "width": 67,
+    "height": 49,
     "originX": 0.499,
-    "originY": 0.514
+    "originY": 0.564
   },
   "crop_ready_kedelai": {
-    "width": 69,
-    "height": 56,
-    "originX": 0.499,
-    "originY": 0.597
-  },
-  "crop_ready_tebu": {
-    "width": 70,
-    "height": 61,
-    "originX": 0.502,
-    "originY": 0.633
-  },
-  "crop_ready_pisang": {
-    "width": 70,
-    "height": 56,
-    "originX": 0.502,
-    "originY": 0.591
-  },
-  "crop_ready_kelapa": {
-    "width": 70,
-    "height": 51,
-    "originX": 0.506,
-    "originY": 0.57
-  },
-  "crop_ready_kopi": {
-    "width": 69,
-    "height": 46,
-    "originX": 0.499,
-    "originY": 0.514
-  },
-  "crop_ready_bawang": {
-    "width": 69,
-    "height": 55,
-    "originX": 0.501,
+    "width": 67,
+    "height": 48,
+    "originX": 0.498,
     "originY": 0.566
   },
-  "crop_ready_kacang": {
-    "width": 69,
-    "height": 54,
+  "crop_ready_tebu": {
+    "width": 68,
+    "height": 49,
     "originX": 0.5,
-    "originY": 0.586
+    "originY": 0.581
+  },
+  "crop_ready_pisang": {
+    "width": 68,
+    "height": 50,
+    "originX": 0.5,
+    "originY": 0.568
+  },
+  "crop_ready_kelapa": {
+    "width": 68,
+    "height": 46,
+    "originX": 0.5,
+    "originY": 0.541
+  },
+  "crop_ready_kopi": {
+    "width": 68,
+    "height": 48,
+    "originX": 0.499,
+    "originY": 0.552
+  },
+  "crop_ready_bawang": {
+    "width": 68,
+    "height": 49,
+    "originX": 0.499,
+    "originY": 0.56
+  },
+  "crop_ready_kacang": {
+    "width": 68,
+    "height": 49,
+    "originX": 0.498,
+    "originY": 0.55
   },
   "crop_ready_kunyit": {
-    "width": 69,
-    "height": 58,
+    "width": 68,
+    "height": 49,
     "originX": 0.499,
-    "originY": 0.618
+    "originY": 0.559
   },
   "crop_ready_pandan": {
-    "width": 70,
-    "height": 66,
-    "originX": 0.509,
-    "originY": 0.661
+    "width": 68,
+    "height": 49,
+    "originX": 0.499,
+    "originY": 0.548
   },
   "crop_ready_cengkeh": {
-    "width": 69,
-    "height": 66,
-    "originX": 0.5,
-    "originY": 0.656
+    "width": 66,
+    "height": 51,
+    "originX": 0.499,
+    "originY": 0.538
   },
   "crop_ready_teh": {
-    "width": 69,
-    "height": 47,
-    "originX": 0.5,
-    "originY": 0.5
+    "width": 67,
+    "height": 44,
+    "originX": 0.499,
+    "originY": 0.531
   },
   "bldg_menara_air": {
     "width": 128,
