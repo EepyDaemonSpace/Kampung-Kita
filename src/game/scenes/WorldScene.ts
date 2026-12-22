@@ -20,6 +20,17 @@ import { birds, confetti, drive, dust, fireworks, makeFxTextures, smoke } from '
 import { breathe, POP_MS, popScale, sway } from '@/game/fx/motion';
 import { WHEEL, wheelSpeed } from '@/game/fx/wheel';
 import fxMillWheel from '@/assets/gen/fx_mill_wheel.webp';
+import fxEgretStand from '@/assets/gen/fx_egret_stand.webp';
+import fxEgretFly from '@/assets/gen/fx_egret_fly.webp';
+import worldVolcano from '@/assets/gen/world_volcano.webp';
+import vendorBakso from '@/assets/gen/veh_vendor_bakso.webp';
+import vendorCendol from '@/assets/gen/veh_vendor_cendol.webp';
+import vendorSayur from '@/assets/gen/veh_vendor_sayur.webp';
+import GEN_METRICS from '@/assets/gen/metrics.json';
+import { houseLook } from '@/domain/town/looks';
+import { vendors } from '@/domain/town/vendors';
+import { hasPerk } from '@/domain/world/perks';
+import { flightAt, pickPerch } from '@/game/fx/egrets';
 import vehOjek from '@/assets/gen/veh_ojek.webp';
 import vehKereta from '@/assets/gen/veh_kereta.webp';
 import { VILLAGER_SHEETS, type VillagerSheet } from '@/data/assets/villagerSheets';
@@ -47,6 +58,7 @@ import { LIGHTS } from '@/data/assets/lights';
 import {
   DEFAULT_TILE_HEIGHT,
   DEFAULT_TILE_WIDTH,
+  footprintScale,
   gridToScreen,
   screenToTile,
 } from '@/shared/math/isometric';
@@ -101,6 +113,11 @@ export class WorldScene extends Phaser.Scene {
   /** The patch of shade each cloud throws on the ground, moving with it. */
   private cloudShadows: Phaser.GameObjects.Image[] = [];
   /** The rice mills' wheels, each drawn over the picture's baked one and turned every frame. */
+  /** Egrets that stand on the fields and now and then fly to another: they outlast a redraw, so they never jump. */
+  private egrets: Array<{ sprite: Phaser.GameObjects.Image; perch: number; nextFlight: number; flight?: { from: { x: number; y: number }; to: { x: number; y: number }; toPerch: number; start: number; ms: number } }> = [];
+  private fieldSpots: Array<{ x: number; y: number }> = [];
+  /** The volcano on the horizon, once Kaki Gunung is claimed. */
+  private volcano?: Phaser.GameObjects.Image;
   private wheels: Array<{ box: Phaser.GameObjects.Container; picture: Phaser.GameObjects.Image; id: string }> = [];
   private wash!: Phaser.GameObjects.Rectangle;
   private glowing = false;
@@ -281,7 +298,7 @@ export class WorldScene extends Phaser.Scene {
       if (result.ok && command.type === 'SEND_TRUCK') this.sendOff('veh_ojek', 90);
     });
     // the two vehicles the map drives are interface art, so they are loaded here
-    for (const [key, url] of [['veh_ojek', vehOjek], ['veh_kereta', vehKereta], ['ui_build', hudBuild], ['ui_people', hudPeople], ['ui_sprout', hudSprout], ['fx_mill_wheel', fxMillWheel], ...Object.entries(ITEM_ICONS).map(([id, url]) => [`item_${id}`, url]),
+    for (const [key, url] of [['veh_ojek', vehOjek], ['veh_kereta', vehKereta], ['ui_build', hudBuild], ['ui_people', hudPeople], ['ui_sprout', hudSprout], ['fx_mill_wheel', fxMillWheel], ['fx_egret_stand', fxEgretStand], ['fx_egret_fly', fxEgretFly], ['world_volcano', worldVolcano], ['veh_vendor_bakso', vendorBakso], ['veh_vendor_cendol', vendorCendol], ['veh_vendor_sayur', vendorSayur], ...Object.entries(ITEM_ICONS).map(([id, url]) => [`item_${id}`, url]),
       ...Object.entries({ ...CRITTER_ART, ...PROP_ART }).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -'.webp'.length), url])]) {
       if (this.textures.exists(key)) continue;
       const img = new Image();
@@ -342,10 +359,84 @@ export class WorldScene extends Phaser.Scene {
       picture.sprite.setDisplaySize(width, height * breathe(time, i));
     }
     this.turnWheels(time, view);
+    this.flyEgrets(time);
     if (time > this.birdsAt) {
       this.birdsAt = time + 14_000 + Math.random() * 10_000;
       birds(this, this.cameras.main.midPoint);
     }
+  }
+
+  /** Street vendors' carts on road tiles, from the alun-alun (GDD v4 §4.3). */
+  private drawVendors(): void {
+    const sizes = GEN_METRICS as Record<string, { width: number; height: number; originY: number }>;
+    for (const v of vendors(this.controller.getState())) {
+      const key = `veh_vendor_${v.kind}`;
+      const m = sizes[key];
+      if (!m || !this.textures.exists(key)) continue;
+      const at = gridToScreen(v.x + 0.5, v.y + 0.5);
+      this.keep(this.add.image(at.x, at.y, key).setOrigin(0.5, m.originY).setDisplaySize(m.width, m.height), DEPTH.standing + v.x + v.y + 1);
+    }
+  }
+
+  /** Egrets over the fields once Sawah Utara is claimed (GDD v4 §4.7): one, then two as the farm grows. */
+  private syncEgrets(): void {
+    const state = this.controller.getState();
+    this.fieldSpots = state.world.buildings.filter((b) => b.definitionId === 'sawah').map((b) => gridToScreen(b.originX + 0.5, b.originY + 0.5));
+    const sizes = GEN_METRICS as Record<string, { width: number; height: number }>;
+    const want = hasPerk(state, 'sawah_utara') && this.fieldSpots.length >= 2 && this.textures.exists('fx_egret_stand') ? Math.min(2, 1 + Math.floor(this.fieldSpots.length / 6)) : 0;
+    while (this.egrets.length > want) this.egrets.pop()!.sprite.destroy();
+    while (this.egrets.length < want) {
+      const i = this.egrets.length;
+      const m = sizes.fx_egret_stand;
+      const sprite = this.add.image(0, 0, 'fx_egret_stand').setOrigin(0.5, 0.95).setDisplaySize(m.width, m.height).setDepth(DEPTH.badges - 20);
+      this.egrets.push({ sprite, perch: Math.min(i * 3, this.fieldSpots.length - 1), nextFlight: this.time.now + 3000 + i * 2500 });
+    }
+    for (const egret of this.egrets) {
+      if (egret.perch >= this.fieldSpots.length) egret.perch = 0;
+      if (!egret.flight) egret.sprite.setPosition(this.fieldSpots[egret.perch].x, this.fieldSpots[egret.perch].y - 6);
+    }
+  }
+
+  /** Each egret stands a while, then flies to another field and lands; they stand still under reduced motion. */
+  private flyEgrets(time: number): void {
+    if (useGameStore.getState().reducedMotion) return;
+    const sizes = GEN_METRICS as Record<string, { width: number; height: number }>;
+    for (const egret of this.egrets) {
+      if (egret.flight) {
+        const { from, to, start, ms, toPerch } = egret.flight;
+        const t = (time - start) / ms;
+        if (t >= 1) {
+          egret.flight = undefined;
+          egret.perch = toPerch;
+          egret.nextFlight = time + 6000 + Math.random() * 7000;
+          egret.sprite.setTexture('fx_egret_stand').setDisplaySize(sizes.fx_egret_stand.width, sizes.fx_egret_stand.height).setPosition(to.x, to.y);
+        } else {
+          const at = flightAt(from, to, t);
+          egret.sprite.setPosition(at.x, at.y);
+        }
+      } else if (time >= egret.nextFlight && this.fieldSpots.length > 1) {
+        const toPerch = pickPerch(this.fieldSpots.length, egret.perch, Math.random);
+        const from = { x: egret.sprite.x, y: egret.sprite.y };
+        const to = { x: this.fieldSpots[toPerch].x, y: this.fieldSpots[toPerch].y - 6 };
+        egret.flight = { from, to, toPerch, start: time, ms: 2400 };
+        egret.sprite.setTexture('fx_egret_fly').setDisplaySize(sizes.fx_egret_fly.width, sizes.fx_egret_fly.height).setFlipX(to.x < from.x);
+      }
+    }
+  }
+
+  /** The volcano on the horizon behind the town, once Kaki Gunung is claimed (GDD v4 §4.7). */
+  private syncVolcano(): void {
+    const on = hasPerk(this.controller.getState(), 'kaki_gunung') && this.textures.exists('world_volcano');
+    if (!on) {
+      this.volcano?.destroy();
+      this.volcano = undefined;
+      return;
+    }
+    if (this.volcano) return;
+    const m = (GEN_METRICS as Record<string, { width: number; height: number; originY: number }>).world_volcano;
+    // far away, so small: it stands on the horizon above the town where the view opens
+    const width = 170;
+    this.volcano = this.add.image(-100, -30, 'world_volcano').setOrigin(0.5, m.originY).setDisplaySize(width, (width * m.height) / m.width).setDepth(8);
   }
 
   /** Lays a turning wheel over the mill picture's baked one. */
@@ -1013,6 +1104,9 @@ export class WorldScene extends Phaser.Scene {
     this.drawFirstChop();
     this.noticeFinished();
     this.syncSmoke();
+    this.drawVendors();
+    this.syncEgrets();
+    this.syncVolcano();
     this.leafy = [
       // fields are left out: a flat diamond swayed off its tile no longer lies on the grid
       ...(this.structures.filter((o) => o instanceof Phaser.GameObjects.Sprite && /^(deco_tree|deco_bush)/.test(o.texture.key)) as Phaser.GameObjects.Sprite[]),
@@ -1275,7 +1369,8 @@ export class WorldScene extends Phaser.Scene {
     const style = b.definitionId === 'rumah' ? this.controller.getState().worn.house : undefined;
     // a workshop grown to level 3 wears its bigger building
     const grown = b.level >= 3 && SPRITE_MANIFEST[`up_${b.definitionId}`] ? `up_${b.definitionId}` : undefined;
-    const key = site ? 'bldg_scaffold' : grown ? grown : style ? `bldg_${style}` : b.definitionId === 'rumah' && b.level > 1 ? `bldg_house_lvl${b.level}` : def?.assetKey;
+    const era = b.definitionId === 'rumah' && !style ? houseLook(this.controller.getState(), b.level) : undefined;
+    const key = site ? 'bldg_scaffold' : grown ? grown : style ? `bldg_${style}` : era ? era : b.definitionId === 'rumah' && b.level > 1 ? `bldg_house_lvl${b.level}` : def?.assetKey;
     const manifest = key ? SPRITE_MANIFEST[key] : undefined;
     const center = gridToScreen(
       b.originX + b.footprint.width / 2,
@@ -1289,7 +1384,7 @@ export class WorldScene extends Phaser.Scene {
         : DEPTH.standing + b.originX + b.originY + (b.footprint.width + b.footprint.height) / 2;
     if (manifest && this.textures.exists(manifest.textureKey)) {
       // the scaffold is drawn for a 2x2 plot and shrunk for smaller ones
-      const sprite = this.addWorldSprite(manifest.textureKey, center.x, center.y, depth, site ? (b.footprint.width + b.footprint.height) / 4 : 1, !site && b.flipped);
+      const sprite = this.addWorldSprite(manifest.textureKey, center.x, center.y, depth, site ? (b.footprint.width + b.footprint.height) / 4 : footprintScale(manifest.footprint?.width, b.footprint.width), !site && b.flipped);
       if (!site && (b.definitionId === 'landmark_gapura' || b.definitionId === 'shop_gapura')) this.drawTierBadge(sprite, depth);
       if (site && this.textures.exists(CHOP.key)) {
         const builder = this.add.sprite(center.x + 26, center.y + 22, CHOP.key, 1).setOrigin(1 - CHOP.originX, CHOP.originY).setDisplaySize(CHOP.width, CHOP.height).setFlipX(true);

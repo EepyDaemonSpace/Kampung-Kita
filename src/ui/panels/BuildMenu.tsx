@@ -1,4 +1,4 @@
-import { landmarkLocked } from '@/domain/projects/projects';
+import { landmarkLocked, prestigeLocked } from '@/domain/projects/projects';
 import { perkLocked } from '@/domain/world/perks';
 import React, { useEffect, useState } from 'react';
 import { SPRITE_MANIFEST } from '@/data/assets/spriteManifest';
@@ -55,7 +55,7 @@ export function BuildMenu(): React.ReactElement | null {
     // shop decorations are listed once bought
     .filter((id) => !id.startsWith('shop_') || snapshot.owned.includes(id))
     // a landmark appears once its project is finished
-    .filter((id) => !landmarkLocked(snapshot, id) && !perkLocked(snapshot, id))
+    .filter((id) => !landmarkLocked(snapshot, id) && !prestigeLocked(snapshot, id) && !perkLocked(snapshot, id))
     .map((id) => buildingFor(id, world.buildings)!)
     .filter((def) => TAB_OF[def.category] === tab)
     // what is more than a few levels off is not worth showing yet

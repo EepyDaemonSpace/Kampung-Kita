@@ -84,6 +84,10 @@ export function contribute(
   return { ok: true, state: next, finished: done };
 }
 
+/** The prestige decorations wait for the Candi Budaya. */
+export const prestigeLocked = (state: Parameters<typeof hasProject>[0], definitionId: string): boolean =>
+  (ECONOMY.prestige as string[]).includes(definitionId) && !hasProject(state, 'candi');
+
 /** A landmark waits for the project it celebrates. */
 export const landmarkLocked = (state: Parameters<typeof hasProject>[0], definitionId: string): boolean =>
   definitionId.startsWith('landmark_') && !hasProject(state, definitionId.slice('landmark_'.length) as ProjectId);

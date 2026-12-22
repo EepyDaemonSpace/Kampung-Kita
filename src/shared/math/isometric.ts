@@ -58,3 +58,6 @@ export function screenToTile(
     y: Math.floor(y),
   };
 }
+
+/** How much to scale a building's picture: the plot's width in tiles over the width the picture was drawn for. */
+export const footprintScale = (artTiles: number | undefined, tiles: number): number => (artTiles ? tiles / artTiles : 1);
