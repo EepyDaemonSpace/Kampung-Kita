@@ -15,6 +15,7 @@ import chopUrl from '@/assets/gen/chop/chop.webp';
 import chopSize from '@/assets/gen/chop/chop.json';
 import { soundEngine } from '@/game/audio/soundEngine';
 import { swingFrame } from '@/game/rendering/swing';
+import { leagueOpen } from '@/domain/league/league';
 import { birds, confetti, drive, dust, fireworks, makeFxTextures, smoke } from '@/game/fx/ambient';
 import { breathe, POP_MS, popScale, sway } from '@/game/fx/motion';
 import { WHEEL, wheelSpeed } from '@/game/fx/wheel';
@@ -1036,6 +1037,22 @@ export class WorldScene extends Phaser.Scene {
     return new Phaser.Geom.Rectangle(x - w / 2 - 2, y - h / 2 - 2, w + 4, h + 6);
   }
 
+  /** The village's league tier as a round medal on the gate, colour by tier, from the day the league opens. */
+  private drawTierBadge(gate: Phaser.GameObjects.Sprite, depth: number): void {
+    const state = this.controller.getState();
+    if (!leagueOpen(state)) return;
+    const tier = state.league.tier;
+    const colour = Phaser.Display.Color.HexStringToColor(ECONOMY.league.badgeColors[tier] ?? '#6fae3c').color;
+    const top = gate.y - gate.originY * gate.displayHeight;
+    const medal = this.add.graphics({ x: gate.x, y: top + 10 });
+    medal.fillStyle(0x2e1e14, 1).fillCircle(0, 0, 9);
+    medal.fillStyle(colour, 1).fillCircle(0, 0, 7.5);
+    medal.fillStyle(0xfff9ea, 0.85).fillCircle(-2, -2, 2.2);
+    // one small star per tier above the first, so the rank reads without a colour
+    for (let i = 0; i < tier; i++) medal.fillStyle(0xfff9ea, 1).fillCircle(-6 + (12 / Math.max(1, tier)) * (i + 0.5), 12, 1.6);
+    this.keep(medal, depth + 1);
+  }
+
   /** A thin bar on a growing field's soil that fills as the crop ripens. */
   private fieldBar(x: number, y: number, ratio: number): void {
     const bar = this.add.graphics();
@@ -1273,6 +1290,7 @@ export class WorldScene extends Phaser.Scene {
     if (manifest && this.textures.exists(manifest.textureKey)) {
       // the scaffold is drawn for a 2x2 plot and shrunk for smaller ones
       const sprite = this.addWorldSprite(manifest.textureKey, center.x, center.y, depth, site ? (b.footprint.width + b.footprint.height) / 4 : 1, !site && b.flipped);
+      if (!site && (b.definitionId === 'landmark_gapura' || b.definitionId === 'shop_gapura')) this.drawTierBadge(sprite, depth);
       if (site && this.textures.exists(CHOP.key)) {
         const builder = this.add.sprite(center.x + 26, center.y + 22, CHOP.key, 1).setOrigin(1 - CHOP.originX, CHOP.originY).setDisplaySize(CHOP.width, CHOP.height).setFlipX(true);
         this.keep(builder, depth + 2); // in front of whatever stands beside the site

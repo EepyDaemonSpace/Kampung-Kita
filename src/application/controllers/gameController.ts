@@ -27,7 +27,7 @@ import { collectTax, feedTown } from '@/domain/town/happiness';
 import { toggleRunning } from '@/domain/town/workers';
 import { upgradeBuilding } from '@/domain/production/upgrade';
 import { acceptHajatan, deliverCourse, refreshHajatan } from '@/domain/hajatan/hajatan';
-import { refreshLeague } from '@/domain/league/league';
+import { addPoints, refreshLeague, taxPoints } from '@/domain/league/league';
 import { claimDistrict, type DistrictId } from '@/domain/world/districts';
 import { buyBoost, buyBuilder, buyKepengSlot, buyStorage, xpFactor, type BoosterId } from '@/domain/store/boosters';
 import { baseId } from '@/domain/inventory/inventory';
@@ -506,8 +506,11 @@ export class GameController {
       case 'FEED_TOWN':
         return this.settle(feedTown(this.state, command.itemId, command.quantity));
 
-      case 'COLLECT_TAX':
-        return this.settle(collectTax(this.state));
+      case 'COLLECT_TAX': {
+        // a happy village's tax also counts for the league
+        const paid = collectTax(this.state);
+        return this.settle(paid.ok ? { ...paid, state: addPoints(paid.state, taxPoints(this.state)) } : paid);
+      }
 
       case 'TOGGLE_RUNNING':
         return this.settle(toggleRunning(this.state, command.buildingInstanceId));

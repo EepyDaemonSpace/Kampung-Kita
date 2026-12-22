@@ -122,6 +122,11 @@
     "deco_bush":        { "level": 1, "cost": 30 },
     "shop_bendera":     { "level": 1, "cost": 0 },
     "shop_gapura":      { "level": 1, "cost": 0 },
+    "shop_piala_kayu":     { "level": 1, "cost": 0 },
+    "shop_piala_bata":     { "level": 1, "cost": 0 },
+    "shop_piala_perunggu": { "level": 1, "cost": 0 },
+    "shop_piala_perak":    { "level": 1, "cost": 0 },
+    "shop_piala_emas":     { "level": 1, "cost": 0 },
     "landmark_gapura": { "level": 1, "cost": 0 },
     "landmark_alun_alun": { "level": 1, "cost": 0 },
     "landmark_stasiun": { "level": 1, "cost": 0 },
@@ -225,7 +230,7 @@
   },
   "upgrades": { "maxLevel": 5, "levels": [10, 19, 31, 37], "slotAtLevels": [3, 5], "koinPerStep": 400, "minutesPerStep": 30, "fasterPerLevel": 0.08 },
 
-  "league": { "level": 8, "villages": 30, "promote": 7, "relegate": 5, "tiers": ["bambu", "kayu", "bata", "perunggu", "perak", "emas"], "basePoints": 900, "pointsPerLevel": 100, "tierStep": 0.6, "prizeKepeng": 10, "orderKoinPerPoint": 10, "missionPoints": 500 },
+  "league": { "level": 8, "villages": 30, "promote": 7, "relegate": 5, "tiers": ["bambu", "kayu", "bata", "perunggu", "perak", "emas"], "basePoints": 900, "pointsPerLevel": 100, "tierStep": 0.6, "prizeKepeng": 10, "orderKoinPerPoint": 10, "missionPoints": 500, "happyPoints": { "happy": 60, "fine": 25, "unhappy": 0 }, "badgeColors": ["#6fae3c", "#8a5a2b", "#c0452f", "#b87333", "#c0c4cc", "#e5a93c"] },
   "hajatan": { "level": 12, "courses": 4, "hours": 48, "quantityTimes": 3, "payMultiplier": 1.5, "chestKepeng": 15, "chestJamu": 2 },
   "districts": {
     "pusat": { "level": 1, "koin": 200, "kepeng": 5 },

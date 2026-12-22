@@ -196,6 +196,20 @@ test('a water tower and a clinic can be built, and the needs card counts the wat
   expect(errors).toEqual([]);
 });
 
+test('the league tier hangs as a badge on the gapura, and a won trophy can be placed', async ({ page }) => {
+  const errors = await openTown(page, {}, { owned: ['shop_gapura', 'shop_piala_kayu'], league: { week: 1, tier: 2, points: 0 }, currency: 5000 });
+  await build(page, 'shop_gapura', 8, 7);
+  await expect(page.getByTestId('placement-error')).toHaveCount(0);
+  await build(page, 'shop_piala_kayu', 6, 8);
+  await expect(page.getByTestId('placement-error')).toHaveCount(0);
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: 'production/qa/evidence/phase3/league-gapura.png' });
+  await page.getByTestId('btn-town').click();
+  await openSection(page, 'league');
+  await expect(page.getByTestId('league-tax')).toContainText(/\+60/);
+  expect(errors).toEqual([]);
+});
+
 test('town: move a building and see what land costs', async ({ page }) => {
   const errors = await openTown(page);
   const press = async (x: number, y: number) => {

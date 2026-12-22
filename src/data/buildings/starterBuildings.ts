@@ -12,6 +12,11 @@ const ASSET: Record<string, string> = {
   rumah_penebang: 'bldg_penebang',
   sumur: 'deco_sumur',
   gardu: 'bldg_gardu',
+  shop_piala_kayu: 'deco_piala_kayu',
+  shop_piala_bata: 'deco_piala_bata',
+  shop_piala_perunggu: 'deco_piala_perunggu',
+  shop_piala_perak: 'deco_piala_perak',
+  shop_piala_emas: 'deco_piala_emas',
   menara_air: 'bldg_menara_air',
   klinik: 'bldg_klinik',
   shop_penjor: 'deco_penjor',
@@ -117,7 +122,7 @@ export const STARTER_BUILDINGS: Record<string, BuildingDefinition> = Object.from
   // what a finished town project leaves behind: free, one of each, looks only
   ...(['landmark_gapura', 'landmark_alun_alun', 'landmark_stasiun', 'landmark_candi'] as const).map((id) => define(id, 'decoration', b[id].cost, b[id].level, { maxCount: 1 })),
   // from the Kepeng shop: looks only, so their ids stay out of the decorations houses count
-  ...(['shop_penjor', 'shop_gazebo', 'shop_bendera', 'shop_gapura'] as const).map((id) => define(id, 'decoration', b[id].cost, b[id].level, { footprint: tile })),
+  ...(['shop_penjor', 'shop_gazebo', 'shop_bendera', 'shop_gapura', 'shop_piala_kayu', 'shop_piala_bata', 'shop_piala_perunggu', 'shop_piala_perak', 'shop_piala_emas'] as const).map((id) => define(id, 'decoration', b[id].cost, b[id].level, { footprint: tile })),
 ]);
 
 /** The definition as it applies right now: a house costs more the more there are. */

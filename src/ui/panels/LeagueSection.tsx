@@ -53,6 +53,7 @@ export function LeagueSection(): React.ReactElement | null {
           </span>
         ))}
         <span>{t(locale, 'league.hint')}</span>
+        <span data-testid="league-tax">{t(locale, 'league.tax').replace('{happy}', String(L.happyPoints.happy)).replace('{fine}', String(L.happyPoints.fine))}</span>
       </div>
       {league.last && (
         <div className="kk-card kk-bottom" data-testid="league-last">

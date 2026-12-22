@@ -470,5 +470,30 @@
     "width": 128,
     "height": 98,
     "originY": 0.673
+  },
+  "deco_piala_kayu": {
+    "width": 43,
+    "height": 58,
+    "originY": 0.862
+  },
+  "deco_piala_bata": {
+    "width": 42,
+    "height": 58,
+    "originY": 0.862
+  },
+  "deco_piala_perunggu": {
+    "width": 48,
+    "height": 58,
+    "originY": 0.862
+  },
+  "deco_piala_perak": {
+    "width": 54,
+    "height": 58,
+    "originY": 0.862
+  },
+  "deco_piala_emas": {
+    "width": 48,
+    "height": 58,
+    "originY": 0.862
   }
 }

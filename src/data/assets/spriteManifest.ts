@@ -45,6 +45,11 @@ import bldgGarduUrl from '@/assets/gen/bldg_gardu.webp';
 import bldgMenaraAirUrl from '@/assets/gen/bldg_menara_air.webp';
 import bldgKlinikUrl from '@/assets/gen/bldg_klinik.webp';
 import decoBenderaUrl from '@/assets/gen/deco_bendera.webp';
+import decoPialaKayuUrl from '@/assets/gen/deco_piala_kayu.webp';
+import decoPialaBataUrl from '@/assets/gen/deco_piala_bata.webp';
+import decoPialaPerungguUrl from '@/assets/gen/deco_piala_perunggu.webp';
+import decoPialaPerakUrl from '@/assets/gen/deco_piala_perak.webp';
+import decoPialaEmasUrl from '@/assets/gen/deco_piala_emas.webp';
 import decoGapuraUrl from '@/assets/gen/deco_gapura.webp';
 import bldgTambangUrl from '@/assets/gen/bldg_tambang.webp';
 import bldgKandangKomodoUrl from '@/assets/gen/bldg_kandang_komodo.webp';
@@ -133,6 +138,11 @@ export const SPRITE_MANIFEST: Record<string, SpriteAssetDefinition> = {
   bldg_house_minang: sprite('bldg_house_minang', shopHouseMinangUrl, { width: 2, height: 2 }),
   bldg_house_toraja: sprite('bldg_house_toraja', shopHouseTorajaUrl, { width: 2, height: 2 }),
   deco_penjor: sprite('deco_penjor', shopPenjorUrl, { width: 1, height: 1 }),
+  deco_piala_kayu: sprite('deco_piala_kayu', decoPialaKayuUrl, { width: 1, height: 1 }),
+  deco_piala_bata: sprite('deco_piala_bata', decoPialaBataUrl, { width: 1, height: 1 }),
+  deco_piala_perunggu: sprite('deco_piala_perunggu', decoPialaPerungguUrl, { width: 1, height: 1 }),
+  deco_piala_perak: sprite('deco_piala_perak', decoPialaPerakUrl, { width: 1, height: 1 }),
+  deco_piala_emas: sprite('deco_piala_emas', decoPialaEmasUrl, { width: 1, height: 1 }),
   deco_gazebo: sprite('deco_gazebo', shopGazeboUrl, { width: 1, height: 1 }),
   tile_road: sprite('tile_road', tileRoadUrl, { width: 1, height: 1 }),
   deco_tree: sprite('deco_tree', decoTreeUrl, { width: 1, height: 1 }),
