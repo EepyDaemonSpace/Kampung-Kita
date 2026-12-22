@@ -1,12 +1,11 @@
 /**
  * What the town needs and how content it is (GDD v4 §4.2, §6.2, §6.4). Food is a meter the player
- * refills; the other needs are how many homes a building of that kind reaches, so placement matters.
+ * refills; the other needs are met once a building of that kind is finished, wherever it stands.
  * Nothing is ever taken away: a sad town only earns and builds more slowly. Pure.
  */
 import { ECONOMY, priceOf } from '@/data/balance/economy';
 import { baseId, takeGoods } from '@/domain/inventory/inventory';
 import { isBuilt } from '@/domain/town/construction';
-import { distance } from '@/domain/town/needs';
 import type { GameState } from '@/domain/world/starterWorld';
 
 const N = ECONOMY.needs;
@@ -25,14 +24,9 @@ export function foodNow(state: GameState): number {
   return Math.max(0, state.food.value - (N.drainBase + state.population / N.drainPerPeople) * hours);
 }
 
-/** The share of homes within reach of a building that meets the need, 0 to 100. */
+/** A need is met, 100, once one finished building of its kind stands anywhere in the village; until then 0. */
 export function coverage(state: GameState, building: keyof typeof N.civic): number {
-  const { buildings } = state.world;
-  const homes = buildings.filter((b) => b.definitionId === 'rumah' && isBuilt(b, state.lastSimAt));
-  const providers = buildings.filter((b) => b.definitionId === building && isBuilt(b, state.lastSimAt));
-  if (!homes.length) return providers.length ? 100 : 0;
-  const reach = N.civic[building].reach;
-  return Math.round((homes.filter((h) => providers.some((p) => distance(h, p) <= reach)).length / homes.length) * 100);
+  return state.world.buildings.some((b) => b.definitionId === building && isBuilt(b, state.lastSimAt)) ? 100 : 0;
 }
 
 /** The needs the town has grown into, each scored 0 to 100. */
@@ -41,7 +35,7 @@ export function needScores(state: GameState): Array<{ need: TownNeed; score: num
   const civic = (Object.keys(N.civic) as Array<keyof typeof N.civic>)
     .filter((b) => state.level >= N.civic[b].level)
     // one the town has not built for yet (or is still building) is half met: a new need is a goal, not a punishment
-    .map((b) => ({ need: b as TownNeed, score: state.world.buildings.some((x) => x.definitionId === b && isBuilt(x, state.lastSimAt)) ? coverage(state, b) : N.unbuiltScore }));
+    .map((b) => ({ need: b as TownNeed, score: coverage(state, b) ? 100 : N.unbuiltScore }));
   return [{ need: 'food', score: Math.round(foodNow(state)) }, ...civic];
 }
 

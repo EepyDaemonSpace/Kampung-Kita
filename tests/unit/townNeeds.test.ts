@@ -37,10 +37,11 @@ describe('food', () => {
 });
 
 describe('civic needs', () => {
-  it('score the homes a building reaches, so placing it matters', () => {
+  it('are met by one finished building anywhere in the village', () => {
     const c = start();
     expect(coverage(c.getState(), 'sumur')).toBe(0);
-    c.dispatch({ type: 'PLACE_BUILDING', definitionId: 'sumur', originX: 8, originY: 4, timestampMs: NOW });
+    c.dispatch({ type: 'PLACE_BUILDING', definitionId: 'sumur', originX: 0, originY: 8, timestampMs: NOW }); // the house stands at 6,3: well out of the old reach
+    later(c, 1);
     expect(coverage(c.getState(), 'sumur')).toBe(100);
     expect(needScores(c.getState()).map((n) => n.need)).toEqual(['food', 'sumur', 'pos_ronda']);
   });

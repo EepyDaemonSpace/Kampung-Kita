@@ -95,11 +95,11 @@ describe('what a building reports', () => {
     expect(fn.facts.find((f) => f.labelKey === 'fn.fact.orderBonus')?.value).toBe(`+${Math.round(warungBonus(s.world, s.lastSimAt) * 100)}%`);
   });
 
-  it('a well: how many homes it waters, the same share the town\'s water need counts', () => {
+  it('a well: waters every home in the village, near it or not', () => {
     const { s, b } = withBuilding('sumur');
     const homes = s.world.buildings.filter((x) => x.definitionId === 'rumah').length;
-    const [covered] = buildingFunction(s, b)!.facts.find((f) => f.labelKey === 'fn.fact.homes')!.value.split('/').map(Number);
-    expect(Math.round((covered / homes) * 100)).toBe(coverage(s, 'sumur'));
+    expect(buildingFunction(s, b)!.facts.find((f) => f.labelKey === 'fn.fact.homes')!.value).toBe(String(homes));
+    expect(coverage(s, 'sumur')).toBe(100);
   });
 
   it('a community building: the room it adds to the town', () => {

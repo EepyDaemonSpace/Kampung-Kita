@@ -37,7 +37,7 @@ const homeCount = (state: GameState): number => state.world.buildings.filter((h)
 /** What this building is for and how it is doing, or null for one with a sheet of its own. */
 export function buildingFunction(state: GameState, b: PlacedBuilding): BuildingFunction | null {
   const id = b.definitionId;
-  const needs = ECONOMY.needs.civic as Record<string, { reach: number }>;
+  const needs = ECONOMY.needs.civic as Record<string, { level: number }>;
   const community = ECONOMY.community as Record<string, { capBonus: number }>;
 
   if (id === 'warung') {
@@ -54,18 +54,17 @@ export function buildingFunction(state: GameState, b: PlacedBuilding): BuildingF
     return { group: 'lumbung', action: 'inventory', facts: [{ labelKey: 'fn.fact.stored', value: `${getUsedCapacity(state.inventory)}/${state.inventory.capacity}` }] };
   }
   if (id === 'sumur') {
-    const reach = needs.sumur.reach;
     return {
       group: 'sumur',
       facts: [
-        { labelKey: 'fn.fact.homes', value: `${homesNear(state, b, reach).length}/${homeCount(state)}` },
+        { labelKey: 'fn.fact.homes', value: String(homeCount(state)) },
         { labelKey: 'fn.fact.fields', value: String(state.world.buildings.filter((f) => f.definitionId === 'sawah' && distance(f, b) <= ECONOMY.town.wateredField.reach).length) },
       ],
     };
   }
   if (id in community) {
     const facts = [{ labelKey: 'fn.fact.room', value: `+${community[id].capBonus}` }];
-    if (id in needs) facts.push({ labelKey: 'fn.fact.homes', value: `${homesNear(state, b, needs[id].reach).length}/${homeCount(state)}` });
+    if (id in needs) facts.push({ labelKey: 'fn.fact.homes', value: String(homeCount(state)) });
     if (id === 'balai_desa') facts.push({ labelKey: 'fn.fact.builders', value: '+1' });
     return { group: id, facts };
   }
