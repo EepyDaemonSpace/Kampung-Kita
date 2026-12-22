@@ -56,6 +56,12 @@ export function MissionsSection(): React.ReactElement | null {
           <Icon name="buildings" size={28} /> {t(locale, 'district.ready')}
         </button>
       )}
+      {/* gifts that did not fit wait here until there is room */}
+      {snapshot.rewardBox.jamu > 0 && (
+        <div className="kk-card" data-testid="reward-box" role="status">
+          <Icon name="jamu" size={28} /> {t(locale, 'box.title')} ×{snapshot.rewardBox.jamu} · {t(locale, 'box.text')}
+        </div>
+      )}
       {level >= ECONOMY.login.level && (
         <div className="kk-card column kk-login" data-testid="login-gift">
           <div className="kk-login-head">

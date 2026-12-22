@@ -224,8 +224,9 @@ describe('pacing (GDD v3 §12)', () => {
     expect(run.reached[5]).toBe(1);
   });
 
-  it('reaches level 10 within six days', () => {
-    expect(run.reached[10] ?? 99).toBeLessThanOrEqual(6);
+  it('reaches level 8 on the first day and level 10 within two (GDD v4 §14)', () => {
+    expect(run.reached[8]).toBe(1);
+    expect(run.reached[10] ?? 99).toBeLessThanOrEqual(2);
   });
 
   it('always has something to do, for thirty days', () => {
@@ -244,7 +245,7 @@ describe('pacing (GDD v3 §12)', () => {
   it('pays a planner at least a quarter more by day thirty, without stalling either player', () => {
     const planner = play(30, true);
     process.stdout.write(`earned: plain ${run.earned}, planner ${planner.earned} (x${(planner.earned / run.earned).toFixed(2)}), planner level days ${JSON.stringify(planner.reached)}\n`);
-    expect(planner.reached[10] ?? 99).toBeLessThanOrEqual(6);
+    expect(planner.reached[10] ?? 99).toBeLessThanOrEqual(2);
     expect(planner.idle).toEqual([]);
     expect(planner.earned).toBeGreaterThanOrEqual(run.earned * 1.25);
   }, 60_000); // a month of play through the real controller

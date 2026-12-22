@@ -1,5 +1,6 @@
 /** A seven-day ladder of gifts; missing a day never restarts it (GDD v4 §4.5, §6.6). Pure. */
 import { ECONOMY } from '@/data/balance/economy';
+import { addJamu } from '@/domain/daily/rewardBox';
 import { dayKey } from '@/domain/pasar/pasar';
 import type { GameState } from '@/domain/world/starterWorld';
 
@@ -36,13 +37,16 @@ export function claimLogin(state: GameState): { ok: boolean; state: GameState; e
   const gift = loginReward(step, state.level);
   return {
     ok: true,
-    state: {
-      ...state,
-      currency: state.currency + gift.koin,
-      jamu: Math.min(ECONOMY.tugas.maxJamu, state.jamu + gift.jamu),
-      kepeng: state.kepeng + gift.kepeng,
-      login: { day: dayKey(state.lastSimAt), step },
-    },
+    // a jamu that does not fit waits in the reward box
+    state: addJamu(
+      {
+        ...state,
+        currency: state.currency + gift.koin,
+        kepeng: state.kepeng + gift.kepeng,
+        login: { day: dayKey(state.lastSimAt), step },
+      },
+      gift.jamu,
+    ),
   };
 }
 

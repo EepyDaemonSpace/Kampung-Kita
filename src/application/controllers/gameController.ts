@@ -20,6 +20,8 @@ import { EventBus } from '@/application/events/eventBus';
 import { readyThings, restartable } from '@/domain/town/ready';
 import { claimLogin } from '@/domain/daily/login';
 import { refreshExpress } from '@/domain/daily/express';
+import { settleRewardBox } from '@/domain/daily/rewardBox';
+import { settleMoveIn } from '@/domain/town/moveIn';
 import { swapTask } from '@/domain/tugas/tugas';
 import { collectTax, feedTown } from '@/domain/town/happiness';
 import { toggleRunning } from '@/domain/town/workers';
@@ -277,7 +279,7 @@ export class GameController {
 
   /** One place keeps the board, the train and the daily lists current after any change. */
   private refresh(state: GameState): GameState {
-    return refreshHajatan(refreshLeague(refreshTasks(refreshExpress(refreshMarket(refreshTrain(refillOrders(expireContracts(refreshRace(settleHouses(settleSeason(settleKnown(state))))))))))));
+    return settleRewardBox(settleMoveIn(refreshHajatan(refreshLeague(refreshTasks(refreshExpress(refreshMarket(refreshTrain(refillOrders(expireContracts(refreshRace(settleHouses(settleSeason(settleKnown(state))))))))))))));
   }
 
   /** Takes on the state a rule returns, or reports why it refused. */

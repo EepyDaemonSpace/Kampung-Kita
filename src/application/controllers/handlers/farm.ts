@@ -12,6 +12,7 @@ import { addItems } from '@/domain/inventory/inventory';
 import { random } from '@/domain/orders/orders';
 import { removeItems } from '@/domain/inventory/inventory';
 import { progressTask } from '@/domain/tugas/tugas';
+import { upgradeSpeed } from '@/domain/production/upgrade';
 import { staffed } from '@/domain/town/workers';
 import { cropTimeFactor } from '@/domain/store/boosters';
 import { cropCycleFactor, nightExtra } from '@/domain/daylight/cycle';
@@ -139,7 +140,8 @@ export function onFeedAnimal(c: GameController, command: Command<'FEED_ANIMAL'>)
 
   const ls = c.state.livestock[idx];
   const def = STARTER_LIVESTOCK[ls.definitionId];
-  const res = feedHerd(ls, def, c.state.inventory, command.timestampMs);
+  // a pen grown by upgrades has its animals work faster
+  const res = feedHerd(ls, { ...def, durationMs: Math.round(def.durationMs * upgradeSpeed(site)) }, c.state.inventory, command.timestampMs);
   if (!res.ok) return { ok: false, error: res.error };
 
   const nextLivestock = [...c.state.livestock];

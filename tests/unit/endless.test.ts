@@ -26,6 +26,12 @@ describe('XP past the last table level', () => {
     }
   });
 
+  it('asks no less XP for a level than for the one before from level 8 on (waits only grow, GDD v4 §14)', () => {
+    for (let level = 9; level <= 120; level++) {
+      expect(xpToReach(level + 1) - xpToReach(level), `level ${level}`).toBeGreaterThanOrEqual(xpToReach(level) - xpToReach(level - 1));
+    }
+  });
+
   it('turns any XP back into its level, with no cap', () => {
     for (const level of [2, 25, 50, 51, 75, 120, 300]) {
       expect(computeLevelFromXp(xpToReach(level))).toBe(level);

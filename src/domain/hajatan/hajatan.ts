@@ -1,5 +1,6 @@
 /** A weekly feast: four courses in 48 hours, each paid as it is delivered (GDD v4 §4.4). Pure. */
 import { ECONOMY } from '@/data/balance/economy';
+import { addJamu } from '@/domain/daily/rewardBox';
 import { removeItems } from '@/domain/inventory/inventory';
 import { generateOrder, makeableGoods } from '@/domain/orders/orders';
 import { weekOf } from '@/domain/pacu/pacu';
@@ -64,13 +65,15 @@ export function deliverCourse(state: GameState, index: number): Result {
   return {
     ok: true,
     xp: course.rewardXp,
-    state: {
-      ...state,
-      inventory,
-      currency: state.currency + course.rewardCurrency,
-      kepeng: state.kepeng + (all ? H.chestKepeng : 0),
-      jamu: Math.min(ECONOMY.tugas.maxJamu, state.jamu + (all ? H.chestJamu : 0)),
-      hajatan: { ...hajatan, courses, chest: all },
-    },
+    state: addJamu(
+      {
+        ...state,
+        inventory,
+        currency: state.currency + course.rewardCurrency,
+        kepeng: state.kepeng + (all ? H.chestKepeng : 0),
+        hajatan: { ...hajatan, courses, chest: all },
+      },
+      all ? H.chestJamu : 0,
+    ),
   };
 }

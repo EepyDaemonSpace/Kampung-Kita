@@ -192,14 +192,14 @@
   "express": { "level": 4, "slots": 3, "payMultiplier": 1.8, "minMinutes": 60, "maxMinutes": 240, "maxChainMinutes": 120, "cooldownMinutes": 20, "seedSalt": 77003 },
 
   "needs": {
-    "foodLevel": 5, "awayCapHours": 8, "drainBase": 2, "drainPerPeople": 50, "pointsPerKoin": 8, "content": 60, "unbuiltScore": 50,
+    "foodLevel": 5, "awayCapHours": 8, "moveInPerHour": 0.5, "drainBase": 2, "drainPerPeople": 50, "pointsPerKoin": 8, "content": 60, "unbuiltScore": 50,
     "happyAt": 80, "unhappyBelow": 40, "slowWhenUnhappy": 0.1, "happyTaxBonus": 0.15, "taxPerResidentHour": 0.5, "taxCapHours": 8,
     "civic": {
       "sumur": { "level": 6, "reach": 4 }, "pos_ronda": { "level": 9, "reach": 6 }, "posyandu": { "level": 13, "reach": 8 },
       "sekolah": { "level": 16, "reach": 8 }, "pendopo": { "level": 20, "reach": 10 }
     }
   },
-  "upgrades": { "maxLevel": 5, "levels": [10, 19, 31, 37], "koinPerStep": 400, "minutesPerStep": 30, "fasterPerLevel": 0.08 },
+  "upgrades": { "maxLevel": 5, "levels": [10, 19, 31, 37], "slotAtLevels": [3, 5], "koinPerStep": 400, "minutesPerStep": 30, "fasterPerLevel": 0.08 },
 
   "league": { "level": 8, "villages": 30, "promote": 7, "relegate": 5, "tiers": ["bambu", "kayu", "bata", "perunggu", "perak", "emas"], "basePoints": 900, "pointsPerLevel": 100, "tierStep": 0.6, "prizeKepeng": 10, "orderKoinPerPoint": 10, "missionPoints": 500 },
   "hajatan": { "level": 12, "courses": 4, "hours": 48, "quantityTimes": 3, "payMultiplier": 1.5, "chestKepeng": 15, "chestJamu": 2 },

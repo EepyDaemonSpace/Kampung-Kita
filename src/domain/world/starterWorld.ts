@@ -93,6 +93,10 @@ export interface GameState {
   /** The town's larder (0-100 as of `at`) and when tax was last taken (GDD v4 §4.2). */
   food: Food;
   taxAt: number;
+  /** Gifts that did not fit (jamu above the cap), given back when there is room (GDD v4 §12). */
+  rewardBox: { jamu: number };
+  /** When a resident last moved in; the clock runs only while the town is happy (GDD v4 §4.2). */
+  moveInAt: number;
   league: League;
   hajatan: Hajatan;
   /** Districts whose reward was taken. */
@@ -206,6 +210,8 @@ export function createInitialGameState(nowMs = Date.now()): GameState {
     weekly: { week: 0, list: [], chest: false },
     food: { value: 100, at: nowMs },
     taxAt: nowMs,
+    rewardBox: { jamu: 0 },
+    moveInAt: 0,
     league: { week: 0, tier: 0, points: 0 },
     hajatan: { week: 0, courses: [], endsAt: 0, chest: false },
     districtsDone: [],

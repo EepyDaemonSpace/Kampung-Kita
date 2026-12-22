@@ -225,6 +225,8 @@ export const SavePayloadSchema = z.object({
     known: z.array(z.string()).default([]),
     login: z.object({ day: z.number(), step: z.number().int().nonnegative() }).default({ day: 0, step: 0 }),
     streak: z.object({ flames: z.number().int().nonnegative(), lastFull: z.number() }).default({ flames: 0, lastFull: 0 }),
+    rewardBox: z.object({ jamu: z.number().int().nonnegative() }).default({ jamu: 0 }),
+    moveInAt: z.number().default(0),
     express: z
       .object({
         orders: z.array(

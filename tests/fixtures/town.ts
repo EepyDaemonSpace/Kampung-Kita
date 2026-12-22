@@ -108,6 +108,8 @@ export function townState(nowMs = Date.now()): GameState {
     weekly: { week: 0, list: [], chest: false },
     food: { value: 100, at: nowMs },
     taxAt: nowMs,
+    rewardBox: { jamu: 0 },
+    moveInAt: 0,
     league: { week: 0, tier: 0, points: 0 },
     hajatan: { week: 0, courses: [], endsAt: 0, chest: false },
     districtsDone: [],

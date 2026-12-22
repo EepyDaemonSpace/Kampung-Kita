@@ -1,5 +1,6 @@
 /** Daily and weekly missions (GDD v4 §4.5), and jamu, which finishes a timer. Pure. */
 import { patchAt, patchKey } from '@/domain/forest/logging';
+import { addJamu } from '@/domain/daily/rewardBox';
 import { getItemCount } from '@/domain/inventory/inventory';
 import { STARTER_LIVESTOCK } from '@/domain/livestock/livestock';
 import { isBuilt } from '@/domain/town/construction';
@@ -126,13 +127,16 @@ export function taskReward(tier: number, level: number, seed: number): Reward {
 export const chestReady = (tasks: TaskState): boolean => !tasks.chest && tasks.list.length > 0 && tasks.list.every((t) => t.progress >= t.goal);
 export const weeklyReady = (weekly: WeeklyState): boolean => !weekly.chest && weekly.list.filter((t) => t.progress >= t.goal).length >= T.weeklyNeeded;
 
-const pay = (state: GameState, reward: Reward): GameState => ({
-  ...state,
-  currency: state.currency + reward.koin,
-  jamu: Math.min(T.maxJamu, state.jamu + reward.jamu),
-  kepeng: state.kepeng + reward.kepeng,
-  materials: reward.material ? { ...state.materials, [reward.material]: (state.materials[reward.material] ?? 0) + 1 } : state.materials,
-});
+const pay = (state: GameState, reward: Reward): GameState =>
+  addJamu(
+    {
+      ...state,
+      currency: state.currency + reward.koin,
+      kepeng: state.kepeng + reward.kepeng,
+      materials: reward.material ? { ...state.materials, [reward.material]: (state.materials[reward.material] ?? 0) + 1 } : state.materials,
+    },
+    reward.jamu,
+  );
 
 export type TaskError = 'NOT_READY' | 'ALREADY_DONE';
 type Claim = { ok: boolean; state: GameState; xp: number; error?: TaskError };

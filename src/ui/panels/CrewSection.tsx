@@ -53,6 +53,10 @@ export function CrewSection({ building, run }: { building: PlacedBuilding; run: 
           <span className="kk-tag" title={t(locale, 'workshop.ready')}>
             −{Math.round(ECONOMY.upgrades.fasterPerLevel * 100)}% <Icon name="timer" size={18} />
           </span>
+          {/* a workshop gains a queue place at some levels */}
+          {building.definitionId in ECONOMY.workshops && ECONOMY.upgrades.slotAtLevels.includes(building.level + 1) && (
+            <span className="kk-tag" data-testid="upgrade-slot">+1 {t(locale, 'upgrade.slot')}</span>
+          )}
           <span className="kk-time">
             <Icon name="timer" size={16} /> {formatTime(cost.minutes * 60_000)}
           </span>
