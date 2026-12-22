@@ -140,9 +140,10 @@
     "originY": 0.729
   },
   "bldg_warung_lvl1": {
-    "width": 125,
-    "height": 109,
-    "originY": 0.714
+    "width": 108,
+    "height": 102,
+    "originX": 0.594,
+    "originY": 0.695
   },
   "crop_growing": {
     "width": 68,
