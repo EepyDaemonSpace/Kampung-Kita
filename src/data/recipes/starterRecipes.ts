@@ -5,6 +5,8 @@ export interface RecipeDefinition {
   nameKey: string;
   buildingTypeId: string;
   inputs: Array<{ itemId: string; quantity: number }>;
+  /** Raw materials a batch uses up (wood, bamboo, stone): they come from material storage, not the lumbung. */
+  materialInputs: Record<string, number>;
   outputs: Array<{ itemId: string; quantity: number }>;
   durationMs: number;
   xpReward: number;
@@ -23,6 +25,7 @@ export const STARTER_RECIPES: Record<string, RecipeDefinition> = Object.fromEntr
         nameKey: `item.${id}`,
         buildingTypeId: r.at,
         inputs: Object.entries(r.in).map(([itemId, quantity]) => ({ itemId, quantity: quantity as number })),
+        materialInputs: { ...((r as { inMaterials?: Record<string, number> }).inMaterials ?? {}) },
         outputs: [{ itemId: gives ?? id, quantity: outQty }],
         durationMs: r.minutes * 60_000,
         // a dig has no good to take its XP from

@@ -23,7 +23,7 @@ export function LeagueSection(): React.ReactElement | null {
   const scores = rivalScoresNow(snapshot).sort((a, b) => b - a);
   // the lines that matter: the last place that goes up, the last that stays
   const lines = [
-    { mark: '👑', label: t(locale, 'league.top'), points: scores[0] },
+    { mark: <Icon name="crown" size={22} />, label: t(locale, 'league.top'), points: scores[0] },
     { mark: '▲', label: `${t(locale, 'league.up')} (${L.promote})`, points: scores[L.promote - 1] },
     { mark: '▼', label: `${t(locale, 'league.down')} (${L.villages - L.relegate + 1})`, points: scores[L.villages - L.relegate - 1] },
   ];

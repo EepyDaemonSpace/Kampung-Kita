@@ -173,7 +173,7 @@ export function MissionsSection(): React.ReactElement | null {
           </div>
           <div className="kk-card" data-testid="streak">
             <span className="kk-grow">
-              <strong>{t(locale, 'streak.title')}</strong> <span aria-label={`${flames}`}>{'🔥'.repeat(flames)}</span>
+              <strong>{t(locale, 'streak.title')}</strong> <span aria-label={`${flames}`}>{Array.from({ length: flames }, (_, i) => <Icon key={i} name="flame" size={22} />)}</span>
             </span>
             <span className="kk-tag good" title={t(locale, 'streak.effect')}>
               <Icon name="star" size={20} /> +{Math.round(flames * ECONOMY.streak.bonusPerFlame * 100)}%

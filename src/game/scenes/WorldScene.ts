@@ -2,14 +2,13 @@ import * as Phaser from 'phaser';
 import { SPRITE_MANIFEST } from '@/data/assets/spriteManifest';
 import { WORLD_TEXTURES } from '@/data/assets/worldTextures';
 import { ECONOMY } from '@/data/balance/economy';
-import { districts } from '@/domain/world/districts';
 import SCENERY_SIZES from '@/assets/gen/world/world.json';
 import { drawIsland, SEA_COLOR } from '@/game/rendering/island';
 import { isBuilt } from '@/domain/town/construction';
 import { daylightAt } from '@/domain/daylight/daylight';
 import { gameMinuteOfDay } from '@/domain/daylight/cycle';
 import { distance, needsMet, nextStage } from '@/domain/town/needs';
-import { PATCH, loggingMs, patchKey, patchType, patchAt } from '@/domain/forest/logging';
+import { PATCH, patchMs, patchKey, patchType, patchAt } from '@/domain/forest/logging';
 import { forestSpots, noise } from '@/game/rendering/islandShape';
 import { PIXEL_RATIO } from '@/game/rendering/pixelRatio';
 import chopUrl from '@/assets/gen/chop/chop.webp';
@@ -34,7 +33,6 @@ import type { GameCommand, GameController } from '@/application/controllers/game
 import { registerStarterTextures } from '@/game/rendering/proceduralTextures';
 import hudBuild from '@/assets/gen/hud_build.webp';
 import hudPeople from '@/assets/gen/hud_population.webp';
-import hudStar from '@/assets/gen/hud_star.webp';
 
 const CRITTER_ART = import.meta.glob<string>('@/assets/gen/critter_*.webp', { eager: true, import: 'default' });
 const PROP_ART = import.meta.glob<string>('@/assets/gen/prop_*.webp', { eager: true, import: 'default' });
@@ -242,7 +240,7 @@ export class WorldScene extends Phaser.Scene {
           ev.building.originX + ev.building.footprint.width / 2,
           ev.building.originY + ev.building.footprint.height / 2,
         );
-        this.spawnFloatingText(c.x, c.y - 24, '🔨 +1', '#E5A93C');
+        this.spawnFloatingText(c.x, c.y - 24, '+1', '#E5A93C');
         if (!useGameStore.getState().reducedMotion) dust(this, c.x, c.y);
       } else if (ev.type === 'CROP_HARVESTED') {
         const b = this.controller
@@ -250,7 +248,7 @@ export class WorldScene extends Phaser.Scene {
           .world.buildings.find((x) => x.instanceId === ev.buildingInstanceId);
         if (b) {
           const c = gridToScreen(b.originX + 0.5, b.originY + 0.5);
-          this.spawnFloatingText(c.x, c.y - 24, `+${ev.quantity} 🌾`, '#FFF9EC');
+          this.spawnFloatingText(c.x, c.y - 24, `+${ev.quantity}`, '#FFF9EC');
         }
       } else if (ev.type === 'PRODUCTION_COLLECTED') {
         const b = this.controller
@@ -258,7 +256,7 @@ export class WorldScene extends Phaser.Scene {
           .world.buildings.find((x) => x.instanceId === ev.buildingInstanceId);
         if (b) {
           const c = gridToScreen(b.originX + 1, b.originY + 1);
-          this.spawnFloatingText(c.x, c.y - 24, '+📦', '#E5A93C');
+          this.spawnFloatingText(c.x, c.y - 24, '+1', '#E5A93C');
         }
       } else if (ev.type === 'LEVEL_UP') {
         this.spawnFloatingText(cam.midPoint.x, cam.midPoint.y - 40, `★ Level ${ev.newLevel}!`, '#E5A93C');
@@ -274,7 +272,7 @@ export class WorldScene extends Phaser.Scene {
       if (result.ok && command.type === 'SEND_TRUCK') this.sendOff('veh_ojek', 90);
     });
     // the two vehicles the map drives are interface art, so they are loaded here
-    for (const [key, url] of [['veh_ojek', vehOjek], ['veh_kereta', vehKereta], ['ui_build', hudBuild], ['ui_people', hudPeople], ['ui_star', hudStar], ...Object.entries(ITEM_ICONS).map(([id, url]) => [`item_${id}`, url]),
+    for (const [key, url] of [['veh_ojek', vehOjek], ['veh_kereta', vehKereta], ['ui_build', hudBuild], ['ui_people', hudPeople], ...Object.entries(ITEM_ICONS).map(([id, url]) => [`item_${id}`, url]),
       ...Object.entries({ ...CRITTER_ART, ...PROP_ART }).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -'.webp'.length), url])]) {
       if (this.textures.exists(key)) continue;
       const img = new Image();
@@ -971,7 +969,6 @@ export class WorldScene extends Phaser.Scene {
     this.drawLights();
     this.drawTownMarks();
     this.drawWaiting();
-    this.drawDistrictSign();
     this.fadeRoofs();
     this.drawFirstChop();
     this.noticeFinished();
@@ -1112,18 +1109,6 @@ export class WorldScene extends Phaser.Scene {
     if (!useGameStore.getState().reducedMotion) this.tweens.add({ targets: arrow, y: arrow.y - 10, duration: 500, yoyo: true, repeat: -1 });
   }
 
-  /** The district the village is working towards: its goal and how far along, in the same ring as all other work (GDD v4 §4.7). */
-  private drawDistrictSign(): void {
-    const state = this.controller.getState();
-    // the next one not yet claimed, shown a few levels before it opens
-    const next = districts(state).find((d) => !d.claimed && state.level + ECONOMY.districtPreviewLevels >= d.level);
-    if (!next) return;
-    const at = gridToScreen(ECONOMY.founding.camp / 2 + 0.5, ECONOMY.founding.camp - 1.5);
-    const ratio = next.needed > 0 ? next.done / next.needed : 0;
-    this.bubble(at.x, at.y - DEFAULT_TILE_HEIGHT * 1.5, 'ui_star', next.done >= next.needed ? 0xe5a93c : 0x8a6a45, next.done >= next.needed, '★', 1, ratio);
-    this.pill(at.x, at.y - DEFAULT_TILE_HEIGHT * 0.5, `${next.done}/${next.needed}`);
-  }
-
   /** A bubble over whatever stands idle, so it can be seen without opening it. */
   private drawWaiting(): void {
     const state = this.controller.getState();
@@ -1133,9 +1118,8 @@ export class WorldScene extends Phaser.Scene {
     for (const { kind, building: b } of idle) {
       const at = gridToScreen(b.originX + b.footprint.width / 2, b.originY + b.footprint.height / 2);
       if (kind === 'field' && fewFields) {
-        const crop = state.cropPlots.find((p) => p.buildingInstanceId === b.instanceId)?.lastCrop ?? 'padi';
-        // at the top of the plant, far enough up that its tap area leaves the middle of the field behind free
-        this.signs.push({ area: this.bubble(at.x, at.y - DEFAULT_TILE_HEIGHT * FIELD_BUBBLE_RISE, `item_${crop}`, 0x8a6a45, false, '+', FIELD_BUBBLE), building: b });
+        // bare soil gets a plain "+" and no crop picture: a crop on it would read as planted
+        this.signs.push({ area: this.bubble(at.x, at.y - DEFAULT_TILE_HEIGHT * FIELD_BUBBLE_RISE, null, 0xb9a98a, false, '+', FIELD_BUBBLE), building: b });
         continue;
       }
       // fields are many and small: a faint plus on the soil, no bubble
@@ -1197,7 +1181,7 @@ export class WorldScene extends Phaser.Scene {
       if (ready) this.bubbles.push({ area: this.bubble(at.x, y2, 'item_kayu', 0xe5a93c, true, '✓'), command: { type: 'HAUL_LOGS', x, y, timestampMs: now } });
       else {
         // the same ring as every other piece of work; the length of the cut is known from its kind
-        const whole = Math.max(job.readyAt - now, loggingMs(type, this.controller.getState().axe));
+        const whole = Math.max(job.readyAt - now, patchMs(this.controller.getState(), type));
         this.bubble(at.x, y2, 'item_kayu', 0x8a6a45, false, '', 1, 1 - (job.readyAt - now) / whole);
       }
     }
@@ -1246,8 +1230,11 @@ export class WorldScene extends Phaser.Scene {
 
     if (plot?.status === 'GROWING' && this.textures.exists('crop_growing')) {
       this.addWorldSprite('crop_growing', center.x, center.y, depth + 0.1, b.footprint.width / 2);
-    } else if (plot?.status === 'READY' && this.textures.exists('crop_ready')) {
-      this.addWorldSprite('crop_ready', center.x, center.y, depth + 0.1, b.footprint.width / 2);
+    } else if (plot?.status === 'READY') {
+      // each crop has its own ripe field; one with no picture of its own stands as the first
+      const own = `crop_ready_${plot.cropId ?? plot.lastCrop ?? ''}`;
+      const key = this.textures.exists(own) ? own : 'crop_ready';
+      if (this.textures.exists(key)) this.addWorldSprite(key, center.x, center.y, depth + 0.1, b.footprint.width / 2);
     }
 
     let badgeIcon = '';

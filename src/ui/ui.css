@@ -400,13 +400,6 @@
   .wide-only {
     display: none !important;
   }
-  #ui-overlay .kk-chip {
-    padding: 0 9px 0 4px;
-    gap: 4px;
-  }
-  .kk-chip .level {
-    min-width: 34px;
-  }
   .kk-panel {
     bottom: 88px;
     width: calc(100vw - 16px);
@@ -716,7 +709,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 2px 6px;
 }
 #ui-overlay .kk-level {
   position: relative;
@@ -767,65 +760,12 @@
   height: 22px;
   object-fit: contain;
 }
-.kk-next-name {
-  display: none;
-}
 .kk-status {
   order: 5; /* its own row under the strip while the screen is narrow */
   flex-basis: 100%;
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap; /* never a sideways scroll: a pill that does not fit drops a line */
 }
 .kk-status:empty {
   display: none;
-}
-#ui-overlay .kk-pill {
-  position: relative;
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 44px;
-  padding: 0 12px;
-  font-weight: 800;
-  white-space: nowrap;
-  background: var(--cream);
-  border: 2px solid var(--teak-dark);
-  border-radius: 999px;
-  box-shadow: 0 2px 0 var(--teak-dark);
-  pointer-events: auto;
-}
-#ui-overlay button.kk-pill {
-  cursor: pointer;
-}
-#ui-overlay .kk-pill.happy {
-  background: #bfe3a8;
-}
-#ui-overlay .kk-pill.unhappy {
-  background: #f4b59a;
-}
-.kk-pill .kk-badge {
-  top: -4px;
-}
-.kk-purses {
-  display: flex;
-  gap: 6px;
-  margin-left: auto;
-  pointer-events: auto;
-}
-#ui-overlay .kk-chip {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 44px;
-  padding: 0 10px 0 5px;
-  background: var(--teak-dark);
-  border: 2px solid var(--gold);
-  border-radius: 999px;
-  box-shadow: 0 3px 0 rgba(36, 22, 10, 0.45);
-  color: var(--cream);
-  font-weight: 800;
 }
 #ui-overlay .kk-round {
   position: relative;
@@ -961,23 +901,6 @@
 }
 
 /* room to name the next unlock beside the level ring */
-@media (min-width: 900px) {
-  .kk-next-name {
-    display: block;
-    padding: 0 10px 0 4px;
-    white-space: nowrap;
-    font-weight: 800;
-  }
-  .kk-level .next {
-    position: static;
-    display: flex;
-    width: auto;
-    height: auto;
-    min-height: 36px;
-    padding: 0 0 0 6px;
-    border-radius: 999px;
-  }
-}
 
 /* ---- wide screens: a menu rail on the left, panels in a drawer on the right ---- */
 @media (min-width: 900px), (orientation: landscape) and (max-height: 500px) {
@@ -1620,13 +1543,7 @@
 }
 
 /* the sun and moon clock, and what this half of the day is for */
-#ui-overlay .kk-pill.clock {
-  background: #ffe9a8;
-}
-#ui-overlay .kk-pill.clock.night {
-  background: #243a63;
-  color: #fff;
-}
+
 .kk-clock-card {
   align-self: flex-start;
   display: flex;
@@ -1677,9 +1594,9 @@
 .kk-tile .kk-price {
   white-space: nowrap;
 }
-/* on wide screens a short sheet ends where its content does */
+/* on wide screens every sheet ends where its content does; a long one stops short of the bottom and scrolls its body */
 @media (min-width: 900px), (orientation: landscape) and (max-height: 500px) {
-  .kk-panel.compact:not(.dialog):not(.kk-levelup) {
+  .kk-panel:not(.dialog):not(.kk-levelup) {
     bottom: auto;
     max-height: calc(100% - 80px);
   }
@@ -1749,4 +1666,157 @@
 }
 .kk-facts b {
   font-weight: 800;
+}
+
+/* ---- the top HUD: every figure is a round medal with its picture, sitting on a dark plate ---- */
+.kk-status,
+.kk-purses,
+.kk-goals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  pointer-events: none;
+}
+.kk-purses {
+  margin-left: auto;
+  flex-wrap: nowrap;
+}
+.kk-goals {
+  margin-top: 8px;
+}
+#ui-overlay .kk-plaque {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 0;
+  min-height: 44px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--cream);
+  pointer-events: auto;
+}
+#ui-overlay button.kk-plaque {
+  cursor: pointer;
+}
+#ui-overlay button.kk-plaque:active:not(:disabled) {
+  transform: translateY(2px);
+}
+.kk-plaque .medal {
+  box-sizing: border-box;
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fffdf6, #f1dba6);
+  border: 3px solid var(--gold);
+  box-shadow: 0 2px 0 rgba(36, 22, 10, 0.55);
+}
+.kk-plaque .plate {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  margin-left: -18px;
+  padding: 0 14px 0 24px;
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+  background: linear-gradient(#4a3020, #2e1e14);
+  border: 2px solid rgba(229, 169, 60, 0.8);
+  border-left: 0;
+  border-radius: 0 16px 16px 0;
+  box-shadow: 0 2px 0 rgba(36, 22, 10, 0.55);
+}
+.kk-plaque.night .medal {
+  background: radial-gradient(circle at 35% 30%, #5a78b8, #243a63);
+}
+.kk-plaque.happy .medal {
+  background: radial-gradient(circle at 35% 30%, #eaf8d8, #a5d68a);
+}
+.kk-plaque.unhappy .medal {
+  background: radial-gradient(circle at 35% 30%, #fde1d2, #f0a584);
+}
+.kk-plaque:disabled {
+  opacity: 0.6;
+}
+.kk-plaque .kk-badge {
+  top: -2px;
+  right: -2px;
+  z-index: 2;
+}
+/* a goal's progress is the thin bar under its name */
+.kk-plaque.goal .plate {
+  position: relative;
+  padding-bottom: 6px;
+}
+.kk-plaque.goal .plate::after {
+  content: '';
+  position: absolute;
+  left: 24px;
+  right: 14px;
+  bottom: 5px;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, #7cc65a var(--p, 0%), rgba(255, 255, 255, 0.22) 0);
+}
+.kk-plaque.goal.ready .plate {
+  background: linear-gradient(#f3c45a, #e5a93c);
+  color: var(--teak-dark);
+}
+.kk-plaque.goal.ready .plate::after {
+  background: var(--teak-dark);
+}
+@media (max-width: 420px) {
+  .kk-plaque .plate {
+    padding-right: 10px;
+    font-size: 14px;
+  }
+}
+
+/* ---- the Hajatan: one card a course, name and pay on top, goods in the middle, the button at the foot ---- */
+.kk-course {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  background: #fffdf6;
+  border: 2px solid rgba(92, 61, 40, 0.35);
+  border-radius: 14px;
+  box-shadow: 0 2px 0 rgba(92, 61, 40, 0.25);
+}
+.kk-course-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 2px dashed rgba(92, 61, 40, 0.25);
+}
+.kk-course .kk-slots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.kk-course .kk-btn.wide {
+  width: 100%;
+}
+.kk-course-done {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  font-weight: 800;
+  color: var(--leaf);
+}
+.kk-course.done {
+  background: #eef7e2;
+  border-color: rgba(47, 107, 48, 0.5);
 }

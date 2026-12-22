@@ -526,6 +526,7 @@ test('the game day turns to night on its own clock, and soil and season show on 
 });
 
 test('neighbours and projects: trust, a contract, a helper and a project that survives a reload', async ({ page }) => {
+  test.setTimeout(120_000); // a long walk through four systems: close to a minute on its own
   const errors = await openTown(page, { paku: 4, papan: 4 }, { trust: { 'Bu Sari': 60 }, inventory: { capacity: 200, items: { beras: 30, padi: 20 } } });
   const mill = await tile(page, 1, 6);
   await page.mouse.click(mill.x, mill.y);

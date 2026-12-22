@@ -33,6 +33,9 @@ export function onStartProduction(c: GameController, command: Command<'START_PRO
       ? { ...base, durationMs: base.durationMs * (1 - ECONOMY.roads.speed) }
       : base;
   const factory = c.state.factories[idx];
+  // wood, bamboo and stone come from material storage; a short batch takes nothing
+  const wanted = Object.entries(recipe?.materialInputs ?? {});
+  if (wanted.some(([id, amount]) => (c.state.materials[id] ?? 0) < amount)) return { ok: false, error: 'INSUFFICIENT_INPUTS' };
   const res = startProduction(
     { ...factory, slots: slotsOf(c.state, factory) },
     recipe && { ...recipe, durationMs: Math.round(recipe.durationMs * timeFactor(c.state, factory.buildingTypeId) * upgradeSpeed(workshop) * millSpeed(c.state, factory.buildingTypeId) * workFactor(c.state) * workTimeFactor(c.state) * powerFactor(c.state)) },
@@ -45,9 +48,12 @@ export function onStartProduction(c: GameController, command: Command<'START_PRO
 
   const nextFactories = [...c.state.factories];
   nextFactories[idx] = { ...res.factory, slots: factory.slots };
+  const materials = { ...c.state.materials };
+  for (const [id, amount] of wanted) materials[id] -= amount;
   c.state = {
     ...c.state,
     inventory: res.inventory,
+    materials,
     factories: nextFactories,
   };
   c.events.emit({
@@ -116,7 +122,11 @@ export function onCancelJob(c: GameController, command: Command<'CANCEL_JOB'>): 
 
   const nextFactories = [...c.state.factories];
   nextFactories[idx] = res.factory;
-  c.state = { ...c.state, inventory: res.inventory, factories: nextFactories };
+  // the raw materials of the cancelled batch come back
+  const cancelled = c.state.factories[idx].jobs[command.index];
+  const materials = { ...c.state.materials };
+  for (const [id, amount] of Object.entries(STARTER_RECIPES[cancelled?.recipeId]?.materialInputs ?? {})) materials[id] = (materials[id] ?? 0) + amount;
+  c.state = { ...c.state, inventory: res.inventory, materials, factories: nextFactories };
   c.notifyState();
   return { ok: true };
 }

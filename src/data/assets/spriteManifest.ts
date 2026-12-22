@@ -25,6 +25,7 @@ import bldgChickenCoopUrl from '@/assets/gen/bldg_chicken_coop.webp';
 import bldgCivicHallUrl from '@/assets/gen/bldg_civic_hall.webp';
 import bldgCowShedUrl from '@/assets/gen/bldg_cow_shed.webp';
 import bldgFeedMillUrl from '@/assets/gen/bldg_feed_mill.webp';
+import bldgBengkelUrl from '@/assets/gen/bldg_bengkel_bangunan.webp';
 import bldgFoodWorkshopUrl from '@/assets/gen/bldg_food_workshop.webp';
 import bldgHouseLvl1Url from '@/assets/gen/bldg_house_lvl1.webp';
 import bldgMarketStallUrl from '@/assets/gen/bldg_market_stall.webp';
@@ -91,6 +92,8 @@ function sprite(
   return { id, textureKey: id, url, originX: 0.5, ...metrics[id], footprint, depthAnchor };
 }
 
+const CROP_READY_ART = import.meta.glob<string>('@/assets/gen/crop_ready_*.webp', { eager: true, import: 'default' });
+
 export const SPRITE_MANIFEST: Record<string, SpriteAssetDefinition> = {
   bldg_house_lvl1: sprite('bldg_house_lvl1', bldgHouseLvl1Url, { width: 2, height: 2 }),
   bldg_rice_field: sprite('bldg_rice_field', bldgRiceFieldUrl, { width: 2, height: 2 }),
@@ -98,6 +101,8 @@ export const SPRITE_MANIFEST: Record<string, SpriteAssetDefinition> = {
   bldg_cow_shed: sprite('bldg_cow_shed', bldgCowShedUrl, { width: 2, height: 2 }),
   bldg_rice_mill: sprite('bldg_rice_mill', bldgRiceMillUrl, { width: 2, height: 2 }),
   bldg_feed_mill: sprite('bldg_feed_mill', bldgFeedMillUrl, { width: 2, height: 2 }),
+  // a placeholder: the feed mill recoloured, with a stack of planks, until the art pipeline draws its own
+  bldg_bengkel_bangunan: sprite('bldg_bengkel_bangunan', bldgBengkelUrl, { width: 2, height: 2 }),
   bldg_bakery: sprite('bldg_bakery', bldgBakeryUrl, { width: 2, height: 2 }),
   bldg_snack_workshop: sprite('bldg_snack_workshop', bldgSnackWorkshopUrl, { width: 2, height: 2 }),
   bldg_food_workshop: sprite('bldg_food_workshop', bldgFoodWorkshopUrl, { width: 2, height: 2 }),
@@ -156,6 +161,13 @@ export const SPRITE_MANIFEST: Record<string, SpriteAssetDefinition> = {
   npc_villager: sprite('npc_villager', npcVillagerUrl),
   crop_growing: sprite('crop_growing', cropGrowingUrl, undefined, 'custom'),
   crop_ready: sprite('crop_ready', cropReadyUrl, undefined, 'custom'),
+  // a ripe field for each crop, with the crop's own picture standing on the soil (tools/asset-pipeline/crop_ready_variants.py)
+  ...Object.fromEntries(
+    Object.entries(CROP_READY_ART).map(([path, url]) => {
+      const id = path.slice(path.lastIndexOf('/') + 1, -'.webp'.length);
+      return [id, sprite(id as keyof typeof metrics, url, undefined, 'custom')];
+    }),
+  ),
   deco_bush: sprite('deco_bush', decoBushUrl, { width: 1, height: 1 }),
   deco_tree_banana: sprite('deco_tree_banana', decoTreeBananaUrl, { width: 1, height: 1 }),
   deco_tree_bamboo: sprite('deco_tree_bamboo', decoTreeBambooUrl, { width: 1, height: 1 }),

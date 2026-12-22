@@ -41,6 +41,8 @@ export interface GameState {
   logging: LoggingJob[];
   /** 1 the plain axe, 2 sharpened for old trees, 3 faster. */
   axe: Axe;
+  /** Logging tools bought at the woodcutter's hut besides the axe (saw, crowbar). */
+  tools: string[];
   cropPlots: CropPlotState[];
   livestock: LivestockState[];
   factories: FactoryState[];
@@ -173,6 +175,7 @@ export function createInitialGameState(nowMs = Date.now()): GameState {
     materials: { ...materials },
     logging: [],
     axe: 1,
+    tools: [],
     train: null,
     truck: null,
     voyage: null,

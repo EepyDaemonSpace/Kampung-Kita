@@ -5,6 +5,7 @@
  */
 import { ECONOMY } from '@/data/balance/economy';
 import { random } from '@/domain/orders/orders';
+import { isBuilt } from '@/domain/town/construction';
 import type { GameState } from '@/domain/world/starterWorld';
 import type { TerrainType, WorldState } from '@/domain/world/types';
 
@@ -29,7 +30,10 @@ export type LoggingError =
   | 'NOT_LOGGING'
   | 'NOT_READY'
   | 'INSUFFICIENT_INPUTS'
-  | 'AXE_AT_BEST';
+  | 'AXE_AT_BEST'
+  | 'NEEDS_HUT'
+  | 'TOOL_OWNED'
+  | 'UNKNOWN_TOOL';
 
 export const patchKey = (px: number, py: number): string => `${px},${py}`;
 export const patchAt = (x: number, y: number) => ({ px: Math.floor(x / PATCH), py: Math.floor(y / PATCH) });
@@ -54,9 +58,56 @@ export const isFertile = (seed: number, px: number, py: number): boolean => roll
 const tiles = (px: number, py: number) =>
   [0, 1].flatMap((dy) => [0, 1].map((dx) => ({ x: px * PATCH + dx, y: py * PATCH + dy })));
 
-/** How many patches may be logged at once. */
-export const woodcutters = (world: WorldState, extra = false): number =>
-  Math.min(F.woodcuttersMax, F.woodcutters + (extra ? 1 : 0) + world.buildings.filter((b) => b.definitionId === 'rumah_penebang').length);
+/** The woodcutter's huts that stand finished, and are not being upgraded. */
+const huts = (world: WorldState, now: number) => world.buildings.filter((b) => b.definitionId === 'rumah_penebang' && isBuilt(b, now));
+
+/**
+ * How many patches may be logged at once: the camp's own cutter, a cutter for every hut as soon as it is placed,
+ * and one more at each hut level the table names (`forest.hut.extraAtLevels`) once that hut is finished. A hut
+ * being upgraded keeps its own cutter and gives the extra ones back when it is done. `now` tells finished from not.
+ */
+export const woodcutters = (world: WorldState, extra = false, now = Number.MAX_SAFE_INTEGER): number =>
+  Math.min(
+    F.woodcuttersMax,
+    F.woodcutters +
+      (extra ? 1 : 0) +
+      world.buildings
+        .filter((b) => b.definitionId === 'rumah_penebang')
+        .reduce((sum, h) => sum + 1 + (isBuilt(h, now) ? F.hut.extraAtLevels.filter((at) => h.level >= at).length : 0), 0),
+  );
+
+/** The best hut quickens every patch, a little more at each level. A multiplier on the time. */
+export const hutSpeed = (world: WorldState, now = Number.MAX_SAFE_INTEGER): number =>
+  1 - F.hut.fasterPerLevel * Math.max(0, Math.max(1, ...huts(world, now).map((h) => h.level)) - 1);
+
+type Tools = Record<string, { cost: Record<string, number>; patches: string[]; gives: string; yieldPlus: number; faster?: number }>;
+const TOOLS = F.tools as Tools;
+const owned = (state: Pick<GameState, 'tools'>, type: string) => Object.entries(TOOLS).filter(([id, tool]) => state.tools.includes(id) && tool.patches.includes(type));
+
+/** What a patch gives with the tools the village owns: the saw and the crowbar add to what comes out. */
+export function yieldsOf(state: Pick<GameState, 'tools'>, type: PatchType): Record<string, number> {
+  const out = { ...(F.patches[type].yields as Record<string, number>) };
+  for (const [, tool] of owned(state, type)) out[tool.gives] = (out[tool.gives] ?? 0) + tool.yieldPlus;
+  return out;
+}
+
+/** How long a patch of this kind takes: the axe, the best hut and the tools, each a multiplier. */
+export const patchMs = (state: Pick<GameState, 'axe' | 'tools' | 'world'>, type: PatchType, now = Number.MAX_SAFE_INTEGER): number =>
+  loggingMs(type, state.axe) * hutSpeed(state.world, now) * owned(state, type).reduce((speed, [, tool]) => speed * (1 - (tool.faster ?? 0)), 1);
+
+/** Buys a tool at the hut; one is owned for good. */
+export function buyTool(state: GameState, id: string): Result {
+  const tool = TOOLS[id];
+  if (!tool) return { ok: false, error: 'UNKNOWN_TOOL' };
+  if (huts(state.world, state.lastSimAt).length === 0) return { ok: false, error: 'NEEDS_HUT' };
+  if (state.tools.includes(id)) return { ok: false, error: 'TOOL_OWNED' };
+  const materials = { ...state.materials };
+  for (const [item, amount] of Object.entries(tool.cost)) {
+    if ((materials[item] ?? 0) < amount) return { ok: false, error: 'INSUFFICIENT_INPUTS' };
+    materials[item] -= amount;
+  }
+  return { ok: true, state: { ...state, materials, tools: [...state.tools, id] } };
+}
 
 /** Why this patch cannot be started, or null when it can. */
 export function patchBlocker(state: GameState, px: number, py: number): LoggingError | null {
@@ -70,7 +121,7 @@ export function patchBlocker(state: GameState, px: number, py: number): LoggingE
   if (!beside) return 'NOT_BESIDE_LAND';
   // the other tools are owned from the start; only old trees wait for a sharper axe
   if (F.patches[patchType(state.orderSeed, px, py)].needs === 'kapak_tajam' && state.axe < 2) return 'NEEDS_TOOL';
-  if (state.logging.length >= woodcutters(world, state.extraCrew)) return 'NO_WOODCUTTER';
+  if (state.logging.length >= woodcutters(world, state.extraCrew, state.lastSimAt)) return 'NO_WOODCUTTER';
   return null;
 }
 
@@ -80,7 +131,7 @@ export const loggingMs = (type: PatchType, axe: Axe): number =>
 /** How long chopping this patch takes now: the very first falls in seconds, so a new player is not left waiting. */
 export function chopMs(state: GameState, px: number, py: number): number {
   const first = state.logging.length === 0 && state.world.unlockedCells.reduce((sum, row) => sum + row.filter(Boolean).length, 0) === ECONOMY.founding.camp ** 2;
-  return first ? ECONOMY.founding.firstChopSeconds * 1000 : loggingMs(patchType(state.orderSeed, px, py), state.axe);
+  return first ? ECONOMY.founding.firstChopSeconds * 1000 : patchMs(state, patchType(state.orderSeed, px, py), state.lastSimAt);
 }
 
 type Result = { ok: true; state: GameState } | { ok: false; error: LoggingError };
@@ -100,7 +151,7 @@ export function haulLogs(state: GameState, px: number, py: number, nowMs: number
 
   const type = patchType(state.orderSeed, px, py);
   const materials = { ...state.materials };
-  Object.entries(F.patches[type].yields as Record<string, number>).forEach(([id, amount], i) => {
+  Object.entries(yieldsOf(state, type)).forEach(([id, amount], i) => {
     // a fraction is the chance of one more
     const found = Math.floor(amount) + (roll(state.orderSeed, px, py, 10 + i) < amount % 1 ? 1 : 0);
     if (found) materials[id] = (materials[id] ?? 0) + found;

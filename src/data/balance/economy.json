@@ -3,6 +3,7 @@
   "endless": {"growth": 1.06},
   "waitingBubbles": {"fieldsUpTo": 3},
   "districtPreviewLevels": 3,
+  "districtChipFromLevel": 5,
   "eras": {"stasiunCrates": 2},
   "perks": {
     "sawah_utara": {"fieldCare": 2},
@@ -50,7 +51,8 @@
     "pabrik_gula":  { "level": 10, "cost": 1100, "population": 60 },
     "dapur_jajanan":{ "level": 13, "cost": 1800, "population": 80 },
     "kedai_minum":  { "level": 14, "cost": 2200, "population": 90 },
-    "tambang":      { "level": 27, "cost": 3500, "population": 100 }
+    "tambang":      { "level": 27, "cost": 3500, "population": 100 },
+    "bengkel_bangunan": { "level": 10, "cost": 800, "population": 20 }
   },
 
   "recipes": {
@@ -91,7 +93,11 @@
     "galian_batu":      { "level": 27, "at": "tambang", "minutes": 60, "in": {"nasi_goreng": 1}, "gives": "batu", "outQty": 6 },
     "tempa_paku":       { "level": 27, "at": "tambang", "minutes": 120, "in": {"gado_gado": 1}, "gives": "paku", "outQty": 3 },
     "bakar_genteng":    { "level": 27, "at": "tambang", "minutes": 120, "in": {"pecel_lele": 1}, "gives": "genteng", "outQty": 3 },
-    "gergaji_papan":    { "level": 27, "at": "tambang", "minutes": 120, "in": {"tempe_mendoan": 1}, "gives": "papan", "outQty": 3 }
+    "gergaji_papan":    { "level": 27, "at": "tambang", "minutes": 120, "in": {"tempe_mendoan": 1}, "gives": "papan", "outQty": 3 },
+    "potong_papan":        { "level": 10, "at": "bengkel_bangunan", "minutes": 15, "in": {}, "inMaterials": {"kayu": 6}, "gives": "papan", "outQty": 2 },
+    "serut_paku":          { "level": 10, "at": "bengkel_bangunan", "minutes": 20, "in": {}, "inMaterials": {"bambu": 6}, "gives": "paku", "outQty": 3 },
+    "bakar_genteng_batu":  { "level": 12, "at": "bengkel_bangunan", "minutes": 30, "in": {}, "inMaterials": {"batu": 4}, "gives": "genteng", "outQty": 2 },
+    "tempa_parang":        { "level": 12, "at": "bengkel_bangunan", "minutes": 25, "in": {}, "inMaterials": {"kayu": 2, "batu": 2}, "gives": "parang", "outQty": 1 }
   },
 
   "buildings": {
@@ -176,7 +182,7 @@
     "camp": 6,
     "fertileChance": 0.15,
     "woodcutters": 1,
-    "woodcuttersMax": 4,
+    "woodcuttersMax": 8,
     "startTools": ["kapak", "cangkul"],
     "patches": {
       "semak":     { "share": 0.30, "minutes": 2,  "needs": "kapak",       "yields": { "kayu": 1 } },
@@ -189,7 +195,12 @@
       "kapak_tajam": { "kayu": 10, "parang": 1, "speed": 0 },
       "kapak_besar": { "kayu": 30, "parang": 3, "speed": 0.2 }
     },
-    "penebangHut": { "koin": 500, "kayu": 10 }
+    "penebangHut": { "koin": 500, "kayu": 10 },
+    "hut": { "fasterPerLevel": 0.08, "extraAtLevels": [2, 3, 4, 5] },
+    "tools": {
+      "gergaji": { "cost": { "kayu": 20, "paku": 4, "parang": 2 }, "patches": ["pohon", "pohon_tua"], "gives": "kayu", "yieldPlus": 1 },
+      "linggis": { "cost": { "kayu": 15, "paku": 6, "parang": 2 }, "patches": ["batu"], "gives": "batu", "yieldPlus": 1, "faster": 0.3 }
+    }
   },
 
   "founding": { "firstChopSeconds": 10, "camp": 6, "freeSawah": 4, "materials": { "parang": 3 } },

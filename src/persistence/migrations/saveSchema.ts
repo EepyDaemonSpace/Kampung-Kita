@@ -184,6 +184,7 @@ export const SavePayloadSchema = z.object({
     jamu: z.number().int().nonnegative().default(0),
     logging: z.array(z.object({ patch: z.string(), readyAt: z.number() })),
     axe: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+    tools: z.array(z.string()).default([]),
     orderSeed: z.number().int().nonnegative(),
     orderSeq: z.number().int().positive(),
     ordersSent: z.number().int().nonnegative().default(0),

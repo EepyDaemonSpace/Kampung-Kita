@@ -21,6 +21,11 @@ export const ITEM_ICONS: Record<string, string> = {
   tempa_paku: art('mat_paku'),
   bakar_genteng: art('mat_genteng'),
   gergaji_papan: art('mat_papan'),
+  // the builders' workshop shows what it makes
+  potong_papan: art('mat_papan'),
+  serut_paku: art('mat_paku'),
+  bakar_genteng_batu: art('mat_genteng'),
+  tempa_parang: art('mat_parang'),
   padi: icon('rice'),
   beras: icon('packaged_rice'),
   jagung: icon('corn'),

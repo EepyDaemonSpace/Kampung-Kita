@@ -80,6 +80,7 @@ export type GameCommand =
   | {
       type: 'SHARPEN_AXE';
     }
+  | { type: 'BUY_TOOL'; toolId: string }
   | {
       type: 'UNDO_REMOVE';
     }
@@ -372,6 +373,7 @@ export class GameController {
       case 'START_LOGGING':
       case 'HAUL_LOGS':
       case 'SHARPEN_AXE':
+      case 'BUY_TOOL':
         return world.onLogging(this, command);
       case 'UNDO_REMOVE':
         return world.onUndoRemove(this, command);

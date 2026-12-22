@@ -121,8 +121,11 @@ export function WorkshopSection({ factory, recipes, inventory, level, now, local
                     />
                   );
                 })}
+                {Object.entries(recipe.materialInputs).map(([id, need]) => (
+                  <Slot key={id} id={id} name={goodName(locale, id)} have={snapshot?.materials[id] ?? 0} need={need} small />
+                ))}
                 <span className="kk-arrow" aria-hidden="true">➜</span>
-                <Slot id={recipe.id} name={goodName(locale, recipe.id)} />
+                <Slot id={recipe.outputs[0].itemId} name={goodName(locale, recipe.outputs[0].itemId)} qty={recipe.outputs[0].quantity > 1 ? recipe.outputs[0].quantity : undefined} />
               </span>
               <button
                 type="button"
