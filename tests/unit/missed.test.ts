@@ -7,8 +7,10 @@ import type { GameState } from '@/domain/world/starterWorld';
 import { townState } from '../fixtures/town';
 
 const NOW = new Date(2026, 11, 21, 9).getTime();
+/** The substation stands on a 3x3 plot, so the land at the usual spot (8, 8) is opened for it. */
+const withRoom = (state: GameState): GameState => ({ ...state, world: { ...state.world, unlockedCells: state.world.unlockedCells.map((row, y) => row.map((c, x) => (x >= 8 && x < 11 && y >= 8 && y < 11 ? true : c))) } });
 const start = (patch: Partial<GameState> = {}) =>
-  new GameController({ ...townState(NOW), level: 18, currency: 100_000, population: 40, inventory: { capacity: 500, items: { padi: 200 } }, ...patch });
+  new GameController(withRoom({ ...townState(NOW), level: 18, currency: 100_000, population: 40, inventory: { capacity: 500, items: { padi: 200 } }, ...patch }));
 /** The mill raised to level 5 draws more than the town's own lines carry. */
 /** More workshops than the town's own supply can feed. */
 const hungry = (c: GameController) => {

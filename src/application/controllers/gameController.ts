@@ -28,6 +28,7 @@ import { toggleRunning } from '@/domain/town/workers';
 import { upgradeBuilding } from '@/domain/production/upgrade';
 import { acceptHajatan, deliverCourse, refreshHajatan } from '@/domain/hajatan/hajatan';
 import { addPoints, refreshLeague, taxPoints } from '@/domain/league/league';
+import { growPlots } from '@/domain/world/plots';
 import { claimDistrict, type DistrictId } from '@/domain/world/districts';
 import { buyBoost, buyBuilder, buyKepengSlot, buyStorage, xpFactor, type BoosterId } from '@/domain/store/boosters';
 import { baseId } from '@/domain/inventory/inventory';
@@ -280,7 +281,8 @@ export class GameController {
 
   /** One place keeps the board, the train and the daily lists current after any change. */
   private refresh(state: GameState): GameState {
-    return settleRewardBox(settleMoveIn(refreshHajatan(refreshLeague(refreshTasks(refreshExpress(refreshMarket(refreshTrain(refillOrders(expireContracts(refreshRace(settleHouses(settleSeason(settleKnown(state))))))))))))));
+    // buildings placed on a smaller plot take the bigger one they now have, when there is room
+    return growPlots(settleRewardBox(settleMoveIn(refreshHajatan(refreshLeague(refreshTasks(refreshExpress(refreshMarket(refreshTrain(refillOrders(expireContracts(refreshRace(settleHouses(settleSeason(settleKnown(state)))))))))))))));
   }
 
   /** Takes on the state a rule returns, or reports why it refused. */

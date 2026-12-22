@@ -6,7 +6,7 @@ const ASSET: Record<string, string> = {
   sawah: 'sawah',
   rumah: 'bldg_house_lvl1',
   warung: 'bldg_warung_lvl1',
-  rumah_lurah: 'bldg_house_lvl3',
+  rumah_lurah: 'bldg_rumah_lurah',
   bengkel_bangunan: 'bldg_bengkel_bangunan',
   lumbung: 'bldg_storage',
   rumah_penebang: 'bldg_penebang',
@@ -99,7 +99,7 @@ export const STARTER_BUILDINGS: Record<string, BuildingDefinition> = Object.from
   define('deco_lantern', 'decoration', b.deco_lantern.cost, b.deco_lantern.level, { footprint: tile, minRank: 'desa' }),
   define('deco_penjor_merah', 'decoration', b.deco_penjor_merah.cost, b.deco_penjor_merah.level, { footprint: tile, minRank: 'kecamatan' }),
   ...(['deco_air_mancur', 'deco_patung', 'deco_gong'] as const).map((id) => define(id, 'decoration', b[id].cost, b[id].level, { footprint: tile })),
-  define('gardu', 'civic', b.gardu.cost, b.gardu.level, { maxCount: b.gardu.max }),
+  define('gardu', 'civic', b.gardu.cost, b.gardu.level, { maxCount: b.gardu.max, footprint: { width: b.gardu.tiles, height: b.gardu.tiles } }),
   define('menara_air', 'civic', b.menara_air.cost, b.menara_air.level, { maxCount: b.menara_air.max, materialCost: b.menara_air.materials }),
   define('rumah_penebang', 'civic', b.rumah_penebang.cost, b.rumah_penebang.level, {
     maxCount: b.rumah_penebang.max,

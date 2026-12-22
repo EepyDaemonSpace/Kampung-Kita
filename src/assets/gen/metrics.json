@@ -140,8 +140,8 @@
     "originY": 0.729
   },
   "bldg_warung_lvl1": {
-    "width": 96,
-    "height": 84,
+    "width": 125,
+    "height": 109,
     "originY": 0.714
   },
   "crop_growing": {
@@ -292,9 +292,10 @@
     "originY": 0.648
   },
   "bldg_gardu": {
-    "width": 132,
-    "height": 100,
-    "originY": 0.67
+    "width": 129,
+    "height": 95,
+    "originX": 0.5,
+    "originY": 0.647
   },
   "landmark_gapura": {
     "width": 130,
@@ -462,9 +463,10 @@
     "originY": 0.531
   },
   "bldg_menara_air": {
-    "width": 128,
-    "height": 128,
-    "originY": 0.75
+    "width": 129,
+    "height": 111,
+    "originX": 0.499,
+    "originY": 0.698
   },
   "bldg_klinik": {
     "width": 131,
@@ -498,13 +500,15 @@
   },
   "bldg_house_desa_1": {
     "width": 128,
-    "height": 102,
-    "originY": 0.686
+    "height": 91,
+    "originX": 0.5,
+    "originY": 0.631
   },
   "bldg_house_desa_2": {
-    "width": 122,
-    "height": 106,
-    "originY": 0.712
+    "width": 129,
+    "height": 94,
+    "originX": 0.499,
+    "originY": 0.643
   },
   "bldg_house_desa_3": {
     "width": 134,
@@ -555,5 +559,11 @@
     "width": 320,
     "height": 268,
     "originY": 0.98
+  },
+  "bldg_rumah_lurah": {
+    "width": 129,
+    "height": 95,
+    "originX": 0.499,
+    "originY": 0.65
   }
 }

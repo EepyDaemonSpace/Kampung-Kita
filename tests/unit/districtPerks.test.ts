@@ -18,7 +18,9 @@ const P = ECONOMY.perks;
 
 describe('Pusat Kampung: the Lurah\'s house', () => {
   it('cannot be built before the reward is claimed, and can after', () => {
-    const place = (done: string[]) => new GameController(town(done, MONDAY, { level: 5 })).dispatch({ type: 'PLACE_BUILDING', definitionId: 'rumah_lurah', originX: 8, originY: 6, timestampMs: MONDAY });
+    // the Lurah's house stands on a 3x3 plot, so the land beside the usual spot is opened for it
+    const open = (state: GameState): GameState => ({ ...state, world: { ...state.world, unlockedCells: state.world.unlockedCells.map((row, y) => row.map((c, x) => (x >= 8 && x < 11 && y >= 6 && y < 9 ? true : c))) } });
+    const place = (done: string[]) => new GameController(open(town(done, MONDAY, { level: 5 }))).dispatch({ type: 'PLACE_BUILDING', definitionId: 'rumah_lurah', originX: 8, originY: 6, timestampMs: MONDAY });
     expect(place([])).toMatchObject({ ok: false, error: 'LOCKED' });
     expect(place(['pusat'])).toMatchObject({ ok: true });
   });

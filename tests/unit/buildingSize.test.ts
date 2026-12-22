@@ -12,10 +12,12 @@ describe('footprint scale', () => {
   });
 });
 
-describe('the school and the village hall', () => {
+describe('the big civic buildings', () => {
   it('stand on a bigger plot than the houses and clinics, so they are not dwarfed by them', () => {
-    expect(STARTER_BUILDINGS.sekolah.footprint).toEqual({ width: 3, height: 3 });
-    expect(STARTER_BUILDINGS.balai_desa.footprint).toEqual({ width: 3, height: 3 });
+    expect(STARTER_BUILDINGS.sekolah.footprint).toEqual({ width: 4, height: 4 });
+    expect(STARTER_BUILDINGS.balai_desa.footprint).toEqual({ width: 4, height: 4 });
+    expect(STARTER_BUILDINGS.rumah_lurah.footprint).toEqual({ width: 3, height: 3 });
+    expect(STARTER_BUILDINGS.gardu.footprint).toEqual({ width: 3, height: 3 });
     for (const id of ['rumah', 'posyandu', 'pos_ronda', 'pendopo']) expect(STARTER_BUILDINGS[id].footprint).toEqual({ width: 2, height: 2 });
   });
 

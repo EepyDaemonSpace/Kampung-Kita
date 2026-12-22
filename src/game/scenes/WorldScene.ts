@@ -1339,6 +1339,8 @@ export class WorldScene extends Phaser.Scene {
         if (art === 'world_rock_a') this.keep(this.add.image(at.x, at.y, art).setOrigin(0.5, 0.85).setDisplaySize(56, 44), depth);
         else this.addWorldSprite(art, at.x, at.y, depth);
       }
+      // the stump left standing where the tree was: under the woodcutter's axe, and beside the logs once it is down
+      if (this.textures.exists('deco_stump')) this.addWorldSprite('deco_stump', ready ? at.x - 20 : at.x + 2, at.y + (ready ? 9 : 7), depth - 0.2);
       if (!ready && this.textures.exists(CHOP.key)) {
         // facing the stump from its right; mirrored art mirrors the feet inside the frame too
         const still = useGameStore.getState().reducedMotion;

@@ -42,9 +42,11 @@ import decoLampUrl from '@/assets/gen/deco_lamp.webp';
 import decoLanternUrl from '@/assets/gen/deco_lantern.webp';
 import decoPenjorMerahUrl from '@/assets/gen/deco_penjor_merah.webp';
 import bldgGarduUrl from '@/assets/gen/bldg_gardu.webp';
+import bldgRumahLurahUrl from '@/assets/gen/bldg_rumah_lurah.webp';
 import bldgMenaraAirUrl from '@/assets/gen/bldg_menara_air.webp';
 import bldgKlinikUrl from '@/assets/gen/bldg_klinik.webp';
 import decoBenderaUrl from '@/assets/gen/deco_bendera.webp';
+import decoStumpUrl from '@/assets/gen/deco_stump.webp';
 import desaHouse1Url from '@/assets/gen/bldg_house_desa_1.webp';
 import desaHouse2Url from '@/assets/gen/bldg_house_desa_2.webp';
 import desaHouse3Url from '@/assets/gen/bldg_house_desa_3.webp';
@@ -144,6 +146,7 @@ export const SPRITE_MANIFEST: Record<string, SpriteAssetDefinition> = {
   bldg_house_minang: sprite('bldg_house_minang', shopHouseMinangUrl, { width: 2, height: 2 }),
   bldg_house_toraja: sprite('bldg_house_toraja', shopHouseTorajaUrl, { width: 2, height: 2 }),
   deco_penjor: sprite('deco_penjor', shopPenjorUrl, { width: 1, height: 1 }),
+  deco_stump: sprite('deco_stump', decoStumpUrl, { width: 1, height: 1 }),
   bldg_house_desa_1: sprite('bldg_house_desa_1', desaHouse1Url, { width: 2, height: 2 }),
   bldg_house_desa_2: sprite('bldg_house_desa_2', desaHouse2Url, { width: 2, height: 2 }),
   bldg_house_desa_3: sprite('bldg_house_desa_3', desaHouse3Url, { width: 2, height: 2 }),
@@ -164,6 +167,8 @@ export const SPRITE_MANIFEST: Record<string, SpriteAssetDefinition> = {
   deco_bendera: sprite('deco_bendera', decoBenderaUrl, { width: 1, height: 1 }),
   deco_gapura: sprite('deco_gapura', decoGapuraUrl, { width: 1, height: 1 }),
   bldg_gardu: sprite('bldg_gardu', bldgGarduUrl, { width: 2, height: 2 }),
+  // a 2x2 picture the scene scales up to the Lurah's 3x3 plot
+  bldg_rumah_lurah: sprite('bldg_rumah_lurah', bldgRumahLurahUrl, { width: 2, height: 2 }),
   bldg_menara_air: sprite('bldg_menara_air', bldgMenaraAirUrl, { width: 2, height: 2 }),
   bldg_klinik: sprite('bldg_klinik', bldgKlinikUrl, { width: 2, height: 2 }),
   bldg_tambang: sprite('bldg_tambang', bldgTambangUrl, { width: 2, height: 2 }),

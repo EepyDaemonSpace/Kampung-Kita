@@ -110,7 +110,7 @@
     "deco_sign":        { "level": 1, "cost": 300, "rank": "desa" },
     "deco_gate":        { "level": 1, "cost": 1000, "rank": "kecamatan" },
     "deco_clock":       { "level": 1, "cost": 2500, "rank": "kota_kecil" },
-    "gardu":            { "level": 18, "cost": 1500, "max": 3 },
+    "gardu":            { "level": 18, "cost": 1500, "max": 3, "tiles": 3 },
     "menara_air":       { "level": 28, "cost": 4000, "max": 2, "materials": { "papan": 10, "paku": 8 } },
     "rumah_penebang":   { "level": 1, "cost": 500, "materials": { "kayu": 10 }, "max": 3 },
     "warung":           { "level": 1, "cost": 0 },
@@ -142,11 +142,11 @@
   "community": {
     "pos_ronda": { "level": 3,  "cost": 100,  "capBonus": 20 },
     "posyandu":  { "level": 9,  "cost": 800,  "capBonus": 30 },
-    "sekolah":   { "level": 12, "cost": 1500, "capBonus": 30, "tiles": 3 },
+    "sekolah":   { "level": 12, "cost": 1500, "capBonus": 30, "tiles": 4 },
     "pendopo":   { "level": 15, "cost": 2500, "capBonus": 30 },
     "klinik":    { "level": 20, "cost": 5000, "capBonus": 0 },
-    "balai_desa":{ "level": 20, "cost": 6000, "capBonus": 40, "tiles": 3 },
-    "rumah_lurah":{ "level": 1, "cost": 0, "capBonus": 10, "perk": "pusat" }
+    "balai_desa":{ "level": 20, "cost": 6000, "capBonus": 40, "tiles": 4 },
+    "rumah_lurah":{ "level": 1, "cost": 0, "capBonus": 10, "perk": "pusat", "tiles": 3 }
   },
   "house": { "population": 10, "baseCost": 100, "costGrowth": 1.25 },
 
