@@ -33,6 +33,7 @@ import type { GameCommand, GameController } from '@/application/controllers/game
 import { registerStarterTextures } from '@/game/rendering/proceduralTextures';
 import hudBuild from '@/assets/gen/hud_build.webp';
 import hudPeople from '@/assets/gen/hud_population.webp';
+import hudSprout from '@/assets/gen/hud_sprout.webp';
 
 const CRITTER_ART = import.meta.glob<string>('@/assets/gen/critter_*.webp', { eager: true, import: 'default' });
 const PROP_ART = import.meta.glob<string>('@/assets/gen/prop_*.webp', { eager: true, import: 'default' });
@@ -272,7 +273,7 @@ export class WorldScene extends Phaser.Scene {
       if (result.ok && command.type === 'SEND_TRUCK') this.sendOff('veh_ojek', 90);
     });
     // the two vehicles the map drives are interface art, so they are loaded here
-    for (const [key, url] of [['veh_ojek', vehOjek], ['veh_kereta', vehKereta], ['ui_build', hudBuild], ['ui_people', hudPeople], ...Object.entries(ITEM_ICONS).map(([id, url]) => [`item_${id}`, url]),
+    for (const [key, url] of [['veh_ojek', vehOjek], ['veh_kereta', vehKereta], ['ui_build', hudBuild], ['ui_people', hudPeople], ['ui_sprout', hudSprout], ...Object.entries(ITEM_ICONS).map(([id, url]) => [`item_${id}`, url]),
       ...Object.entries({ ...CRITTER_ART, ...PROP_ART }).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -'.webp'.length), url])]) {
       if (this.textures.exists(key)) continue;
       const img = new Image();
@@ -1119,7 +1120,7 @@ export class WorldScene extends Phaser.Scene {
       const at = gridToScreen(b.originX + b.footprint.width / 2, b.originY + b.footprint.height / 2);
       if (kind === 'field' && fewFields) {
         // bare soil gets a plain "+" and no crop picture: a crop on it would read as planted
-        this.signs.push({ area: this.bubble(at.x, at.y - DEFAULT_TILE_HEIGHT * FIELD_BUBBLE_RISE, null, 0xb9a98a, false, '+', FIELD_BUBBLE), building: b });
+        this.signs.push({ area: this.bubble(at.x, at.y - DEFAULT_TILE_HEIGHT * FIELD_BUBBLE_RISE, 'ui_sprout', 0x7cc65a, false, '+', FIELD_BUBBLE), building: b });
         continue;
       }
       // fields are many and small: a faint plus on the soil, no bubble
