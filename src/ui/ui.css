@@ -1466,6 +1466,14 @@
 .kk-item > .kk-btn:last-child {
   margin-top: auto;
 }
+/* the sell buttons sit together at the foot of the card, whatever sits above them */
+.kk-item > .kk-sell {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  margin-top: auto;
+}
 
 /* menu words need air around them */
 #ui-overlay .kk-dock button {

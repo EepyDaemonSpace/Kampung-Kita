@@ -264,6 +264,7 @@ test('town services: train, market, tasks, jamu and a bigger lumbung', async ({ 
   const close = page.getByTestId('contextual-panel').getByRole('button', { name: /^(Tutup|Close)$/ });
   const field = await tile(page, 2, 2); // still growing
   await page.mouse.click(field.x, field.y);
+  await expect(page.getByTestId('field-crop')).toBeVisible(); // what is planted is named on the sheet
   await page.getByTestId('btn-jamu-field').click();
   await expect(page.getByTestId('field-status')).toContainText('Siap');
   await close.click();

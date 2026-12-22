@@ -138,12 +138,16 @@ export function ContextualPanel(): React.ReactElement | null {
       ? Math.min(100, ((snapshot.lastSimAt - plot.plantedAt) / Math.max(1, plot.readyAt - plot.plantedAt)) * 100)
       : null;
 
+  // what is planted: its picture takes the sheet's medallion and its name sits by the state
+  const planted = plot && plot.status !== 'EMPTY' ? (plot.cropId ?? plot.lastCrop) : undefined;
+  const plantedArt = planted ? ITEM_ICONS[planted] : undefined;
+
   return (
     <Panel
       testId="contextual-panel"
       compact={Boolean(plot)}
       title={def ? t(locale, def.nameKey) : building.definitionId}
-      art={SPRITE_MANIFEST[def?.assetKey ?? '']?.url}
+      art={plantedArt || SPRITE_MANIFEST[def?.assetKey ?? '']?.url}
       onClose={() => setSelectedTile(null, null)}
     >
       {!built && (
@@ -167,6 +171,11 @@ export function ContextualPanel(): React.ReactElement | null {
         <>
           <div className="kk-card column" data-testid="field-status">
             <div className="kk-bottom">
+              {planted && (
+                <span className="kk-tag good" data-testid="field-crop">
+                  {plantedArt && <img src={plantedArt} alt="" />} {goodName(locale, planted)}
+                </span>
+              )}
               <strong>{t(locale, `field.${plot.status}`)}</strong>
               {plot.status === 'GROWING' && plot.readyAt && (
                 <span className="kk-time">

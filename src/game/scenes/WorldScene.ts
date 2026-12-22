@@ -78,10 +78,8 @@ interface NpcAgent {
   basket?: Phaser.GameObjects.Image;
 }
 
-/** Field bubbles (empty, growing, ripe) share one size: a little smaller than a workshop's, so a farm stays readable. */
-const FIELD_BUBBLE = 0.8;
-/** How far above a field's middle its bubble hangs, in tiles: just over the plants, and clear of the bubbles beside it. */
-const FIELD_BUBBLE_RISE = 1.35;
+/** How far above a field's middle its small badge (ripe or empty) sits, in tiles: on the plot's far edge, clear of the fields beside it. */
+const FIELD_BADGE_RISE = 0.95;
 /** Pixels around a field's middle that always mean that field, whatever hangs over it. */
 const FIELD_CENTRE_TAP = 8;
 
@@ -1015,7 +1013,8 @@ export class WorldScene extends Phaser.Scene {
     this.noticeFinished();
     this.syncSmoke();
     this.leafy = [
-      ...(this.structures.filter((o) => o instanceof Phaser.GameObjects.Sprite && /^(crop_|deco_tree|deco_bush)/.test(o.texture.key)) as Phaser.GameObjects.Sprite[]),
+      // fields are left out: a flat diamond swayed off its tile no longer lies on the grid
+      ...(this.structures.filter((o) => o instanceof Phaser.GameObjects.Sprite && /^(deco_tree|deco_bush)/.test(o.texture.key)) as Phaser.GameObjects.Sprite[]),
       ...(this.forest.filter((tree) => !tree.texture.key.startsWith('world_')) as unknown as Phaser.GameObjects.Sprite[]),
     ];
   }
@@ -1035,6 +1034,29 @@ export class WorldScene extends Phaser.Scene {
     back.fillStyle(fill, 1).fillRoundedRect(-w / 2, -h / 2, w, h, 11);
     this.keep(this.add.container(x, y, [back, label]), DEPTH.badges + 1);
     return new Phaser.Geom.Rectangle(x - w / 2 - 2, y - h / 2 - 2, w + 4, h + 6);
+  }
+
+  /** A thin bar on a growing field's soil that fills as the crop ripens. */
+  private fieldBar(x: number, y: number, ratio: number): void {
+    const bar = this.add.graphics();
+    bar.fillStyle(0x2e1e14, 0.7).fillRoundedRect(x - 16, y - 4, 32, 8, 4);
+    bar.fillStyle(0x7cc65a, 1).fillRoundedRect(x - 14, y - 2, Math.max(4, 28 * Math.min(1, ratio)), 4, 2);
+    this.keep(bar, DEPTH.badges);
+  }
+
+  /** A small round badge on a field: a tick when it is ripe, a seedling when it is bare. Returns a finger-sized tap area. */
+  private fieldBadge(x: number, y: number, ring: number, art: string | null, mark: string, bob: boolean): Phaser.Geom.Rectangle {
+    const back = this.add.graphics();
+    back.fillStyle(0x2e1e14, 1).fillCircle(0, 1, 10.5);
+    back.fillStyle(ring, 1).fillCircle(0, 0, 9);
+    back.fillStyle(0xfff9ea, 1).fillCircle(0, 0, 6.5);
+    const parts: Phaser.GameObjects.GameObject[] = [back];
+    if (art && this.textures.exists(art)) parts.push(this.add.image(0, 0, art).setDisplaySize(11, 11));
+    else parts.push(this.add.text(0, 0, mark, { fontFamily: SIGN_FONT, fontSize: '11px', fontStyle: 'bold', color: '#2F7A2C' }).setOrigin(0.5));
+    const box = this.add.container(x, y, parts);
+    this.keep(box, DEPTH.badges + 1);
+    if (bob) this.bobbers.push({ box, y });
+    return new Phaser.Geom.Rectangle(x - 18, y - 16, 36, 32);
   }
 
   /**
@@ -1160,7 +1182,7 @@ export class WorldScene extends Phaser.Scene {
       const at = gridToScreen(b.originX + b.footprint.width / 2, b.originY + b.footprint.height / 2);
       if (kind === 'field' && fewFields) {
         // bare soil gets a plain "+" and no crop picture: a crop on it would read as planted
-        this.signs.push({ area: this.bubble(at.x, at.y - DEFAULT_TILE_HEIGHT * FIELD_BUBBLE_RISE, 'ui_sprout', 0x7cc65a, false, '+', FIELD_BUBBLE), building: b });
+        this.signs.push({ area: this.fieldBadge(at.x, at.y - DEFAULT_TILE_HEIGHT * FIELD_BADGE_RISE, 0x7cc65a, 'ui_sprout', '+', false), building: b });
         continue;
       }
       // fields are many and small: a faint plus on the soil, no bubble
@@ -1312,15 +1334,12 @@ export class WorldScene extends Phaser.Scene {
     if (plot) {
       // Fields sit side by side, so no text: a short bar on the soil fills as the crop ripens, and a bare icon takes over when it is ripe.
       if (plot.status === 'GROWING' && progressRatio !== null) {
-        // the same bubble as a ripe one, with what is growing and a ring that fills until it is ripe; a tap opens the field
-        const crop = plot.cropId ?? plot.lastCrop ?? '';
-        const area = this.bubble(center.x, center.y - DEFAULT_TILE_HEIGHT * FIELD_BUBBLE_RISE, `item_${crop}`, 0x8a6a45, false, '', FIELD_BUBBLE, progressRatio);
-        this.signs.push({ area, building: b });
+        // the field's own crop art shows what grows; a thin bar on the soil shows how far. Nothing covers the field, so a tap opens it.
+        this.fieldBar(center.x, center.y + 6, progressRatio);
       }
       if (plot.status === 'READY') {
-        // the same round bubble as a ready workshop, with what grew in it, hung at the top of the plant. One tap on it harvests.
-        const crop = plot.cropId ?? plot.lastCrop ?? '';
-        const area = this.bubble(center.x, center.y - DEFAULT_TILE_HEIGHT * FIELD_BUBBLE_RISE, `item_${crop}`, 0xe5a93c, true, '✓', FIELD_BUBBLE);
+        // a small tick badge on the plot's far edge; one tap on it harvests, a tap on the field itself opens it
+        const area = this.fieldBadge(center.x, center.y - DEFAULT_TILE_HEIGHT * FIELD_BADGE_RISE, 0xe5a93c, null, '✓', false);
         this.bubbles.push({ area, command: { type: 'HARVEST_CROP', buildingInstanceId: b.instanceId } });
       }
       return;

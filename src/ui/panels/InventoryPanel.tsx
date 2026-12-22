@@ -48,11 +48,11 @@ export function InventoryPanel(): React.ReactElement | null {
           return (
             <div key={itemId} className="kk-card kk-item">
               <Slot id={baseId(itemId)} name={name} qty={qty} special={isSpecial(itemId) ? 1 : 0} />
-              {price < 0.995 && (
-                <span className="kk-tag short" data-testid={`price-${itemId}`} title={t(locale, 'price.today')}>
-                  ▼ {Math.round(price * 100)}%
-                </span>
-              )}
+              {/* every card says today's price, so the cards line up: a drop is red, a normal price is plain */}
+              <span className={`kk-tag${price < 0.995 ? ' short' : ''}`} data-testid={`price-${itemId}`} title={t(locale, 'price.today')}>
+                {price < 0.995 ? '▼ ' : ''}{Math.round(price * 100)}%
+              </span>
+              <span className="kk-sell">
               {[1, qty].slice(0, qty > 1 ? 2 : 1).map((n) => (
                 <button
                   key={n}
@@ -66,6 +66,7 @@ export function InventoryPanel(): React.ReactElement | null {
                   {sellPay(snapshot, itemId, n)}
                 </button>
               ))}
+              </span>
             </div>
           );
         })}
