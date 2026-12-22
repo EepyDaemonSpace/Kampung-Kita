@@ -161,6 +161,7 @@
   "barn":   { "step": 25, "materials": ["paku", "papan", "genteng"], "firstNeed": 2 },
   "expansion": { "materials": ["parang", "kayu"], "perLevelUp": 2 },
   "ojek":   { "startOrders": 3, "extraEveryLevels": 4, "maxOrders": 8, "maxGoodsPerOrder": 3, "coinMultiplier": 1.4, "minCoin": 20, "xpPerCoin": 0.2, "skipCooldownMinutes": 15 },
+  "early": { "bonus": 0.1, "trainMinutes": 30, "truckMinutes": 60, "boatMinutes": 60, "contractShare": 0.5 },
   "kereta": { "wagons": 3, "tripMinutes": 120, "coinMultiplier": 0.5, "materialsPerWagon": 1, "baseQty": 2 },
   "pasar":  { "buyOffers": 2, "sellOffers": 2, "materialPrice": 150, "maxSellQty": 3 },
   "tugas":  { "perDay": 3, "maxJamu": 10, "goals": { "harvest": 8, "orders": 3, "goods": 4, "animals": 3, "wagons": 3, "express": 1 },

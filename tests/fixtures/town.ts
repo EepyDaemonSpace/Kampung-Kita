@@ -55,6 +55,7 @@ export function townState(nowMs = Date.now()): GameState {
     train: null,
     truck: null,
     voyage: null,
+    boatFreeAt: null,
     eventsDone: [],
     race: null,
     market: { day: 0, offers: [] },

@@ -51,6 +51,8 @@ export interface GameState {
   /** The market truck, the pinisi's voyage, paid celebrations and the boat race. */
   truck: TrainState | null;
   voyage: Voyage | null;
+  /** When the boat last came home; sailing again soon after pays a little more. Null before its first voyage. */
+  boatFreeAt: number | null;
   eventsDone: string[];
   race: Race | null;
   market: MarketState;
@@ -179,6 +181,7 @@ export function createInitialGameState(nowMs = Date.now()): GameState {
     train: null,
     truck: null,
     voyage: null,
+    boatFreeAt: null,
     eventsDone: [],
     race: null,
     market: { day: 0, offers: [] },

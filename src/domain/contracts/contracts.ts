@@ -59,6 +59,10 @@ export function offersFor(state: GameState): Contract[] {
   });
 }
 
+/** Milliseconds left of the early part of an accepted contract's days, 0 once it is over. */
+export const contractEarlyLeft = (c: Contract, nowMs: number): number =>
+  c.expiresAt === 0 ? 0 : Math.max(0, c.expiresAt - c.days * DAY * (1 - ECONOMY.early.contractShare) - nowMs);
+
 export function acceptContract(state: GameState, id: string): Result {
   const offer = offersFor(state).find((o) => o.id === id);
   if (!offer) return { ok: false, state, error: 'CONTRACT_NOT_FOUND' };
@@ -89,11 +93,13 @@ export function deliver(state: GameState, id: string, quantity: number): Result 
     const material = ECONOMY.barn.materials[Math.floor(next() * ECONOMY.barn.materials.length)];
     materials[material] = (materials[material] ?? 0) + 1;
   }
+  // filled in the first part of its days, it pays a little more
+  const early = state.lastSimAt <= contract.expiresAt - contract.days * DAY * (1 - ECONOMY.early.contractShare);
   const paid: GameState = {
     ...state,
     inventory,
     materials,
-    currency: state.currency + Math.round(contract.unitPrice * worthUnits(contract.units, special) * C.rewardMultiplier),
+    currency: state.currency + Math.round(contract.unitPrice * worthUnits(contract.units, special) * C.rewardMultiplier * (early ? 1 + ECONOMY.early.bonus : 1)),
     contracts: state.contracts.filter((c) => c.id !== id),
   };
   return { ok: true, state: addTrust(paid, contract.resident, ECONOMY.trust.perContract) };

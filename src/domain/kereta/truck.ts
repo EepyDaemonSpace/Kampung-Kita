@@ -1,6 +1,6 @@
 /** The market truck (GDD v3 §18.1): the train's crates, but it may leave before they are all full. */
 import { ECONOMY } from '@/data/balance/economy';
-import { createTrain, loadWagon, swapWagon, truckCrates, TRUCK_SEED, unloadTrain, type TrainError, type Wagon } from '@/domain/kereta/kereta';
+import { createTrain, leavesEarly, loadWagon, swapWagon, truckCrates, TRUCK_SEED, unloadTrain, type TrainError, type Wagon } from '@/domain/kereta/kereta';
 import { marketValue } from '@/domain/season/fieldRules';
 import { recordSale } from '@/domain/market/prices';
 import { makeableGoods } from '@/domain/orders/orders';
@@ -13,7 +13,7 @@ const fail = (state: GameState, error: TruckError): Result => ({ ok: false, stat
 
 export function loadTruck(state: GameState, index: number): Result {
   if (!state.truck) return fail(state, 'NO_TRAIN');
-  const res = loadWagon(state.truck, index, state.inventory, state.lastSimAt, T.tripMinutes);
+  const res = loadWagon(state.truck, index, state.inventory, state.lastSimAt, T.tripMinutes, ECONOMY.early.truckMinutes);
   if (!res.ok) return fail(state, res.error!);
   return { ok: true, state: { ...state, truck: res.train, inventory: res.inventory } };
 }
@@ -24,7 +24,8 @@ export function sendTruck(state: GameState, nowMs: number): Result {
   if (!truck) return fail(state, 'NO_TRAIN');
   if (truck.returnsAt !== null) return fail(state, 'TRAIN_AWAY');
   if (truck.wagons.filter((w) => w.loaded).length < T.minToLeave) return fail(state, 'TOO_FEW_CRATES');
-  return { ok: true, state: { ...state, truck: { ...truck, returnsAt: nowMs + T.tripMinutes * 60_000 } } };
+  const early = leavesEarly(truck.openedAt, nowMs, ECONOMY.early.truckMinutes);
+  return { ok: true, state: { ...state, truck: { ...truck, returnsAt: nowMs + T.tripMinutes * 60_000, ...(early ? { early } : {}) } } };
 }
 
 export function swapTruck(state: GameState, index: number): Result {
@@ -60,7 +61,7 @@ export function unloadTruck(state: GameState): Result {
       currency: state.currency + res.koin,
       materials,
       prices: after.prices,
-      truck: createTrain(seed, truck.seq + 1, makeableGoods(state), state.level, truckCrates(state)),
+      truck: createTrain(seed, truck.seq + 1, makeableGoods(state), state.level, truckCrates(state), state.lastSimAt),
     },
   };
 }

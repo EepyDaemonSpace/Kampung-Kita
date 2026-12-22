@@ -172,6 +172,16 @@ test('mobile (390x844): the tips line stays out of the way and every panel opens
   await context.close();
 });
 
+test('a new train shows its early bonus and the time left to earn it', async ({ page }) => {
+  const errors = await openTown(page, {}, { train: null });
+  await page.getByTestId('btn-town').click();
+  await openSection(page, 'trade');
+  await expect(page.getByTestId('early-note')).toContainText(/\+10%/);
+  await expect(page.getByTestId('early-note')).toContainText(/\d:\d\d/);
+  await page.screenshot({ path: 'production/qa/evidence/phase3/early-bonus.png' });
+  expect(errors).toEqual([]);
+});
+
 test('town: move a building and see what land costs', async ({ page }) => {
   const errors = await openTown(page);
   const press = async (x: number, y: number) => {

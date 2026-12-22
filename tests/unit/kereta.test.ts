@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GameController } from '@/application/controllers/gameController';
-import { priceOf } from '@/data/balance/economy';
+import { ECONOMY, priceOf } from '@/data/balance/economy';
 import { makeableGoods } from '@/domain/orders/orders';
 import type { GameState } from '@/domain/world/starterWorld';
 import { townState as createInitialGameState } from '../fixtures/town';
@@ -29,12 +29,15 @@ describe('kereta api (GDD v3 §4.6)', () => {
   it('comes back 120 minutes after leaving full, with half the value and 3 materials', () => {
     const c = start({ materials: {} });
     const value = train(c).wagons.reduce((sum, w) => sum + priceOf(w.itemId) * w.quantity, 0);
-    [0, 1, 2].forEach((i) => expect(load(c, i).ok).toBe(true));
-    expect(train(c).returnsAt).toBe(T + TRIP);
+    // past the early window, so the plain price is what is measured (the early bonus is in earlyBonus.test.ts)
+    const LATE = (ECONOMY.early.trainMinutes + 1) * 60_000;
+    c.dispatch({ type: 'ADVANCE_TIME', nowMs: T + LATE });
+    [0, 1, 2].forEach((i) => expect(c.dispatch({ type: 'LOAD_WAGON', index: i, timestampMs: T + LATE }).ok).toBe(true));
+    expect(train(c).returnsAt).toBe(T + LATE + TRIP);
 
-    c.dispatch({ type: 'ADVANCE_TIME', nowMs: T + TRIP - 1 });
+    c.dispatch({ type: 'ADVANCE_TIME', nowMs: T + LATE + TRIP - 1 });
     expect(c.dispatch({ type: 'UNLOAD_TRAIN' })).toEqual({ ok: false, error: 'TRAIN_AWAY' });
-    c.dispatch({ type: 'ADVANCE_TIME', nowMs: T + TRIP });
+    c.dispatch({ type: 'ADVANCE_TIME', nowMs: T + LATE + TRIP });
     const before = c.getState().currency;
     expect(c.dispatch({ type: 'UNLOAD_TRAIN' }).ok).toBe(true);
     expect(c.getState().currency).toBe(before + Math.round(value * 0.5));

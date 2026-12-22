@@ -104,6 +104,8 @@ const TrainSchema = z.object({
   ),
   returnsAt: z.number().nullable(),
   swapped: z.boolean(),
+  openedAt: z.number().optional(),
+  early: z.boolean().optional(),
 });
 
 const MarketSchema = z.object({
@@ -172,7 +174,8 @@ export const SavePayloadSchema = z.object({
     orders: z.array(OrderSchema),
     train: TrainSchema.nullable().default(null),
     truck: TrainSchema.nullable().default(null),
-    voyage: z.object({ island: z.enum(['bali', 'sulawesi', 'papua']), returnsAt: z.number() }).nullable().default(null),
+    voyage: z.object({ island: z.enum(['bali', 'sulawesi', 'papua']), returnsAt: z.number(), early: z.boolean().optional() }).nullable().default(null),
+    boatFreeAt: z.number().nullable().default(null),
     eventsDone: z.array(z.string()).default([]),
     race: z
       .object({ week: z.number(), strokes: z.number().nonnegative(), last: z.object({ place: z.number(), koin: z.number() }).optional() })
