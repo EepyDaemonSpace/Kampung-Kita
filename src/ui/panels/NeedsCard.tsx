@@ -6,7 +6,7 @@ import { goodName, Meter, Slot } from '@/ui/game';
 import { ECONOMY } from '@/data/balance/economy';
 import { t } from '@/data/localization/strings';
 import { happiness, mood, needScores, taxDue } from '@/domain/town/happiness';
-import { power } from '@/domain/town/utilities';
+import { power, water } from '@/domain/town/utilities';
 import { demand, supply, workersMatter } from '@/domain/town/workers';
 import { useGameStore } from '@/ui/stores/useGameStore';
 import { Icon } from '@/ui/theme';
@@ -81,6 +81,12 @@ export function NeedsCard(): React.ReactElement | null {
         <span data-testid="power" className={power(snapshot).demand > power(snapshot).supply ? 'kk-need' : undefined}>
           <Icon name="upgrade" size={18} /> {t(locale, 'power.title')}: {power(snapshot).demand}/{power(snapshot).supply}
           {power(snapshot).demand > power(snapshot).supply && ` · ${t(locale, 'power.short')}`}
+        </span>
+      )}
+      {snapshot.level >= ECONOMY.water.level && (
+        <span data-testid="water" className={water(snapshot).demand > water(snapshot).supply ? 'kk-need' : undefined}>
+          <Icon name="cloud" size={18} /> {t(locale, 'water.title')}: {water(snapshot).demand}/{water(snapshot).supply}
+          {water(snapshot).demand > water(snapshot).supply && ` · ${t(locale, 'water.short')}`}
         </span>
       )}
       <button type="button" className="kk-btn gold" data-testid="btn-collect-tax" disabled={tax <= 0} onClick={() => run({ type: 'COLLECT_TAX' })}>

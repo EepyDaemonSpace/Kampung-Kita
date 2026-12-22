@@ -15,7 +15,7 @@ export const extraBuilders = (state: { projects: Record<string, { done: boolean 
 export function buildClass(id: string): BuildClass | null {
   if (id in ECONOMY.community) return 'community';
   if (id in ECONOMY.workshops || [...Object.values(ECONOMY.animals), ...Object.values(ECONOMY.park)].some((a) => a.building === id)) return 'workshop';
-  return ['rumah', 'warung', 'rumah_penebang', 'lumbung', 'gardu'].includes(id) ? 'house' : null;
+  return ['rumah', 'warung', 'rumah_penebang', 'lumbung', 'gardu', 'menara_air'].includes(id) ? 'house' : null;
 }
 
 export const builders = (buildings: readonly PlacedBuilding[], now: number, extra = 0): number =>

@@ -8,7 +8,7 @@ import { getUsedCapacity } from '@/domain/inventory/inventory';
 import { warungBonus } from '@/domain/town/bonuses';
 import { distance } from '@/domain/town/needs';
 import { isBuilt } from '@/domain/town/construction';
-import { power } from '@/domain/town/utilities';
+import { power, water } from '@/domain/town/utilities';
 import type { GameState } from '@/domain/world/starterWorld';
 import type { PlacedBuilding } from '@/domain/world/types';
 
@@ -58,15 +58,20 @@ export function buildingFunction(state: GameState, b: PlacedBuilding): BuildingF
       group: 'sumur',
       facts: [
         { labelKey: 'fn.fact.homes', value: String(homeCount(state)) },
+        { labelKey: 'fn.fact.water', value: `${water(state).demand}/${water(state).supply}` },
         { labelKey: 'fn.fact.fields', value: String(state.world.buildings.filter((f) => f.definitionId === 'sawah' && distance(f, b) <= ECONOMY.town.wateredField.reach).length) },
       ],
     };
   }
   if (id in community) {
-    const facts = [{ labelKey: 'fn.fact.room', value: `+${community[id].capBonus}` }];
+    const facts = community[id].capBonus ? [{ labelKey: 'fn.fact.room', value: `+${community[id].capBonus}` }] : [];
     if (id in needs) facts.push({ labelKey: 'fn.fact.homes', value: String(homeCount(state)) });
     if (id === 'balai_desa') facts.push({ labelKey: 'fn.fact.builders', value: '+1' });
     return { group: id, facts };
+  }
+  if (id === 'menara_air') {
+    const { demand, supply } = water(state);
+    return { group: 'menara_air', facts: [{ labelKey: 'fn.fact.water', value: `${demand}/${supply}` }] };
   }
   if (id === 'gardu') {
     const { demand, supply } = power(state);

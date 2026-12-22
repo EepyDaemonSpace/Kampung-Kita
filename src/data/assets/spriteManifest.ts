@@ -42,6 +42,8 @@ import decoLampUrl from '@/assets/gen/deco_lamp.webp';
 import decoLanternUrl from '@/assets/gen/deco_lantern.webp';
 import decoPenjorMerahUrl from '@/assets/gen/deco_penjor_merah.webp';
 import bldgGarduUrl from '@/assets/gen/bldg_gardu.webp';
+import bldgMenaraAirUrl from '@/assets/gen/bldg_menara_air.webp';
+import bldgKlinikUrl from '@/assets/gen/bldg_klinik.webp';
 import decoBenderaUrl from '@/assets/gen/deco_bendera.webp';
 import decoGapuraUrl from '@/assets/gen/deco_gapura.webp';
 import bldgTambangUrl from '@/assets/gen/bldg_tambang.webp';
@@ -140,6 +142,8 @@ export const SPRITE_MANIFEST: Record<string, SpriteAssetDefinition> = {
   deco_bendera: sprite('deco_bendera', decoBenderaUrl, { width: 1, height: 1 }),
   deco_gapura: sprite('deco_gapura', decoGapuraUrl, { width: 1, height: 1 }),
   bldg_gardu: sprite('bldg_gardu', bldgGarduUrl, { width: 2, height: 2 }),
+  bldg_menara_air: sprite('bldg_menara_air', bldgMenaraAirUrl, { width: 2, height: 2 }),
+  bldg_klinik: sprite('bldg_klinik', bldgKlinikUrl, { width: 2, height: 2 }),
   bldg_tambang: sprite('bldg_tambang', bldgTambangUrl, { width: 2, height: 2 }),
   bldg_kandang_komodo: sprite('bldg_kandang_komodo', bldgKandangKomodoUrl, { width: 2, height: 2 }),
   bldg_kandang_jalak: sprite('bldg_kandang_jalak', bldgKandangJalakUrl, { width: 2, height: 2 }),

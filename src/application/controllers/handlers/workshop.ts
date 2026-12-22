@@ -11,7 +11,7 @@ import { workFactor } from '@/domain/town/happiness';
 import { upgradeSpeed } from '@/domain/production/upgrade';
 import { millSpeed } from '@/domain/world/perks';
 import { workTimeFactor } from '@/domain/store/boosters';
-import { powerFactor } from '@/domain/town/utilities';
+import { powerFactor, waterFactor } from '@/domain/town/utilities';
 import type { Command, CommandResult, GameController } from '../gameController';
 
 /** What the mine digs: these go to material storage. */
@@ -38,7 +38,7 @@ export function onStartProduction(c: GameController, command: Command<'START_PRO
   if (wanted.some(([id, amount]) => (c.state.materials[id] ?? 0) < amount)) return { ok: false, error: 'INSUFFICIENT_INPUTS' };
   const res = startProduction(
     { ...factory, slots: slotsOf(c.state, factory) },
-    recipe && { ...recipe, durationMs: Math.round(recipe.durationMs * timeFactor(c.state, factory.buildingTypeId) * upgradeSpeed(workshop) * millSpeed(c.state, factory.buildingTypeId) * workFactor(c.state) * workTimeFactor(c.state) * powerFactor(c.state)) },
+    recipe && { ...recipe, durationMs: Math.round(recipe.durationMs * timeFactor(c.state, factory.buildingTypeId) * upgradeSpeed(workshop) * millSpeed(c.state, factory.buildingTypeId) * workFactor(c.state) * workTimeFactor(c.state) * powerFactor(c.state) * waterFactor(c.state)) },
     c.state.inventory,
     c.state.level,
     command.timestampMs,

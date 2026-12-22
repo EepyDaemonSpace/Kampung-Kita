@@ -5,6 +5,8 @@
  */
 import { ECONOMY, priceOf } from '@/data/balance/economy';
 import { baseId, takeGoods } from '@/domain/inventory/inventory';
+import { activeEvent } from '@/domain/events/events';
+import { hasProject, type ProjectId } from '@/domain/projects/projects';
 import { isBuilt } from '@/domain/town/construction';
 import type { GameState } from '@/domain/world/starterWorld';
 
@@ -24,9 +26,23 @@ export function foodNow(state: GameState): number {
   return Math.max(0, state.food.value - (N.drainBase + state.population / N.drainPerPeople) * hours);
 }
 
-/** A need is met, 100, once one finished building of its kind stands anywhere in the village; until then 0. */
+/** What else meets a civic need besides its own building: other buildings, a finished project, a festival. */
+interface Alternatives {
+  alsoBy?: string[];
+  project?: ProjectId;
+  festival?: boolean;
+}
+
+/**
+ * A need is met, 100, once one finished building of its kind stands anywhere in the village: the well or the water
+ * tower, the posyandu or the clinic, the pendopo, the finished alun-alun or any festival while it is on. Else 0.
+ */
 export function coverage(state: GameState, building: keyof typeof N.civic): number {
-  return state.world.buildings.some((b) => b.definitionId === building && isBuilt(b, state.lastSimAt)) ? 100 : 0;
+  const more = N.civic[building] as Alternatives & { level: number };
+  const kinds = [building as string, ...(more.alsoBy ?? [])];
+  if (state.world.buildings.some((b) => kinds.includes(b.definitionId) && isBuilt(b, state.lastSimAt))) return 100;
+  if (more.project && hasProject(state, more.project)) return 100;
+  return more.festival && activeEvent(state.lastSimAt) ? 100 : 0;
 }
 
 /** The needs the town has grown into, each scored 0 to 100. */

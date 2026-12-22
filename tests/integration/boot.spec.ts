@@ -182,6 +182,20 @@ test('a new train shows its early bonus and the time left to earn it', async ({ 
   expect(errors).toEqual([]);
 });
 
+test('a water tower and a clinic can be built, and the needs card counts the water', async ({ page }) => {
+  const errors = await openTown(page, { kayu: 100, batu: 100, bambu: 100, papan: 100, paku: 100, genteng: 100 }, { level: 30, currency: 50_000 });
+  await build(page, 'menara_air', 8, 7);
+  await expect(page.getByTestId('placement-error')).toHaveCount(0);
+  await build(page, 'klinik', 6, 8);
+  await expect(page.getByTestId('placement-error')).toHaveCount(0);
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: 'production/qa/evidence/phase3/water-clinic.png' });
+  await page.getByTestId('btn-town').click();
+  await openSection(page, 'village');
+  await expect(page.getByTestId('water')).toContainText(/\d+\/\d+/);
+  expect(errors).toEqual([]);
+});
+
 test('town: move a building and see what land costs', async ({ page }) => {
   const errors = await openTown(page);
   const press = async (x: number, y: number) => {

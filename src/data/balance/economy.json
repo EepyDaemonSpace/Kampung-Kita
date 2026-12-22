@@ -110,6 +110,7 @@
     "deco_gate":        { "level": 1, "cost": 1000, "rank": "kecamatan" },
     "deco_clock":       { "level": 1, "cost": 2500, "rank": "kota_kecil" },
     "gardu":            { "level": 18, "cost": 1500, "max": 3 },
+    "menara_air":       { "level": 28, "cost": 4000, "max": 2, "materials": { "papan": 10, "paku": 8 } },
     "rumah_penebang":   { "level": 1, "cost": 500, "materials": { "kayu": 10 }, "max": 3 },
     "warung":           { "level": 1, "cost": 0 },
     "lumbung":          { "level": 1, "cost": 0 },
@@ -134,6 +135,7 @@
     "posyandu":  { "level": 9,  "cost": 800,  "capBonus": 30 },
     "sekolah":   { "level": 12, "cost": 1500, "capBonus": 30 },
     "pendopo":   { "level": 15, "cost": 2500, "capBonus": 30 },
+    "klinik":    { "level": 20, "cost": 5000, "capBonus": 0 },
     "balai_desa":{ "level": 20, "cost": 6000, "capBonus": 40 },
     "rumah_lurah":{ "level": 1, "cost": 0, "capBonus": 10, "perk": "pusat" }
   },
@@ -217,8 +219,8 @@
     "foodLevel": 5, "awayCapHours": 8, "moveInPerHour": 0.5, "drainBase": 2, "drainPerPeople": 50, "pointsPerKoin": 8, "content": 60, "unbuiltScore": 50,
     "happyAt": 80, "unhappyBelow": 40, "slowWhenUnhappy": 0.1, "happyTaxBonus": 0.15, "taxPerResidentHour": 0.5, "taxCapHours": 8,
     "civic": {
-      "sumur": { "level": 6 }, "pos_ronda": { "level": 9 }, "posyandu": { "level": 13 },
-      "sekolah": { "level": 16 }, "pendopo": { "level": 20 }
+      "sumur": { "level": 6, "alsoBy": ["menara_air"] }, "pos_ronda": { "level": 9 }, "posyandu": { "level": 13, "alsoBy": ["klinik"] },
+      "sekolah": { "level": 16 }, "pendopo": { "level": 20, "project": "alun_alun", "festival": true }
     }
   },
   "upgrades": { "maxLevel": 5, "levels": [10, 19, 31, 37], "slotAtLevels": [3, 5], "koinPerStep": 400, "minutesPerStep": 30, "fasterPerLevel": 0.08 },
@@ -244,6 +246,7 @@
   "conveniences": { "builderPrice": 400, "storagePrice": 150, "storageStep": 20, "storageMax": 2, "slotPrice": 150, "slotMax": 3 },
 
   "utilities": { "level": 18, "base": 6, "perStation": 12, "slowWhenShort": 0.2 },
+  "water": { "level": 18, "base": 8, "perWell": 8, "perTower": 24, "slowWhenShort": 0.2 },
 
   "town": {
     "builders": 2,

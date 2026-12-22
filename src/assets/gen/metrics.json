@@ -443,5 +443,15 @@
     "width": 96,
     "height": 50,
     "originY": 0.52
+  },
+  "bldg_menara_air": {
+    "width": 128,
+    "height": 128,
+    "originY": 0.75
+  },
+  "bldg_klinik": {
+    "width": 128,
+    "height": 98,
+    "originY": 0.673
   }
 }
