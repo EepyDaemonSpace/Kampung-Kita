@@ -1,4 +1,5 @@
 /** One boat that fetches goods only other islands have (GDD v3 §18.2). Pure. */
+import { pinisiExtra } from '@/domain/world/perks';
 import { ECONOMY } from '@/data/balance/economy';
 import { addItems, removeItems } from '@/domain/inventory/inventory';
 import { random } from '@/domain/orders/orders';
@@ -35,7 +36,7 @@ export function unloadBoat(state: GameState): Result {
   if (!voyage) return fail(state, 'NO_BOAT');
   if (voyage.returnsAt > state.lastSimAt) return fail(state, 'BOAT_AWAY');
   const isle = ECONOMY.islands[voyage.island];
-  const added = addItems(state.inventory, isle.gives, isle.qty);
+  const added = addItems(state.inventory, isle.gives, isle.qty + pinisiExtra(state));
   if (!added.ok) return fail(state, 'CAPACITY_EXCEEDED');
 
   const kinds = [...ECONOMY.barn.materials, ...ECONOMY.expansion.materials];

@@ -765,6 +765,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
 
 
 test('the Kepeng shop asks twice, changes looks only, and caps the jamu', async ({ page }) => {
+  test.setTimeout(120_000); // many steps and two screenshots: close to a minute even when the machine is quiet
   const errors = await openTown(page, {}, { kepeng: 600 });
   const koin = await page.getByTestId('hud-currency').textContent();
   await page.getByTestId('btn-town').click();

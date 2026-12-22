@@ -32,6 +32,8 @@ export function DistrictsSection(): React.ReactElement | null {
                 </>
               )}
               <Reward koin={reward.koin} kepeng={reward.kepeng} />
+              <br />
+              <span data-testid={`district-perk-${d.id}`}>★ {t(locale, `district.${d.id}.perk`)}</span>
             </span>
             {d.claimed ? (
               <Icon name="check" />

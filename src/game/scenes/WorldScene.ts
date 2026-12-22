@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import { SPRITE_MANIFEST } from '@/data/assets/spriteManifest';
 import { WORLD_TEXTURES } from '@/data/assets/worldTextures';
 import { ECONOMY } from '@/data/balance/economy';
+import { districts } from '@/domain/world/districts';
 import SCENERY_SIZES from '@/assets/gen/world/world.json';
 import { drawIsland, SEA_COLOR } from '@/game/rendering/island';
 import { isBuilt } from '@/domain/town/construction';
@@ -33,6 +34,7 @@ import type { GameCommand, GameController } from '@/application/controllers/game
 import { registerStarterTextures } from '@/game/rendering/proceduralTextures';
 import hudBuild from '@/assets/gen/hud_build.webp';
 import hudPeople from '@/assets/gen/hud_population.webp';
+import hudStar from '@/assets/gen/hud_star.webp';
 
 const CRITTER_ART = import.meta.glob<string>('@/assets/gen/critter_*.webp', { eager: true, import: 'default' });
 const PROP_ART = import.meta.glob<string>('@/assets/gen/prop_*.webp', { eager: true, import: 'default' });
@@ -272,7 +274,7 @@ export class WorldScene extends Phaser.Scene {
       if (result.ok && command.type === 'SEND_TRUCK') this.sendOff('veh_ojek', 90);
     });
     // the two vehicles the map drives are interface art, so they are loaded here
-    for (const [key, url] of [['veh_ojek', vehOjek], ['veh_kereta', vehKereta], ['ui_build', hudBuild], ['ui_people', hudPeople], ...Object.entries(ITEM_ICONS).map(([id, url]) => [`item_${id}`, url]),
+    for (const [key, url] of [['veh_ojek', vehOjek], ['veh_kereta', vehKereta], ['ui_build', hudBuild], ['ui_people', hudPeople], ['ui_star', hudStar], ...Object.entries(ITEM_ICONS).map(([id, url]) => [`item_${id}`, url]),
       ...Object.entries({ ...CRITTER_ART, ...PROP_ART }).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -'.webp'.length), url])]) {
       if (this.textures.exists(key)) continue;
       const img = new Image();
@@ -969,6 +971,7 @@ export class WorldScene extends Phaser.Scene {
     this.drawLights();
     this.drawTownMarks();
     this.drawWaiting();
+    this.drawDistrictSign();
     this.fadeRoofs();
     this.drawFirstChop();
     this.noticeFinished();
@@ -1107,6 +1110,18 @@ export class WorldScene extends Phaser.Scene {
     const arrow = this.add.text(at.x, at.y - 34, '▼', { fontFamily: SIGN_FONT, fontSize: '30px', color: '#FFD166', stroke: '#2E1E14', strokeThickness: 5 }).setOrigin(0.5);
     this.keep(arrow, DEPTH.badges + 2);
     if (!useGameStore.getState().reducedMotion) this.tweens.add({ targets: arrow, y: arrow.y - 10, duration: 500, yoyo: true, repeat: -1 });
+  }
+
+  /** The district the village is working towards: its goal and how far along, in the same ring as all other work (GDD v4 §4.7). */
+  private drawDistrictSign(): void {
+    const state = this.controller.getState();
+    // the next one not yet claimed, shown a few levels before it opens
+    const next = districts(state).find((d) => !d.claimed && state.level + ECONOMY.districtPreviewLevels >= d.level);
+    if (!next) return;
+    const at = gridToScreen(ECONOMY.founding.camp / 2 + 0.5, ECONOMY.founding.camp - 1.5);
+    const ratio = next.needed > 0 ? next.done / next.needed : 0;
+    this.bubble(at.x, at.y - DEFAULT_TILE_HEIGHT * 1.5, 'ui_star', next.done >= next.needed ? 0xe5a93c : 0x8a6a45, next.done >= next.needed, '★', 1, ratio);
+    this.pill(at.x, at.y - DEFAULT_TILE_HEIGHT * 0.5, `${next.done}/${next.needed}`);
   }
 
   /** A bubble over whatever stands idle, so it can be seen without opening it. */

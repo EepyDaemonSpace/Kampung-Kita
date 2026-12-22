@@ -7,6 +7,7 @@ import { warungBonus } from '@/domain/town/bonuses';
 import { plantSoil, yieldFor } from '@/domain/soil/soil';
 import { streakBonus } from '@/domain/daily/streak';
 import { danaBonus } from '@/domain/projects/dana';
+import { coffeeTeaFactor, marketDayFactor } from '@/domain/world/perks';
 import { hasProject } from '@/domain/projects/projects';
 import { orderTrustBonus } from '@/domain/trust/trust';
 import { seasonAt, seasonDelta, seasonPrice, type Season } from './season';
@@ -53,7 +54,7 @@ export function marketValue(state: GameState, good: string, quantity: number, sp
 export function sellPay(state: GameState, itemId: string, quantity: number): number {
   const good = baseId(itemId);
   const season = currentSeason(state);
-  return Math.round(sellValue(itemId, quantity) * (season ? seasonPrice(season, good) : 1) * priceFactor(state, good, quantity) * nightPriceFactor(state, good));
+  return Math.round(sellValue(itemId, quantity) * (season ? seasonPrice(season, good) : 1) * priceFactor(state, good, quantity) * nightPriceFactor(state, good) * marketDayFactor(state) * coffeeTeaFactor(state, good));
 }
 
 /** An order's koin today: prices, starred goods it would take, nearby houses and trust. */

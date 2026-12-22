@@ -1,6 +1,7 @@
 import { ECONOMY, priceOf } from '@/data/balance/economy';
 import { takeGoods, type InventoryState } from '@/domain/inventory/inventory';
 import { makeableGoods, random } from '@/domain/orders/orders';
+import { hasProject } from '@/domain/projects/projects';
 import type { GameState } from '@/domain/world/starterWorld';
 
 export interface Wagon {
@@ -48,9 +49,12 @@ export function createTrain(seed: number, seq: number, goods: string[], level: n
 export function refreshTrain(state: GameState): GameState {
   let next = state;
   if (state.level >= ECONOMY.features.kereta.level) next = refreshConvoy(next, 'train', 0, ECONOMY.kereta.wagons);
-  if (state.level >= ECONOMY.features.truk.level) next = refreshConvoy(next, 'truck', TRUCK_SEED, ECONOMY.truk.crates);
+  if (state.level >= ECONOMY.features.truk.level) next = refreshConvoy(next, 'truck', TRUCK_SEED, truckCrates(next));
   return next;
 }
+
+/** The truck's crates: the Stasiun Besar adds a second route, so two more (GDD v4 §4.3). */
+export const truckCrates = (state: GameState): number => ECONOMY.truk.crates + (hasProject(state, 'stasiun') ? ECONOMY.eras.stasiunCrates : 0);
 
 /** Keeps the truck's requests from mirroring the train's. */
 export const TRUCK_SEED = 50_021;

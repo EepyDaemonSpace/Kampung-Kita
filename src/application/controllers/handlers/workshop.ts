@@ -9,6 +9,7 @@ import { finishTimer, progressTask } from '@/domain/tugas/tugas';
 import { staffed } from '@/domain/town/workers';
 import { workFactor } from '@/domain/town/happiness';
 import { upgradeSpeed } from '@/domain/production/upgrade';
+import { millSpeed } from '@/domain/world/perks';
 import { workTimeFactor } from '@/domain/store/boosters';
 import { powerFactor } from '@/domain/town/utilities';
 import type { Command, CommandResult, GameController } from '../gameController';
@@ -34,7 +35,7 @@ export function onStartProduction(c: GameController, command: Command<'START_PRO
   const factory = c.state.factories[idx];
   const res = startProduction(
     { ...factory, slots: slotsOf(c.state, factory) },
-    recipe && { ...recipe, durationMs: Math.round(recipe.durationMs * timeFactor(c.state, factory.buildingTypeId) * upgradeSpeed(workshop) * workFactor(c.state) * workTimeFactor(c.state) * powerFactor(c.state)) },
+    recipe && { ...recipe, durationMs: Math.round(recipe.durationMs * timeFactor(c.state, factory.buildingTypeId) * upgradeSpeed(workshop) * millSpeed(c.state, factory.buildingTypeId) * workFactor(c.state) * workTimeFactor(c.state) * powerFactor(c.state)) },
     c.state.inventory,
     c.state.level,
     command.timestampMs,

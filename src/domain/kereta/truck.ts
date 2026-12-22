@@ -1,6 +1,6 @@
 /** The market truck (GDD v3 §18.1): the train's crates, but it may leave before they are all full. */
 import { ECONOMY } from '@/data/balance/economy';
-import { createTrain, loadWagon, swapWagon, TRUCK_SEED, unloadTrain, type TrainError, type Wagon } from '@/domain/kereta/kereta';
+import { createTrain, loadWagon, swapWagon, truckCrates, TRUCK_SEED, unloadTrain, type TrainError, type Wagon } from '@/domain/kereta/kereta';
 import { marketValue } from '@/domain/season/fieldRules';
 import { recordSale } from '@/domain/market/prices';
 import { makeableGoods } from '@/domain/orders/orders';
@@ -60,7 +60,7 @@ export function unloadTruck(state: GameState): Result {
       currency: state.currency + res.koin,
       materials,
       prices: after.prices,
-      truck: createTrain(seed, truck.seq + 1, makeableGoods(state), state.level, T.crates),
+      truck: createTrain(seed, truck.seq + 1, makeableGoods(state), state.level, truckCrates(state)),
     },
   };
 }

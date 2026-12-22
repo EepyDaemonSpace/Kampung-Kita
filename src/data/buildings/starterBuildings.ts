@@ -6,6 +6,7 @@ const ASSET: Record<string, string> = {
   sawah: 'sawah',
   rumah: 'bldg_house_lvl1',
   warung: 'bldg_warung_lvl1',
+  rumah_lurah: 'bldg_house_lvl3',
   lumbung: 'bldg_storage',
   rumah_penebang: 'bldg_penebang',
   sumur: 'deco_sumur',

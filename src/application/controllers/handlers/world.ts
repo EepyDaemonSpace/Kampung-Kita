@@ -1,4 +1,5 @@
 import { landmarkLocked } from '@/domain/projects/projects';
+import { perkLocked } from '@/domain/world/perks';
 /** Commands for placing, moving and removing buildings, and logging. */
 import { ECONOMY } from '@/data/balance/economy';
 import { buildingFor, STARTER_BUILDINGS, buildCost } from '@/data/buildings/starterBuildings';
@@ -18,7 +19,7 @@ import type { Command, CommandResult, GameController } from '../gameController';
 export function onPlaceBuilding(c: GameController, command: Command<'PLACE_BUILDING'>): CommandResult {
   // a shop decoration is placed only once it has been bought
   if (command.definitionId.startsWith('shop_') && !c.state.owned.includes(command.definitionId)) return { ok: false, error: 'LOCKED' };
-  if (landmarkLocked(c.state, command.definitionId)) return { ok: false, error: 'LOCKED' };
+  if (landmarkLocked(c.state, command.definitionId) || perkLocked(c.state, command.definitionId)) return { ok: false, error: 'LOCKED' };
   const def = buildingFor(command.definitionId, c.state.world.buildings);
   const cost = def ? buildCost(def, c.state.world.buildings) : 0;
   const validation = validatePlacement(

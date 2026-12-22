@@ -13,6 +13,7 @@ import { random } from '@/domain/orders/orders';
 import { removeItems } from '@/domain/inventory/inventory';
 import { progressTask } from '@/domain/tugas/tugas';
 import { upgradeSpeed } from '@/domain/production/upgrade';
+import { pondFish } from '@/domain/world/perks';
 import { staffed } from '@/domain/town/workers';
 import { cropTimeFactor } from '@/domain/store/boosters';
 import { cropCycleFactor, nightExtra } from '@/domain/daylight/cycle';
@@ -172,7 +173,7 @@ export function onCollectAnimalProduct(c: GameController, command: Command<'COLL
     res.livestock.animals.filter((a) => a.status === 'IDLE').length -
     ls.animals.filter((a) => a.status === 'IDLE').length;
   // fish bite at night; a full lumbung simply leaves the extra one in the water
-  const bonus = nightExtra(c.state, def.productItemId);
+  const bonus = nightExtra(c.state, def.productItemId) + pondFish(c.state, def.productItemId);
   const extra = bonus > 0 && gathered > 0 ? addItems(res.inventory, def.productItemId, bonus) : null;
   c.state = {
     ...c.state,

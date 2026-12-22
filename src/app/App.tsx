@@ -17,6 +17,7 @@ import { fly, rewardsBetween, watchTouches } from '@/ui/fx/rewards';
 import type { GameState } from '@/domain/world/starterWorld';
 import { playlog } from '@/persistence/playlog';
 import { WelcomeCard } from '@/ui/panels/WelcomeCard';
+import { ECONOMY } from '@/data/balance/economy';
 import { FestivalModal } from '@/ui/panels/FestivalModal';
 import { LevelUpModal, type LevelUp } from '@/ui/panels/LevelUpModal';
 import { BuildMenu } from '@/ui/panels/BuildMenu';
@@ -38,7 +39,7 @@ export function App(): React.ReactElement {
   );
 
   const [levelUp, setLevelUp] = useState<LevelUp | null>(null);
-  const [festival, setFestival] = useState(false);
+  const [festival, setFestival] = useState<'balai' | 'candi' | 'finale' | null>(null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && useGameStore.getState().closePanels();
@@ -77,6 +78,8 @@ export function App(): React.ReactElement {
           soundEngine.play('train');
           break;
         case 'LEVEL_UP':
+          // the end of the unlock table: a feast, and the road goes on
+          if (ev.newLevel === ECONOMY.maxLevel) setFestival('finale');
           soundEngine.play('level_up');
           soundEngine.celebrate();
           // Several levels at once show as one popup with everything they opened.
@@ -154,8 +157,10 @@ export function App(): React.ReactElement {
       const done = Object.entries(controller.getState().projects).filter(([, p]) => p.done).map(([id]) => id);
       const latest = finished && done.find((id) => !finished!.includes(id));
       // every tier of the endless fund shares one name
-      if (latest) announce([latest === 'balai_desa' ? 'project.festival' : 'project.done', latest.startsWith('dana_') ? 'project.dana' : `project.${latest}`]);
-      if (latest === 'balai_desa') setFestival(true);
+      if (latest) announce([latest === 'balai_desa' || latest === 'candi' ? 'project.festival' : 'project.done', latest.startsWith('dana_') ? 'project.dana' : `project.${latest}`]);
+      if (latest === 'balai_desa') setFestival('balai');
+      // the last of the eras: the culture finale
+      if (latest === 'candi') setFestival('candi');
       finished = done;
       useGameStore.getState().setSnapshot(controller.getState());
       triggerSave();
@@ -249,7 +254,7 @@ export function App(): React.ReactElement {
         <SettingsModal />
         <LevelUpModal levelUp={levelUp} onClose={() => setLevelUp(null)} />
         <WelcomeCard />
-        <FestivalModal open={festival} onClose={() => setFestival(false)} />
+        <FestivalModal kind={festival} onClose={() => setFestival(null)} />
         <OfflineSummaryModal
           summary={offlineSummary}
           onClose={() => setOfflineSummary(null)}
