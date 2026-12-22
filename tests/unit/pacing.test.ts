@@ -249,11 +249,13 @@ describe('pacing (GDD v3 §12)', () => {
     expect(planner.earned).toBeGreaterThanOrEqual(run.earned * 1.25);
   }, 60_000); // a month of play through the real controller
 
-  it('lets a player who buys everything reach level 20 at most a fifth sooner (GDD v4 §10.4)', () => {
+  it('lets a player who buys everything reach level 50 at most 35% sooner (GDD v4 §10.4)', () => {
+    // level 50, as the GDD defines it: at level 20 the free player needs only four or five days, and
+    // whole days make two days sooner look like 40%
     const [free, paid] = [play(120, true), play(120, true, true)];
-    const advantage = 1 - paid.reached[20] / free.reached[20];
-    process.stdout.write(`level 20: free day ${free.reached[20]}, buying everything day ${paid.reached[20]} (${(advantage * 100).toFixed(0)}% sooner)\n`);
-    expect(free.reached[20]).toBeDefined();
+    const advantage = 1 - paid.reached[50] / free.reached[50];
+    process.stdout.write(`level 50: free day ${free.reached[50]}, buying everything day ${paid.reached[50]} (${(advantage * 100).toFixed(0)}% sooner)\n`);
+    expect(free.reached[50]).toBeDefined();
     expect(advantage).toBeLessThanOrEqual(0.35);
   }, 120_000); // two runs of a hundred and twenty days
 });

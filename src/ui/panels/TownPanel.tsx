@@ -52,7 +52,8 @@ const CARDS: Record<TownTab, { art: string; level: number }> = {
   region: { art: boatArt, level: ECONOMY.features.truk.level },
   tasks: { art: checkArt, level: ECONOMY.login.level },
   league: { art: flagArt, level: ECONOMY.league.level },
-  shop: { art: starArt, level: 1 },
+  // the first Kepeng arrives with level 2: before that the shop only shows what cannot be bought yet
+  shop: { art: starArt, level: ECONOMY.store.shopLevel },
 };
 
 /** The train, the market and today's tasks (GDD v3 §4.6, §4.9, §4.10). */

@@ -5,7 +5,8 @@ import { STARTER_LIVESTOCK } from '@/domain/livestock/livestock';
 import { isBuilt } from '@/domain/town/construction';
 import { streakFullDay } from '@/domain/daily/streak';
 import { weekOf } from '@/domain/pacu/pacu';
-import { ECONOMY, LEVEL_XP } from '@/data/balance/economy';
+import { ECONOMY } from '@/data/balance/economy';
+import { xpToReach } from '@/data/balance/progression';
 import { makeableGoods, random } from '@/domain/orders/orders';
 import { dayKey } from '@/domain/pasar/pasar';
 import type { GameState } from '@/domain/world/starterWorld';
@@ -105,10 +106,8 @@ export interface Reward {
   material?: string;
 }
 
-const levelSpan = (level: number): number => {
-  const at = Math.min(level, LEVEL_XP.length - 1);
-  return LEVEL_XP[at] - LEVEL_XP[at - 1];
-};
+/** The XP from this level to the next, at any level (the road has no end). */
+const levelSpan = (level: number): number => xpToReach(level + 1) - xpToReach(level);
 
 /** What a day's mission pays, by its place: easy, medium, hard. */
 export function taskReward(tier: number, level: number, seed: number): Reward {

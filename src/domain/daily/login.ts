@@ -45,3 +45,22 @@ export function claimLogin(state: GameState): { ok: boolean; state: GameState; e
     },
   };
 }
+
+export type LadderState = 'done' | 'today' | 'tomorrow' | 'later';
+
+/**
+ * The seven days of the ladder with what each pays at the player's level, so the next gift is known before it
+ * can be taken. `today` is a gift waiting now; `tomorrow` is the next one once today's is in the bag.
+ */
+export function loginLadder(state: GameState): Array<{ day: number; gift: Gift; state: LadderState }> {
+  const next = (state.login.step % 7) + 1;
+  const due = loginDue(state);
+  return [1, 2, 3, 4, 5, 6, 7].map((day) => ({
+    day,
+    gift: loginReward(day, state.level),
+    state: day < next ? 'done' : day > next ? 'later' : due ? 'today' : 'tomorrow',
+  }));
+}
+
+/** Milliseconds to the player's next midnight, when the next gift can be taken. */
+export const msUntilTomorrow = (nowMs: number): number => new Date(nowMs).setHours(24, 0, 0, 0) - nowMs;

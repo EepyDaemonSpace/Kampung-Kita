@@ -10,7 +10,7 @@ import { activeEvent } from '@/domain/events/events';
 import { formatTime } from '@/shared/formatTime';
 import { claimableDistricts } from '@/domain/world/districts';
 import { claimable } from '@/domain/daily/claimable';
-import { XP_THRESHOLDS } from '@/data/balance/progression';
+import { xpToReach } from '@/data/balance/progression';
 import { unlockNameKey } from '@/data/localization/unlockNames';
 import { t } from '@/data/localization/strings';
 import { getUsedCapacity } from '@/domain/inventory/inventory';
@@ -68,8 +68,8 @@ export function MainHud(): React.ReactElement {
 
   const level = snapshot?.level ?? 1;
   const xp = snapshot?.xp ?? 0;
-  const floor = XP_THRESHOLDS[level - 1] ?? 0;
-  const next = XP_THRESHOLDS[level] ?? floor + 500;
+  const floor = xpToReach(level);
+  const next = xpToReach(level + 1);
   const xpPct = Math.min(100, Math.max(0, Math.round(((xp - floor) / Math.max(1, next - floor)) * 100)));
   const unlock = unlocksAt(level + 1)[0];
   const xpText = `${t(locale, 'hud.level')} ${level}, ${xp} ${t(locale, 'hud.xp')}`;
@@ -148,7 +148,7 @@ export function MainHud(): React.ReactElement {
               <Icon name="coin" size={26} />
               {snapshot?.currency ?? 0}
             </div>
-            <button type="button" className="kk-chip" data-testid="hud-kepeng" onClick={() => openTown('shop')} aria-label={`${t(locale, 'hud.shop')}: ${snapshot?.kepeng ?? 0} ${t(locale, 'shop.kepeng')}`}>
+            <button type="button" className="kk-chip" data-testid="hud-kepeng" disabled={level < ECONOMY.store.shopLevel} onClick={() => openTown('shop')} aria-label={`${t(locale, 'hud.shop')}: ${snapshot?.kepeng ?? 0} ${t(locale, 'shop.kepeng')}`}>
               <Icon name="star" size={26} />
               {snapshot?.kepeng ?? 0} <span aria-hidden="true">+</span>
             </button>

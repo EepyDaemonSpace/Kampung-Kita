@@ -149,6 +149,8 @@ export function onUseJamu(c: GameController, command: Command<'USE_JAMU'>): Comm
 }
 
 export function onUpgradeLumbung(c: GameController, _command: Command<'UPGRADE_LUMBUNG'>): CommandResult {
+  // storage grows at the lumbung: one has to stand (GDD v4 §4.4)
+  if (!c.state.world.buildings.some((b) => b.definitionId === 'lumbung' && isBuilt(b, c.state.lastSimAt))) return { ok: false, error: 'NEEDS_LUMBUNG' };
   const need = lumbungNeed(c.state.inventory.capacity);
   const needed: string[] = ECONOMY.barn.materials;
   if (needed.some((id) => (c.state.materials[id] ?? 0) < need)) {

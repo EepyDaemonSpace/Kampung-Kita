@@ -8,6 +8,7 @@ import { t } from '@/data/localization/strings';
 import { getUsedCapacity } from '@/domain/inventory/inventory';
 import { useGameStore } from '@/ui/stores/useGameStore';
 import { Icon, Panel } from '@/ui/theme';
+import { isBuilt } from '@/domain/town/construction';
 import { goodName, Meter, Slot } from '@/ui/game';
 
 export function InventoryPanel(): React.ReactElement | null {
@@ -18,6 +19,8 @@ export function InventoryPanel(): React.ReactElement | null {
   const { capacity, items } = snapshot.inventory;
   const need = lumbungNeed(capacity);
   const entries = Object.entries(items);
+  // storage grows at the lumbung, so one has to stand
+  const hasLumbung = snapshot.world.buildings.some((b) => b.definitionId === 'lumbung' && isBuilt(b, snapshot.lastSimAt));
   const surplus = entries
     .filter(([, qty]) => qty > ECONOMY.surplusKeep)
     .reduce((sum, [id, qty]) => sum + sellPay(snapshot, id, qty - ECONOMY.surplusKeep), 0);
@@ -98,6 +101,11 @@ export function InventoryPanel(): React.ReactElement | null {
       )}
 
       <h3 className="kk-section">{t(locale, 'action.upgrade_barn')}</h3>
+      {!hasLumbung && (
+        <div className="kk-card" data-testid="barn-needs-lumbung" role="status">
+          <Icon name="warning" size={24} /> {t(locale, 'error.NEEDS_LUMBUNG')}
+        </div>
+      )}
       <div className="kk-card kk-bottom">
         <div className="kk-slots" data-testid="barn-materials">
           {ECONOMY.barn.materials.map((m) => (
@@ -109,7 +117,7 @@ export function InventoryPanel(): React.ReactElement | null {
           className="kk-btn gold"
           data-testid="btn-upgrade-lumbung"
           aria-label={`${t(locale, 'action.upgrade_barn')} +${ECONOMY.barn.step}`}
-          disabled={ECONOMY.barn.materials.some((m) => (snapshot.materials[m] ?? 0) < need)}
+          disabled={!hasLumbung || ECONOMY.barn.materials.some((m) => (snapshot.materials[m] ?? 0) < need)}
           onClick={() => dispatch?.({ type: 'UPGRADE_LUMBUNG' })}
         >
           <Icon name="upgrade" size={28} /> +{ECONOMY.barn.step}

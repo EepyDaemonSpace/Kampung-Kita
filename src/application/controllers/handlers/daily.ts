@@ -11,7 +11,8 @@ export function onClaim(c: GameController, command: Command<'CLAIM_TASK' | 'CLAI
   if (!res.ok) return { ok: false, error: res.error };
   c.state = res.state;
   c.grantXp(res.xp);
-  c.state = addPoints(c.state, ECONOMY.league.missionPoints);
+  // a mission is the daily task itself; the chests are rewards for finishing them (GDD v4 §6.7)
+  if (command.type === 'CLAIM_TASK') c.state = addPoints(c.state, ECONOMY.league.missionPoints);
   c.notifyState();
   return { ok: true };
 }

@@ -19,6 +19,7 @@ import { CrewSection } from '@/ui/panels/CrewSection';
 import { HouseSection } from '@/ui/panels/HouseSection';
 import { STARTER_LIVESTOCK } from '@/domain/livestock/livestock';
 import { formatTime } from '@/shared/formatTime';
+import { FunctionCard } from '@/ui/panels/FunctionCard';
 import { WorkshopSection } from '@/ui/panels/WorkshopSection';
 import { useGameStore } from '@/ui/stores/useGameStore';
 import { Icon, Panel } from '@/ui/theme';
@@ -157,6 +158,8 @@ export function ContextualPanel(): React.ReactElement | null {
           )}
         </div>
       )}
+      {/* a building with no sheet of its own says what it is for */}
+      {built && <FunctionCard building={building} />}
       {built && building.definitionId === 'rumah' && <HouseSection house={building} />}
       {built && building.definitionId === 'rumah_penebang' && (
         <div className="kk-card" data-testid="hut-effect">

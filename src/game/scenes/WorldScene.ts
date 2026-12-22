@@ -8,7 +8,7 @@ import { isBuilt } from '@/domain/town/construction';
 import { daylightAt } from '@/domain/daylight/daylight';
 import { gameMinuteOfDay } from '@/domain/daylight/cycle';
 import { distance, needsMet, nextStage } from '@/domain/town/needs';
-import { PATCH, patchKey, patchType, patchAt } from '@/domain/forest/logging';
+import { PATCH, loggingMs, patchKey, patchType, patchAt } from '@/domain/forest/logging';
 import { forestSpots, noise } from '@/game/rendering/islandShape';
 import { PIXEL_RATIO } from '@/game/rendering/pixelRatio';
 import chopUrl from '@/assets/gen/chop/chop.webp';
@@ -72,6 +72,11 @@ interface NpcAgent {
   /** Every third villager is on the way to market with a basket. */
   basket?: Phaser.GameObjects.Image;
 }
+
+/** Field bubbles (empty, growing, ripe) share one size: a little smaller than a workshop's, so a farm stays readable. */
+const FIELD_BUBBLE = 0.8;
+/** How far above a field's middle its bubble hangs, in tiles: just over the plants, and clear of the bubbles beside it. */
+const FIELD_BUBBLE_RISE = 1.35;
 
 export class WorldScene extends Phaser.Scene {
   private controller: GameController;
@@ -983,12 +988,20 @@ export class WorldScene extends Phaser.Scene {
    * A round speech bubble holding a picture, so what waits here is read without words.
    * `ring` says what kind of call it is; `done` adds a tick for something to pick up.
    */
-  private bubble(x: number, y: number, art: string | null, ring: number, done = false, mark = ''): Phaser.Geom.Rectangle {
+  private bubble(x: number, y: number, art: string | null, ring: number, done = false, mark = '', scale = 1, progress?: number): Phaser.Geom.Rectangle {
     const back = this.add.graphics();
     back.fillStyle(0x2e1e14, 1).fillCircle(0, 2, 21).fillTriangle(-9, 16, 9, 16, 0, 30);
     back.fillStyle(ring, 1).fillCircle(0, 0, 19).fillTriangle(-6, 15, 6, 15, 0, 25);
     back.fillStyle(0xfff9ea, 1).fillCircle(0, 0, 15);
     const parts: Phaser.GameObjects.GameObject[] = [back];
+    if (progress !== undefined) {
+      // a ring that fills clockwise from the top as the work gets done, drawn over the bubble's coloured band
+      const arc = this.add.graphics();
+      // a dark track under it, so what is left to grow reads at a glance
+      arc.lineStyle(5, 0x2e1e14, 0.6).beginPath().arc(0, 0, 17, 0, Math.PI * 2, false).strokePath();
+      arc.lineStyle(5, 0x7cc65a, 1).beginPath().arc(0, 0, 17, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.03, Math.min(1, progress)), false).strokePath();
+      parts.push(arc);
+    }
     if (art && this.textures.exists(art)) parts.push(this.add.image(0, 0, art).setDisplaySize(24, 24));
     else parts.push(this.add.text(0, 0, mark, { fontFamily: SIGN_FONT, fontSize: '14px', fontStyle: 'bold', color: '#2E1E14' }).setOrigin(0.5));
     if (done) {
@@ -998,10 +1011,11 @@ export class WorldScene extends Phaser.Scene {
       tick.lineStyle(2, 0xffffff, 1).lineBetween(11, -13, 13, -10).lineBetween(13, -10, 18, -16);
       parts.push(tick);
     }
-    const box = this.add.container(x, y, parts);
+    const box = this.add.container(x, y, parts).setScale(scale);
     this.keep(box, DEPTH.badges + 1);
     this.bobbers.push({ box, y });
-    return new Phaser.Geom.Rectangle(x - 22, y - 22, 44, 52);
+    // a small bubble covers only its circle, not the tail: the tail reaches down over whatever stands below it
+    return new Phaser.Geom.Rectangle(x - (scale < 1 ? 20 : 22) * scale, y - (scale < 1 ? 20 : 22) * scale, (scale < 1 ? 40 : 44) * scale, (scale < 1 ? 36 : 52) * scale);
   }
 
   /** After dark, light shows at the windows and lamps of what stands, and nowhere else. */
@@ -1046,7 +1060,11 @@ export class WorldScene extends Phaser.Scene {
       const at = gridToScreen(b.originX + b.footprint.width / 2, b.originY + b.footprint.height / 2);
       const y = at.y - DEFAULT_TILE_HEIGHT * 1.4;
       if (!isBuilt(b, now)) {
-        this.drawMark(at.x, y, formatTime(b.readyAt - now), '#F3EAD3');
+        // the same ring bubble as everything else that is being made; a new building knows when it began,
+        // an upgrade does not, so it shows the hammer alone
+        const fresh = b.level === 1 && b.readyAt > b.placedAt;
+        const ratio = fresh ? Math.min(1, Math.max(0, (now - b.placedAt) / (b.readyAt - b.placedAt))) : undefined;
+        this.bubble(at.x, y - 8, 'ui_build', 0x8a6a45, false, '', 1, ratio);
       } else if (view && b.definitionId === 'rumah') {
         // a tick or a cross beside the count, so colour is not the only sign
         const met = needsMet(state.world, b, now) as string[];
@@ -1082,8 +1100,17 @@ export class WorldScene extends Phaser.Scene {
   /** A bubble over whatever stands idle, so it can be seen without opening it. */
   private drawWaiting(): void {
     const state = this.controller.getState();
-    for (const { kind, building: b } of waiting(state)) {
+    const idle = waiting(state);
+    // a new town has a few fields and needs telling which is empty; a big farm only gets a faint plus on each
+    const fewFields = idle.filter((w) => w.kind === 'field').length <= ECONOMY.waitingBubbles.fieldsUpTo;
+    for (const { kind, building: b } of idle) {
       const at = gridToScreen(b.originX + b.footprint.width / 2, b.originY + b.footprint.height / 2);
+      if (kind === 'field' && fewFields) {
+        const crop = state.cropPlots.find((p) => p.buildingInstanceId === b.instanceId)?.lastCrop ?? 'padi';
+        // at the top of the plant, far enough up that its tap area leaves the middle of the field behind free
+        this.signs.push({ area: this.bubble(at.x, at.y - DEFAULT_TILE_HEIGHT * FIELD_BUBBLE_RISE, `item_${crop}`, 0x8a6a45, false, '+', FIELD_BUBBLE), building: b });
+        continue;
+      }
       // fields are many and small: a faint plus on the soil, no bubble
       if (kind === 'field') {
         const plus = this.add.text(at.x, at.y, '+', { fontFamily: SIGN_FONT, fontSize: '18px', fontStyle: 'bold', color: '#F3EAD3' }).setOrigin(0.5).setAlpha(0.55);
@@ -1141,7 +1168,11 @@ export class WorldScene extends Phaser.Scene {
 
       const y2 = at.y - DEFAULT_TILE_HEIGHT * 1.6;
       if (ready) this.bubbles.push({ area: this.bubble(at.x, y2, 'item_kayu', 0xe5a93c, true, '✓'), command: { type: 'HAUL_LOGS', x, y, timestampMs: now } });
-      else this.pill(at.x, y2, formatTime(job.readyAt - now));
+      else {
+        // the same ring as every other piece of work; the length of the cut is known from its kind
+        const whole = Math.max(job.readyAt - now, loggingMs(type, this.controller.getState().axe));
+        this.bubble(at.x, y2, 'item_kayu', 0x8a6a45, false, '', 1, 1 - (job.readyAt - now) / whole);
+      }
     }
   }
 
@@ -1192,10 +1223,10 @@ export class WorldScene extends Phaser.Scene {
       this.addWorldSprite('crop_ready', center.x, center.y, depth + 0.1, b.footprint.width / 2);
     }
 
-    let badgeText = '';
     let badgeIcon = '';
     let progressRatio: number | null = null;
-    const now = Date.now();
+    // the game's own clock, as the sim and the building-site timers use: the device clock can run ahead of or behind it
+    const now = state.lastSimAt;
 
     if (plot?.status === 'READY' || animalReady) {
       badgeIcon = 'badge_ready';
@@ -1205,14 +1236,12 @@ export class WorldScene extends Phaser.Scene {
         Math.max(0, (now - plot.plantedAt) / Math.max(1, plot.readyAt - plot.plantedAt)),
       );
       badgeIcon = 'badge_growing';
-      badgeText = `${formatTime(plot.readyAt - now)}`;
     } else if (nextAnimal?.startedAt && nextAnimal.readyAt) {
       progressRatio = Math.min(
         1,
         Math.max(0, (now - nextAnimal.startedAt) / Math.max(1, nextAnimal.readyAt - nextAnimal.startedAt)),
       );
       badgeIcon = 'badge_animal';
-      badgeText = `${formatTime(nextAnimal.readyAt - now)}`;
     } else if (factory?.jobs.some((j) => j.readyAt <= now)) {
       badgeIcon = 'badge_production';
     } else if (factory?.jobs.length) {
@@ -1222,29 +1251,23 @@ export class WorldScene extends Phaser.Scene {
         Math.max(0, (now - job.startedAt) / Math.max(1, job.readyAt - job.startedAt)),
       );
       badgeIcon = 'hud_timer';
-      badgeText = `${formatTime(job.readyAt - now)}`;
     }
 
     if (plot) {
-      // Fields sit side by side, so they get a bare icon when ripe instead of text labels.
-      if (plot.status === 'READY' && this.textures.exists('badge_ready')) {
-        this.keep(
-          this.add.image(center.x, center.y - DEFAULT_TILE_HEIGHT * 0.7, 'badge_ready').setDisplaySize(18, 18),
-          DEPTH.badges,
-        );
+      // Fields sit side by side, so no text: a short bar on the soil fills as the crop ripens, and a bare icon takes over when it is ripe.
+      if (plot.status === 'GROWING' && progressRatio !== null) {
+        // the same bubble as a ripe one, with what is growing and a ring that fills until it is ripe; a tap opens the field
+        const crop = plot.cropId ?? plot.lastCrop ?? '';
+        const area = this.bubble(center.x, center.y - DEFAULT_TILE_HEIGHT * FIELD_BUBBLE_RISE, `item_${crop}`, 0x8a6a45, false, '', FIELD_BUBBLE, progressRatio);
+        this.signs.push({ area, building: b });
+      }
+      if (plot.status === 'READY') {
+        // the same round bubble as a ready workshop, with what grew in it, hung at the top of the plant. One tap on it harvests.
+        const crop = plot.cropId ?? plot.lastCrop ?? '';
+        const area = this.bubble(center.x, center.y - DEFAULT_TILE_HEIGHT * FIELD_BUBBLE_RISE, `item_${crop}`, 0xe5a93c, true, '✓', FIELD_BUBBLE);
+        this.bubbles.push({ area, command: { type: 'HARVEST_CROP', buildingInstanceId: b.instanceId } });
       }
       return;
-    }
-
-    if (progressRatio !== null) {
-      const bar = this.add.graphics();
-      const bx = center.x - 22;
-      const by = center.y - DEFAULT_TILE_HEIGHT * 0.85;
-      bar.fillStyle(0x2e1e14, 0.85);
-      bar.fillRoundedRect(bx, by, 44, 6, 3);
-      bar.fillStyle(0x4d9a4e, 1);
-      bar.fillRoundedRect(bx + 1, by + 1, Math.max(2, Math.round(42 * progressRatio)), 4, 2);
-      this.keep(bar, DEPTH.badges);
     }
 
     const y = center.y - DEFAULT_TILE_HEIGHT * 1.5;
@@ -1254,8 +1277,11 @@ export class WorldScene extends Phaser.Scene {
       this.bubbles.push({ area: this.bubble(center.x, y, `item_${job.recipeId}`, 0xe5a93c, true, '✓'), command: { type: 'COLLECT_PRODUCTION', buildingInstanceId } });
     } else if (badgeIcon === 'badge_ready' && herd) {
       this.bubbles.push({ area: this.bubble(center.x, y, `item_${STARTER_LIVESTOCK[herd.definitionId].productItemId}`, 0xe5a93c, true, '✓'), command: { type: 'COLLECT_ANIMAL_PRODUCT', buildingInstanceId } });
-    } else if (badgeText) {
-      this.pill(center.x, center.y - DEFAULT_TILE_HEIGHT * 1.2, badgeText);
+    } else if (progressRatio !== null) {
+      // the same ring bubble as a field's, over the building: what is being made, and how far along it is
+      const art = herd && nextAnimal ? `item_${STARTER_LIVESTOCK[herd.definitionId].productItemId}` : factory?.jobs.length ? `item_${factory.jobs[0].recipeId}` : null;
+      // the ring is the timer: no number beside it (the building's sheet has the time left)
+      this.bubble(center.x, y, art, 0x8a6a45, false, '', 1, progressRatio);
     }
   }
 

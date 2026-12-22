@@ -45,6 +45,16 @@ describe('civic needs', () => {
     expect(needScores(c.getState()).map((n) => n.need)).toEqual(['food', 'sumur', 'pos_ronda']);
   });
 
+  it('a building still going up leaves its need at the unbuilt score, not zero', () => {
+    const c = start();
+    c.dispatch({ type: 'PLACE_BUILDING', definitionId: 'pos_ronda', originX: 8, originY: 6, timestampMs: NOW });
+    const post = c.getState().world.buildings.find((b) => b.definitionId === 'pos_ronda')!;
+    expect(post.readyAt).toBeGreaterThan(NOW);
+    expect(needScores(c.getState()).find((n) => n.need === 'pos_ronda')?.score).toBe(ECONOMY.needs.unbuiltScore);
+    later(c, 1);
+    expect(needScores(c.getState()).find((n) => n.need === 'pos_ronda')?.score).toBe(coverage(c.getState(), 'pos_ronda'));
+  });
+
   it('nothing is asked before level 5', () => {
     expect(needScores(start({ level: 4 }).getState())).toEqual([]);
     expect(happiness(start({ level: 4 }).getState())).toBe(ECONOMY.needs.content);

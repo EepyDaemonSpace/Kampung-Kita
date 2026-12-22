@@ -40,8 +40,8 @@ export function needScores(state: GameState): Array<{ need: TownNeed; score: num
   if (state.level < N.foodLevel) return [];
   const civic = (Object.keys(N.civic) as Array<keyof typeof N.civic>)
     .filter((b) => state.level >= N.civic[b].level)
-    // one the town has not built for yet is half met: a new need is a goal, not a punishment
-    .map((b) => ({ need: b as TownNeed, score: state.world.buildings.some((x) => x.definitionId === b) ? coverage(state, b) : N.unbuiltScore }));
+    // one the town has not built for yet (or is still building) is half met: a new need is a goal, not a punishment
+    .map((b) => ({ need: b as TownNeed, score: state.world.buildings.some((x) => x.definitionId === b && isBuilt(x, state.lastSimAt)) ? coverage(state, b) : N.unbuiltScore }));
   return [{ need: 'food', score: Math.round(foodNow(state)) }, ...civic];
 }
 

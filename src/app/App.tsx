@@ -153,7 +153,8 @@ export function App(): React.ReactElement {
       rank = now;
       const done = Object.entries(controller.getState().projects).filter(([, p]) => p.done).map(([id]) => id);
       const latest = finished && done.find((id) => !finished!.includes(id));
-      if (latest) announce([latest === 'balai_desa' ? 'project.festival' : 'project.done', `project.${latest}`]);
+      // every tier of the endless fund shares one name
+      if (latest) announce([latest === 'balai_desa' ? 'project.festival' : 'project.done', latest.startsWith('dana_') ? 'project.dana' : `project.${latest}`]);
       if (latest === 'balai_desa') setFestival(true);
       finished = done;
       useGameStore.getState().setSnapshot(controller.getState());

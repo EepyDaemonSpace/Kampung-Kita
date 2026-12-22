@@ -116,7 +116,10 @@ export const useGameStore = create<GameUiStore>((set, get) => ({
     set({
       selectedTile,
       selectedBuildingInstanceId,
-      ...(selectedBuildingInstanceId ? { townOpen: false } : {}),
+      // a building's sheet is the one dialog: it puts the others away
+      ...(selectedBuildingInstanceId
+        ? { townOpen: false, buildMenuOpen: false, inventoryOpen: false, ordersOpen: false, cloudOpen: false, settingsOpen: false }
+        : {}),
     }),
   startPlacing: (definitionId) =>
     set({

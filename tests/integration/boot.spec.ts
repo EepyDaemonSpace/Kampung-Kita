@@ -570,6 +570,22 @@ test('neighbours and projects: trust, a contract, a helper and a project that su
 });
 
 
+test('the village fund takes koin tier after tier, and the next tier is always there', async ({ page }) => {
+  const errors = await openTown(page, {}, { level: 30, xp: 19875, currency: 200_000 });
+  await page.getByTestId('btn-town').click();
+  await openSection(page, 'projects');
+  await expect(page.getByTestId('dana-stars')).toContainText('0');
+  const give = page.getByTestId('btn-give-dana_1-koin');
+  await give.click();
+  await expect(give).toContainText(/Yakin/); // a gift cannot be taken back: it asks twice
+  await give.click();
+  await expect(page.getByTestId('dana-stars')).toContainText('1');
+  await expect(page.getByTestId('project-dana_2')).toBeVisible();
+  await page.getByTestId('project-dana_2').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'production/qa/evidence/dana/fund.png' });
+  expect(errors).toEqual([]);
+});
+
 test('mastery, starred goods and moving prices show before the player acts', async ({ page }) => {
   const errors = await openTown(page, {}, {
     level: 12,

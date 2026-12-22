@@ -1,5 +1,8 @@
 {
   "maxLevel": 50,
+  "endless": {"growth": 1.06},
+  "waitingBubbles": {"fieldsUpTo": 3},
+  "dana": {"level": 30, "koin": 25000, "growth": 1.12, "round": 500, "kepeng": 10, "bonusPerStar": 0.01, "bonusCap": 0.2},
   "release1Level": 20,
   "start": { "koin": 300, "level": 1, "barnCapacity": 50, "basePopulationCap": 30, "population": 10, "fields": 6 },
 
@@ -248,7 +251,7 @@
   "prices": {"perUnitSold": 0.02, "recoveryPerDay": 0.1, "maxDrop": 0.4},
   "quality": {"specialName": "istimewa", "priceMultiplier": 1.5, "fertilityForSpecialHarvest": 3},
   "mastery": {"batchesForLevel": [10, 30, 60], "level1TimeMultiplier": 0.9, "specialisations": {"cepat": {"timeMultiplier": 0.75}, "banyak": {"bonusOutputEveryNthBatch": 4}, "teliti": {"specialEveryNthBatch": 3}}, "level3BonusSlots": 1, "respecCost": 500},
-  "store": {"earned": {"perLevelUp": 5}, "jamu": {"price": 10, "perDay": 2}, "crew": {"price": 200}, "items": {"house_bali": {"kind": "house", "price": 250}, "house_minang": {"kind": "house", "price": 250}, "house_toraja": {"kind": "house", "price": 250}, "train_hijau": {"kind": "train", "price": 150, "hue": 90}, "train_biru": {"kind": "train", "price": 150, "hue": 200}, "shop_penjor": {"kind": "deco", "price": 150}, "shop_gazebo": {"kind": "deco", "price": 200}}},
+  "store": {"shopLevel": 2, "earned": {"perLevelUp": 5}, "jamu": {"price": 10, "perDay": 2}, "crew": {"price": 200}, "items": {"house_bali": {"kind": "house", "price": 250}, "house_minang": {"kind": "house", "price": 250}, "house_toraja": {"kind": "house", "price": 250}, "train_hijau": {"kind": "train", "price": 150, "hue": 90}, "train_biru": {"kind": "train", "price": 150, "hue": 200}, "shop_penjor": {"kind": "deco", "price": 150}, "shop_gazebo": {"kind": "deco", "price": 200}}},
   "cycle": {"dayMinutes": 8, "nightMinutes": 4, "fromLevel": 3, "dayCropFaster": 0.2, "nightCropSlower": 0.3, "litSlowFactor": 0.5, "lamps": 1, "nightFoodBonus": 0.3, "cookedAt": ["warung_masak", "dapur_keripik", "dapur_jajanan", "kedai_minum", "rumah_tempe"], "nightExtra": {"lele": 1}},
   "surplusKeep": 10,
   "fieldCare": {"base": 8, "residentsPerField": 5},

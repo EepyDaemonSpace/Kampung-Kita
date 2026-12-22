@@ -6,6 +6,7 @@ import { nightPriceFactor } from '@/domain/daylight/cycle';
 import { warungBonus } from '@/domain/town/bonuses';
 import { plantSoil, yieldFor } from '@/domain/soil/soil';
 import { streakBonus } from '@/domain/daily/streak';
+import { danaBonus } from '@/domain/projects/dana';
 import { hasProject } from '@/domain/projects/projects';
 import { orderTrustBonus } from '@/domain/trust/trust';
 import { seasonAt, seasonDelta, seasonPrice, type Season } from './season';
@@ -60,7 +61,7 @@ export function orderPay(state: GameState, order: TownOrder): number {
   const list = order.lines.reduce((sum, l) => sum + priceOf(l.itemId) * l.quantity, 0);
   const today = order.lines.reduce((sum, l) => sum + marketValue(state, l.itemId, l.quantity, specialNeeded(state.inventory, l.itemId, l.quantity)), 0);
   const lift = list ? today / list : 1;
-  return Math.round(order.rewardCurrency * lift * (1 + warungBonus(state.world, state.lastSimAt)) * (1 + orderTrustBonus(state, order.resident)) * (1 + streakBonus(state)));
+  return Math.round(order.rewardCurrency * lift * (1 + warungBonus(state.world, state.lastSimAt)) * (1 + orderTrustBonus(state, order.resident)) * (1 + streakBonus(state)) * (1 + danaBonus(state)));
 }
 
 /** Koin for a pasar stall that buys: the day's offer at today's price. */

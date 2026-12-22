@@ -1,5 +1,5 @@
 import { landmarkLocked } from '@/domain/projects/projects';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { SPRITE_MANIFEST } from '@/data/assets/spriteManifest';
 import { ECONOMY } from '@/data/balance/economy';
 import { buildCost, buildingFor, STARTER_BUILDINGS } from '@/data/buildings/starterBuildings';
@@ -15,6 +15,8 @@ import { formatTime } from '@/shared/formatTime';
 import { t } from '@/data/localization/strings';
 import { nextCapBuilding, populationCap } from '@/domain/town/town';
 import type { BuildingCategory } from '@/domain/world/types';
+import { tipTab } from '@/domain/progression/tips';
+import { readClosed } from '@/ui/hud/TipsList';
 import { useGameStore } from '@/ui/stores/useGameStore';
 import { Icon, Panel } from '@/ui/theme';
 
@@ -37,6 +39,13 @@ export function BuildMenu(): React.ReactElement | null {
   const { buildMenuOpen, snapshot, locale, dispatch, startPlacing, toggleBuildMenu, setLastError } =
     useGameStore();
   const [tab, setTab] = useState<Tab>('town');
+  const level1to4 = snapshot !== null && snapshot.level < 5;
+  // while the first tips are on, the menu opens where the next one is done
+  useEffect(() => {
+    if (buildMenuOpen && snapshot && level1to4 && !readClosed()) setTab(tipTab(snapshot) ?? 'town');
+    // only on opening: choosing a tab afterwards must stick
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [buildMenuOpen]);
   if (!buildMenuOpen || !snapshot) return null;
 
   const { currency, level, population, world, materials } = snapshot;

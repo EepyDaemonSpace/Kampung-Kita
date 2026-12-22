@@ -15,7 +15,8 @@ const PROGRESS: Record<DistrictId, (state: GameState) => [number, number]> = {
   tepi_sungai: (s) => [s.projects.jembatan?.done ? 1 : 0, 1],
   pasar_lama: (s) => [Math.min(200, s.ordersSent), 200],
   pelabuhan: (s) => [Math.min(1200, openTiles(s)), 1200],
-  kaki_gunung: (s) => [Object.values(s.projects).filter((p) => p.done).length, 6],
+  // the listed projects only: the endless fund has its own reward
+  kaki_gunung: (s) => [Object.entries(s.projects).filter(([id, p]) => p.done && id in ECONOMY.projects).length, 6],
 };
 
 export interface District {
