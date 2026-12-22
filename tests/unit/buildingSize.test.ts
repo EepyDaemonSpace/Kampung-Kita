@@ -6,9 +6,17 @@ import { footprintScale } from '@/shared/math/isometric';
 
 describe('footprint scale', () => {
   it('is 1 when the plot is the size the picture was drawn for, and grows with the plot', () => {
-    expect(footprintScale(2, 2)).toBe(1);
-    expect(footprintScale(2, 3)).toBe(1.5);
-    expect(footprintScale(undefined, 3)).toBe(1);
+    const two = { width: 2, height: 2 };
+    expect(footprintScale(two, two)).toBe(1);
+    expect(footprintScale(two, { width: 3, height: 3 })).toBe(1.5);
+    expect(footprintScale(two, { width: 4, height: 4 })).toBe(2);
+    expect(footprintScale(undefined, { width: 3, height: 3 })).toBe(1);
+  });
+
+  it('is the same for a long building turned on its side: the warung is not halved when rotated', () => {
+    const long = { width: 2, height: 1 };
+    expect(footprintScale(long, long)).toBe(1);
+    expect(footprintScale(long, { width: 1, height: 2 })).toBe(1);
   });
 });
 

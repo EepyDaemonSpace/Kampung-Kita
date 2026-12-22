@@ -59,5 +59,9 @@ export function screenToTile(
   };
 }
 
-/** How much to scale a building's picture: the plot's width in tiles over the width the picture was drawn for. */
-export const footprintScale = (artTiles: number | undefined, tiles: number): number => (artTiles ? tiles / artTiles : 1);
+/**
+ * How much to scale a building's picture: the longer side of its plot in tiles over the longer side of the plot the picture
+ * was drawn for. The longer side, so a long building turned on its side (2x1 to 1x2) is not drawn at half the size.
+ */
+export const footprintScale = (art: { width: number; height: number } | undefined, plot: { width: number; height: number }): number =>
+  art ? Math.max(plot.width, plot.height) / Math.max(art.width, art.height) : 1;

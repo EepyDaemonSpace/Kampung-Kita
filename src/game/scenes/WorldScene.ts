@@ -1386,7 +1386,7 @@ export class WorldScene extends Phaser.Scene {
         : DEPTH.standing + b.originX + b.originY + (b.footprint.width + b.footprint.height) / 2;
     if (manifest && this.textures.exists(manifest.textureKey)) {
       // the scaffold is drawn for a 2x2 plot and shrunk for smaller ones
-      const sprite = this.addWorldSprite(manifest.textureKey, center.x, center.y, depth, site ? (b.footprint.width + b.footprint.height) / 4 : footprintScale(manifest.footprint?.width, b.footprint.width), !site && b.flipped);
+      const sprite = this.addWorldSprite(manifest.textureKey, center.x, center.y, depth, site ? (b.footprint.width + b.footprint.height) / 4 : footprintScale(manifest.footprint, b.footprint), !site && b.flipped);
       if (!site && (b.definitionId === 'landmark_gapura' || b.definitionId === 'shop_gapura')) this.drawTierBadge(sprite, depth);
       if (site && this.textures.exists(CHOP.key)) {
         const builder = this.add.sprite(center.x + 26, center.y + 22, CHOP.key, 1).setOrigin(1 - CHOP.originX, CHOP.originY).setDisplaySize(CHOP.width, CHOP.height).setFlipX(true);
