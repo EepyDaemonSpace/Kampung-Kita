@@ -77,6 +77,8 @@ interface NpcAgent {
 const FIELD_BUBBLE = 0.8;
 /** How far above a field's middle its bubble hangs, in tiles: just over the plants, and clear of the bubbles beside it. */
 const FIELD_BUBBLE_RISE = 1.35;
+/** Pixels around a field's middle that always mean that field, whatever hangs over it. */
+const FIELD_CENTRE_TAP = 8;
 
 export class WorldScene extends Phaser.Scene {
   private controller: GameController;
@@ -670,6 +672,16 @@ export class WorldScene extends Phaser.Scene {
       const ui = useGameStore.getState();
       const busy = Boolean(ui.movingInstanceId || ui.placingBuildingId);
       if (!busy) {
+        // the middle of a field is the field's own, even where a bubble of the field in front hangs over it
+        const centred = this.controller.getState().world.buildings.find((b) => {
+          if (b.definitionId !== 'sawah') return false;
+          const middle = gridToScreen(b.originX + b.footprint.width / 2, b.originY + b.footprint.height / 2);
+          return Math.hypot(worldPoint.x - middle.x, worldPoint.y - middle.y) <= FIELD_CENTRE_TAP;
+        });
+        if (centred) {
+          ui.setSelectedTile({ x: centred.originX, y: centred.originY }, centred.instanceId);
+          return;
+        }
         const sign = this.bubbles.find((b) => b.area.contains(worldPoint.x, worldPoint.y));
         if (sign) {
           const collected = this.controller.dispatch(sign.command);
