@@ -11,8 +11,8 @@ describe('art wiring', () => {
   it('gives every good and material its own picture', () => {
     const ids = [...new Set([...Object.keys(STARTER_ITEMS), ...ECONOMY.barn.materials, ...ECONOMY.expansion.materials])];
     for (const id of ids) expect(ITEM_ICONS[id], id).toBeTruthy();
-    // two pairs share on purpose: both animal feeds, both cassava crisps
-    const own = ids.filter((id) => id !== 'pakan_sapi' && id !== 'keripik_pedas');
+    // one pair shares on purpose: both cassava crisps
+    const own = ids.filter((id) => id !== 'keripik_pedas');
     expect(new Set(own.map((id) => ITEM_ICONS[id])).size).toBe(own.length);
   });
 
