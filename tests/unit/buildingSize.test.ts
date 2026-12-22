@@ -34,11 +34,24 @@ describe('the big civic buildings', () => {
   });
 });
 
-describe('pictures of one size class', () => {
-  it('are drawn to heights within a tenth of each other, whatever their proportions', async () => {
+describe('every building stands exactly on its plot', () => {
+  // tools/asset-pipeline/base_audit.py --fix measures each picture's ground base and sets its display size and anchor
+  // so the base is a 2x2 plot wide (128 px; the scene scales it up for bigger plots) and centred on the anchor
+  it('has a base 128 px wide, centred on its anchor, for every building picture', async () => {
     const { default: metrics } = await import('@/assets/gen/metrics.json');
-    const ordinary = ['bldg_house_lvl1', 'bldg_house_lvl2', 'bldg_posyandu', 'bldg_pos_ronda', 'bldg_klinik', 'bldg_sekolah', 'bldg_chicken_coop', 'bldg_cow_shed', 'bldg_bakery', 'bldg_house_minang'];
-    const heights = ordinary.map((id) => (metrics as Record<string, { height: number }>)[id].height);
-    expect(Math.max(...heights) / Math.min(...heights)).toBeLessThan(1.25);
+    const { default: bases } = await import('@/assets/gen/bases.json');
+    const sizes = metrics as Record<string, { width: number; height: number; originX?: number; originY: number }>;
+    const measured = bases as Record<string, { texW: number; baseTex: number; cx: number; cy: number }>;
+    const skipped = ['bldg_scaffold', 'bldg_warung_lvl1', 'bldg_house_toraja', 'bldg_house_minang', 'bldg_pendopo'];
+    const buildings = Object.keys(sizes).filter((id) => id.startsWith('bldg_') && !skipped.includes(id));
+    expect(buildings.length).toBeGreaterThan(30);
+    for (const id of buildings) {
+      const m = measured[id];
+      expect(m, `${id} has not been measured: run base_audit.py --fix`).toBeDefined();
+      const px = sizes[id].width / m.texW; // display px per texture px
+      expect(Math.abs(m.baseTex * px - 128), `${id} base width`).toBeLessThanOrEqual(2);
+      expect(Math.abs(m.cx - (sizes[id].originX ?? 0.5) * m.texW) * px, `${id} anchor across`).toBeLessThanOrEqual(1.5);
+      expect(Math.abs(m.cy - sizes[id].originY * (m.texW * (sizes[id].height / sizes[id].width))) * px, `${id} anchor down`).toBeLessThanOrEqual(1.5);
+    }
   });
 });

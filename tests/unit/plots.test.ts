@@ -48,6 +48,23 @@ describe('growing into a bigger plot', () => {
     expect(footprintOf(growPlots({ ...state, world: { ...state.world, unlockedCells: locked } }), 'sekolah')).toEqual({ width: 2, height: 2 });
   });
 
+  it('never grows over a road, which placement itself refuses', () => {
+    const state = town(place('gardu', 20, 20, 2, 2));
+    const road = state.world.terrain.map((row, y) => row.map((c, x) => (x === 22 && y === 20 ? 'road' : c)));
+    expect(footprintOf(growPlots({ ...state, world: { ...state.world, terrain: road } }), 'gardu')).toEqual({ width: 2, height: 2 });
+  });
+
+  it('takes back a plot that grew over a road before this rule, down to the biggest that is clear', () => {
+    const state = town(place('gardu', 20, 20, 3, 3));
+    const road = state.world.terrain.map((row, y) => row.map((c, x) => (x === 22 && y === 21 ? 'road' : c)));
+    expect(footprintOf(growPlots({ ...state, world: { ...state.world, terrain: road } }), 'gardu')).toEqual({ width: 2, height: 2 });
+  });
+
+  it('leaves a plot that is clear of roads alone, however big', () => {
+    const state = town(place('sekolah', 20, 20, 4, 4));
+    expect(growPlots(state)).toBe(state);
+  });
+
   it('leaves a plot that is already big enough, and an ordinary house, alone', () => {
     const state = town(place('sekolah', 20, 20, 4, 4), place('rumah', 30, 30, 2, 2));
     expect(growPlots(state)).toBe(state);
