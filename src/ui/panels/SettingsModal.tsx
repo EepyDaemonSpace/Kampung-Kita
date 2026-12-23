@@ -91,6 +91,12 @@ export function SettingsModal(): React.ReactElement | null {
       <button type="button" className="kk-btn" data-testid="btn-settings-cloud" onClick={account}>
         <Icon name="cloud" size={24} /> {t(locale, signedIn ? 'settings.cloud' : 'cloud.google')}
       </button>
+      <a className="kk-btn" data-testid="link-privacy" href="./privacy.html" target="_blank" rel="noopener">
+        {t(locale, 'settings.privacy')}
+      </a>
+      <a className="kk-btn" data-testid="link-terms" href="./terms.html" target="_blank" rel="noopener">
+        {t(locale, 'settings.terms')}
+      </a>
     </Panel>
   );
 }
