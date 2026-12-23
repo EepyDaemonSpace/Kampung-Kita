@@ -1,3 +1,6 @@
+import type { LayoutStep } from '@/application/layoutDraft';
+import { placeStored, storeBuilding } from '@/domain/world/store';
+import { sellBuilding } from '@/domain/world/sell';
 import { ECONOMY, levelUpMaterials, unlocksAt } from '@/data/balance/economy';
 import { computeLevelFromXp } from '@/data/balance/progression';
 import { expireContracts } from '@/domain/contracts/contracts';
@@ -62,6 +65,10 @@ export type GameCommand =
       buildingInstanceId: string;
     }
   | { type: 'REPLACE_BUILDING'; buildingInstanceId: string; definitionId: string; keep: boolean; timestampMs: number }
+  | { type: 'STORE_BUILDING'; buildingInstanceId: string }
+  | { type: 'PLACE_STORED'; buildingInstanceId: string; originX: number; originY: number }
+  | { type: 'SELL_BUILDING'; buildingInstanceId: string }
+  | { type: 'COMMIT_LAYOUT'; steps: LayoutStep[] }
   | {
       type: 'UPGRADE_HOUSE';
       buildingInstanceId: string;
@@ -261,6 +268,10 @@ export class GameController {
   state: GameState;
   /** What the last removal took, kept for ten seconds of game time. Never saved. */
   removal: { at: number; state: GameState; buildingId: string; refund: number; returned: Record<string, number> } | null = null;
+  /** The town around the last committed layout, for the same ten-second undo. */
+  arranged: { at: number; before: GameState; after: GameState } | null = null;
+  /** Set while several steps are applied as one. */
+  private held = false;
   readonly events = new EventBus();
   /** Dev server only: every timer is over as soon as it starts. */
   instant = false;
@@ -297,10 +308,27 @@ export class GameController {
   }
 
   notifyState(): void {
+    if (this.held) return;
     this.state = this.refresh(this.state);
     for (const listener of this.stateListeners) {
       listener(this.state);
     }
+  }
+
+  /** Applies build mode's steps all or none, without telling the screen between them. */
+  arrange(steps: LayoutStep[]): CommandResult {
+    const before = this.state;
+    this.held = true;
+    let result: CommandResult = { ok: true };
+    for (const step of steps) {
+      // a site can be cancelled from its sheet, but not rearranged
+      const target = this.state.world.buildings.find((b) => b.instanceId === step.buildingInstanceId);
+      result = target && !isBuilt(target, this.state.lastSimAt) ? { ok: false, error: 'UNDER_CONSTRUCTION' } : this.apply(step);
+      if (!result.ok) break;
+    }
+    this.held = false;
+    if (!result.ok) this.state = before;
+    return result;
   }
 
   /** Adds XP and pays each level reached once (GDD v3 §4.9). Call after the state update. */
@@ -353,6 +381,8 @@ export class GameController {
 
   dispatch(command: GameCommand): CommandResult {
     const result = this.apply(command);
+    // anything else done since a layout was committed makes it too late to take back
+    if (result.ok && !['ADVANCE_TIME', 'COMMIT_LAYOUT', 'UNDO_REMOVE'].includes(command.type)) this.arranged = null;
     if (this.instant) {
       const next = finishAllTimers(this.state);
       if (next !== this.state) {
@@ -368,6 +398,7 @@ export class GameController {
     switch (command.type) {
       case 'HYDRATE_STATE': {
         this.removal = null;
+        this.arranged = null;
         this.state = command.state;
         this.notifyState();
         return { ok: true };
@@ -380,6 +411,14 @@ export class GameController {
         return world.onMoveBuilding(this, command);
       case 'REMOVE_BUILDING':
         return world.onRemoveBuilding(this, command);
+      case 'STORE_BUILDING':
+        return this.settle(storeBuilding(this.state, command.buildingInstanceId));
+      case 'PLACE_STORED':
+        return this.settle(placeStored(this.state, command.buildingInstanceId, command.originX, command.originY));
+      case 'SELL_BUILDING':
+        return this.settle(sellBuilding(this.state, command.buildingInstanceId));
+      case 'COMMIT_LAYOUT':
+        return world.onCommitLayout(this, command);
       case 'REPLACE_BUILDING':
         return world.onReplaceBuilding(this, command);
       case 'UPGRADE_HOUSE':

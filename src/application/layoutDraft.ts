@@ -1,0 +1,48 @@
+/**
+ * Build mode's draft (GDD v4 §4.11): a list of steps, shown over the live town and applied only on commit.
+ * The town is never copied, so the clock keeps running and nothing half-arranged is ever saved. Pure.
+ */
+import { GameController, type GameCommand } from '@/application/controllers/gameController';
+import { ECONOMY } from '@/data/balance/economy';
+import type { GameState } from '@/domain/world/starterWorld';
+
+export type LayoutStep = Extract<
+  GameCommand,
+  { type: 'MOVE_BUILDING' | 'ROTATE_BUILDING' | 'STORE_BUILDING' | 'PLACE_STORED' | 'SELL_BUILDING' | 'REPLACE_BUILDING' }
+>;
+
+export interface Draft {
+  steps: LayoutStep[];
+  future: LayoutStep[];
+  /** Steps too old to take back. */
+  fixed: number;
+}
+
+export const openDraft = (): Draft => ({ steps: [], future: [], fixed: 0 });
+
+/** The town as it would be. */
+export function preview(state: GameState, draft: Draft): GameState {
+  const scratch = new GameController(state);
+  scratch.state = state;
+  scratch.arrange(draft.steps);
+  return scratch.state;
+}
+
+export function addStep(state: GameState, draft: Draft, step: LayoutStep): { ok: true; draft: Draft } | { ok: false; error: string } {
+  const steps = [...draft.steps, step];
+  const scratch = new GameController(state);
+  scratch.state = state;
+  const res = scratch.arrange(steps);
+  if (!res.ok) return { ok: false, error: res.error! };
+  return { ok: true, draft: { steps, future: [], fixed: Math.max(draft.fixed, steps.length - ECONOMY.buildMode.undoDepth) } };
+}
+
+export function undo(draft: Draft): Draft {
+  if (draft.steps.length <= draft.fixed) return draft;
+  return { ...draft, steps: draft.steps.slice(0, -1), future: [draft.steps.at(-1)!, ...draft.future] };
+}
+
+export function redo(draft: Draft): Draft {
+  const [step, ...future] = draft.future;
+  return step ? { ...draft, steps: [...draft.steps, step], future } : draft;
+}

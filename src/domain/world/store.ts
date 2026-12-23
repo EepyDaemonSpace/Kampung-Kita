@@ -19,7 +19,7 @@ export interface StoredBuilding {
   factory?: FactoryState;
 }
 
-export type StoreResult = { ok: true; state: GameState } | { ok: false; state: GameState; error: LayoutError | 'STORE_FULL' };
+export type StoreResult = { ok: true; state: GameState } | { ok: false; state: GameState; error: LayoutError | 'UNDER_CONSTRUCTION' | 'STORE_FULL' };
 
 /** Everything the player has, on the map or not: what counts toward limits and prices. */
 export const ownedBuildings = (state: Pick<GameState, 'world' | 'stored'>): PlacedBuilding[] => [

@@ -153,6 +153,7 @@ export function onMoveBuilding(c: GameController, command: Command<'MOVE_BUILDIN
 export function onRemoveBuilding(c: GameController, command: Command<'REMOVE_BUILDING'>): CommandResult {
   const res = removeBuilding(c.state, command.buildingInstanceId);
   if (!res.ok) return { ok: false, error: res.error };
+  c.arranged = null;
   c.removal = { at: c.state.lastSimAt, state: c.state, buildingId: command.buildingInstanceId, refund: res.refund, returned: res.returned };
   c.state = res.state;
   c.notifyState();
@@ -230,7 +231,45 @@ export function onLogging(c: GameController, command: Command<'START_LOGGING' | 
   return { ok: true };
 }
 
+/** Build mode's Done: the whole draft as one change, one save and one undo (GDD v4 §4.11). */
+export function onCommitLayout(c: GameController, command: Command<'COMMIT_LAYOUT'>): CommandResult {
+  const before = c.state;
+  const result = c.arrange(command.steps);
+  if (!result.ok) return result;
+  c.removal = null;
+  // the one notify: houses earn what the new surroundings give only now
+  c.notifyState();
+  c.arranged = { at: before.lastSimAt, before, after: c.state };
+  return { ok: true };
+}
+
+/** Puts the town back as it was. What the clock has done since to buildings still standing is kept. */
+function undoLayout(c: GameController): CommandResult {
+  const { at, before, after } = c.arranged!;
+  const now = c.state;
+  if (now.lastSimAt - at > 10_000) return { ok: false, error: 'NOTHING_TO_UNDO' };
+  const merged = <T extends { buildingInstanceId: string }>(then: T[], current: T[]) =>
+    then.map((old) => current.find((x) => x.buildingInstanceId === old.buildingInstanceId) ?? old);
+  c.arranged = null;
+  c.state = {
+    ...now,
+    world: before.world,
+    stored: before.stored,
+    helped: before.helped,
+    nextInstanceSeq: before.nextInstanceSeq,
+    currency: now.currency - (after.currency - before.currency),
+    population: now.population - (after.population - before.population),
+    materials: Object.fromEntries(Object.entries(now.materials).map(([id, n]) => [id, n - ((after.materials[id] ?? 0) - (before.materials[id] ?? 0))])),
+    cropPlots: merged(before.cropPlots, now.cropPlots),
+    livestock: merged(before.livestock, now.livestock),
+    factories: merged(before.factories, now.factories),
+  };
+  c.notifyState();
+  return { ok: true };
+}
+
 export function onUndoRemove(c: GameController, _command: Command<'UNDO_REMOVE'>): CommandResult {
+  if (c.arranged) return undoLayout(c);
   const last = c.removal;
   if (!last || c.state.lastSimAt - last.at > 10_000) return { ok: false, error: 'NOTHING_TO_UNDO' };
   const building = last.state.world.buildings.find((b) => b.instanceId === last.buildingId)!;
