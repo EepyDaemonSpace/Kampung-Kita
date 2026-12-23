@@ -13,7 +13,7 @@ describe('footprint scale', () => {
     expect(footprintScale(undefined, { width: 3, height: 3 })).toBe(1);
   });
 
-  it('is the same for a long building turned on its side: the warung is not halved when rotated', () => {
+  it('is the same for a long building turned on its side: it is not halved when rotated', () => {
     const long = { width: 2, height: 1 };
     expect(footprintScale(long, long)).toBe(1);
     expect(footprintScale(long, { width: 1, height: 2 })).toBe(1);
@@ -41,15 +41,15 @@ describe('every building stands exactly on its plot', () => {
     const { default: metrics } = await import('@/assets/gen/metrics.json');
     const { default: bases } = await import('@/assets/gen/bases.json');
     const sizes = metrics as Record<string, { width: number; height: number; originX?: number; originY: number }>;
-    const measured = bases as Record<string, { texW: number; baseTex: number; cx: number; cy: number }>;
-    const skipped = ['bldg_scaffold', 'bldg_warung_lvl1', 'bldg_house_toraja', 'bldg_house_minang', 'bldg_pendopo'];
-    const buildings = Object.keys(sizes).filter((id) => id.startsWith('bldg_') && !skipped.includes(id));
+    const measured = bases as Record<string, { texW: number; baseTex: number; cx: number; cy: number; over: number }>;
+    const buildings = Object.keys(sizes).filter((id) => /^(bldg|up)_/.test(id));
     expect(buildings.length).toBeGreaterThan(30);
     for (const id of buildings) {
       const m = measured[id];
       expect(m, `${id} has not been measured: run base_audit.py --fix`).toBeDefined();
       const px = sizes[id].width / m.texW; // display px per texture px
       expect(Math.abs(m.baseTex * px - 128), `${id} base width`).toBeLessThanOrEqual(2);
+      expect(m.over * px, `${id} sticks out past its tile's left or right corner`).toBeLessThanOrEqual(1.5);
       expect(Math.abs(m.cx - (sizes[id].originX ?? 0.5) * m.texW) * px, `${id} anchor across`).toBeLessThanOrEqual(1.5);
       expect(Math.abs(m.cy - sizes[id].originY * (m.texW * (sizes[id].height / sizes[id].width))) * px, `${id} anchor down`).toBeLessThanOrEqual(1.5);
     }

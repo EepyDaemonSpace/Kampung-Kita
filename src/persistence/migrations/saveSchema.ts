@@ -4,6 +4,9 @@ import { crew } from '@/domain/town/workers';
 import { PARCEL_DEFINITIONS, WORLD_HEIGHT, WORLD_WIDTH } from '@/data/world/parcels';
 import { createStarterWorld, type GameState } from '@/domain/world/starterWorld';
 import { migrateStateV3ToV4 } from '@/persistence/migrations/v3ToV4';
+import { STARTER_BUILDINGS } from '@/data/buildings/starterBuildings';
+import { validateMove } from '@/domain/world/placement';
+import type { WorldState } from '@/domain/world/types';
 
 export const CURRENT_SAVE_SCHEMA_VERSION = 6;
 
@@ -334,6 +337,25 @@ function migrateWorldV2ToV3(world: unknown): unknown {
   return { ...(world as object), width: WORLD_WIDTH, height: WORLD_HEIGHT, terrain, unlockedCells, parcels };
 }
 
+/** The warung grew to 2x2 tiles: an older one takes the nearest free plot of that size, its own spot first. */
+function widenWarung(world: WorldState): WorldState {
+  const old = world.buildings.find((b) => b.definitionId === 'warung' && (b.footprint.width < 2 || b.footprint.height < 2));
+  if (!old) return world;
+  const def = STARTER_BUILDINGS.warung;
+  for (let distance = 0; distance < world.width + world.height; distance++) {
+    for (let dx = -distance; dx <= distance; dx++) {
+      for (const dy of [distance - Math.abs(dx), Math.abs(dx) - distance]) {
+        const originX = old.originX + dx;
+        const originY = old.originY + dy;
+        if (!validateMove(world, def, old.instanceId, originX, originY).valid) continue;
+        const moved = { ...old, originX, originY, footprint: { ...def.footprint } };
+        return { ...world, buildings: world.buildings.map((b) => (b === old ? moved : b)) };
+      }
+    }
+  }
+  return world; // no room anywhere: it stays as saved
+}
+
 export function parseAndMigrateSave(
   raw: unknown,
 ): { ok: true; payload: SavePayload } | { ok: false; error: string } {
@@ -394,5 +416,6 @@ export function parseAndMigrateSave(
   const { data } = parsed;
   if (!data.state.food.at) data.state.food = { ...data.state.food, at: data.state.lastSimAt };
   data.state.taxAt ||= data.state.lastSimAt;
+  data.state.world = widenWarung(data.state.world as WorldState) as typeof data.state.world;
   return { ok: true, payload: data };
 }

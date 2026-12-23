@@ -121,7 +121,7 @@ export const SPRITE_MANIFEST: Record<string, SpriteAssetDefinition> = {
   bldg_bakery: sprite('bldg_bakery', bldgBakeryUrl, { width: 2, height: 2 }),
   bldg_snack_workshop: sprite('bldg_snack_workshop', bldgSnackWorkshopUrl, { width: 2, height: 2 }),
   bldg_food_workshop: sprite('bldg_food_workshop', bldgFoodWorkshopUrl, { width: 2, height: 2 }),
-  bldg_warung_lvl1: sprite('bldg_warung_lvl1', bldgWarungLvl1Url, { width: 2, height: 1 }),
+  bldg_warung_lvl1: sprite('bldg_warung_lvl1', bldgWarungLvl1Url, { width: 2, height: 2 }),
   bldg_market_stall: sprite('bldg_market_stall', bldgMarketStallUrl, { width: 2, height: 2 }),
   bldg_civic_hall: sprite('bldg_civic_hall', bldgCivicHallUrl, { width: 2, height: 2 }),
   bldg_storage: sprite('bldg_storage', bldgStorageUrl, { width: 2, height: 2 }),

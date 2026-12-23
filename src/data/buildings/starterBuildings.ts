@@ -89,7 +89,6 @@ export const STARTER_BUILDINGS: Record<string, BuildingDefinition> = Object.from
   }),
   define('rumah', 'residential', b.rumah.cost, b.rumah.level),
   define('warung', 'commercial', b.warung.cost, b.warung.level, {
-    footprint: { width: 2, height: 1 },
     maxCount: 1,
   }),
   define('sumur', 'civic', b.sumur.cost, b.sumur.level, { footprint: tile }),

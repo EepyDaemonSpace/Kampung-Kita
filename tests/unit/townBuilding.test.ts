@@ -137,7 +137,7 @@ describe('placement pays, and never punishes', () => {
       definitionId,
       originX,
       originY,
-      footprint: { width, height: width === 2 && definitionId === 'warung' ? 1 : width },
+      footprint: { width, height: width },
       placedAt: NOW,
       readyAt: NOW,
       level: 1,

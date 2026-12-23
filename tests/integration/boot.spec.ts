@@ -698,7 +698,7 @@ test('every empty field asks what to sow, and "plant all" repeats the last crop 
 test('a tap on a roof opens that building', async ({ page }) => {
   const errors = await openTown(page);
   const house = await tile(page, 6, 3);
-  await page.mouse.click(house.x, house.y - 55); // well above the ground it stands on
+  await page.mouse.click(house.x, house.y - 30); // on the roof, above the ground it stands on
   await expect(page.getByTestId('house-status')).toBeVisible();
   expect(errors).toEqual([]);
 });

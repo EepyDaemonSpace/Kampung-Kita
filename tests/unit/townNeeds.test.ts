@@ -63,7 +63,7 @@ describe('civic needs', () => {
 
   it('an unhappy town cannot take new homes until it is fed', () => {
     const c = start({ food: { value: 0, at: NOW }, population: 20 }); // room under the limit
-    expect(c.dispatch({ type: 'PLACE_BUILDING', definitionId: 'rumah', originX: 7, originY: 7, timestampMs: NOW })).toMatchObject({ ok: false, error: 'TOWN_UNHAPPY' });
+    expect(c.dispatch({ type: 'PLACE_BUILDING', definitionId: 'rumah', originX: 8, originY: 7, timestampMs: NOW })).toMatchObject({ ok: false, error: 'TOWN_UNHAPPY' });
   });
 });
 
