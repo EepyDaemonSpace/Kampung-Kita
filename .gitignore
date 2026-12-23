@@ -3,7 +3,7 @@ dist/
 dist-single/
 test-results/
 # browser tests save screenshots here
-production/
+/production/
 .env
 .env.local
 .env.*.local
