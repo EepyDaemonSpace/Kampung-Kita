@@ -61,6 +61,7 @@ export type GameCommand =
       type: 'REMOVE_BUILDING';
       buildingInstanceId: string;
     }
+  | { type: 'REPLACE_BUILDING'; buildingInstanceId: string; definitionId: string; keep: boolean; timestampMs: number }
   | {
       type: 'UPGRADE_HOUSE';
       buildingInstanceId: string;
@@ -379,6 +380,8 @@ export class GameController {
         return world.onMoveBuilding(this, command);
       case 'REMOVE_BUILDING':
         return world.onRemoveBuilding(this, command);
+      case 'REPLACE_BUILDING':
+        return world.onReplaceBuilding(this, command);
       case 'UPGRADE_HOUSE':
         return world.onUpgradeHouse(this, command);
       case 'START_LOGGING':

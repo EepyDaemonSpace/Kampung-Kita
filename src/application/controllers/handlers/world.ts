@@ -1,4 +1,5 @@
-import { ownedBuildings } from '@/domain/world/store';
+import { ownedBuildings, storeBuilding } from '@/domain/world/store';
+import { busyReason, removeBuilding, sellBuilding } from '@/domain/world/sell';
 import { moveBuilding, turnBuilding, type LayoutResult } from '@/domain/world/layout';
 import { landmarkLocked, prestigeLocked } from '@/domain/projects/projects';
 import { perkLocked } from '@/domain/world/perks';
@@ -150,71 +151,35 @@ export function onMoveBuilding(c: GameController, command: Command<'MOVE_BUILDIN
 }
 
 export function onRemoveBuilding(c: GameController, command: Command<'REMOVE_BUILDING'>): CommandResult {
-  const bldg = c.state.world.buildings.find(
-    (b) => b.instanceId === command.buildingInstanceId,
-  );
-  if (!bldg) return { ok: false, error: 'BUILDING_NOT_FOUND' };
-
-  const factory = c.state.factories.find(
-    (f) => f.buildingInstanceId === bldg.instanceId,
-  );
-  if (factory && factory.jobs.length > 0) {
-    return { ok: false, error: 'FACTORY_NOT_IDLE' };
-  }
-  const herd = c.state.livestock.find((l) => l.buildingInstanceId === bldg.instanceId);
-  if (herd?.animals.some((a) => a.status !== 'IDLE')) {
-    return { ok: false, error: 'ANIMALS_BUSY' };
-  }
-
-  const def = STARTER_BUILDINGS[bldg.definitionId];
-  const populationLoss = def?.category === 'residential' ? residentsOf(bldg) : 0;
-  const population = c.state.population - populationLoss;
-  // A house cannot go while a workshop or field still depends on its people.
-  const others = c.state.world.buildings.filter((b) => b.instanceId !== bldg.instanceId);
-  const overfull =
-    populationCap(others) < populationCap(c.state.world.buildings) &&
-    population > populationCap(others);
-  const stranded =
-    overfull ||
-    (populationLoss > 0 &&
-    others.some(
-      (b) => (STARTER_BUILDINGS[b.definitionId]?.requiresPopulation ?? 0) > population,
-    ));
-  if (stranded) return { ok: false, error: 'PEOPLE_NEEDED' };
-  // a free field pays nothing back, or placing and removing it would mint koin
-  const free =
-    bldg.definitionId === 'sawah' &&
-    ownedBuildings(c.state).filter((b) => b.definitionId === 'sawah').length <= ECONOMY.founding.freeSawah;
-  const unbuilt = bldg.level === 1 && !isBuilt(bldg, c.state.lastSimAt);
-  const refund = unbuilt ? (bldg.spent?.koin ?? 0) : def && !free ? Math.floor(def.cost * 0.5) : 0;
-  const returned = unbuilt ? (bldg.spent?.materials ?? {}) : {};
-  c.removal = { at: c.state.lastSimAt, state: c.state, buildingId: bldg.instanceId, refund, returned };
-
-  c.state = {
-    ...c.state,
-    currency: c.state.currency + refund,
-    materials: Object.entries(returned).reduce((m, [id, amount]) => ({ ...m, [id]: (m[id] ?? 0) + amount }), c.state.materials),
-    population,
-    // the neighbour who helped here is free to help elsewhere
-    helped: c.state.helped.filter((id) => id !== bldg.instanceId),
-    cropPlots: c.state.cropPlots.filter(
-      (p) => p.buildingInstanceId !== bldg.instanceId,
-    ),
-    livestock: c.state.livestock.filter(
-      (l) => l.buildingInstanceId !== bldg.instanceId,
-    ),
-    factories: c.state.factories.filter(
-      (f) => f.buildingInstanceId !== bldg.instanceId,
-    ),
-    world: {
-      ...c.state.world,
-      buildings: c.state.world.buildings.filter(
-        (b) => b.instanceId !== bldg.instanceId,
-      ),
-    },
-  };
+  const res = removeBuilding(c.state, command.buildingInstanceId);
+  if (!res.ok) return { ok: false, error: res.error };
+  c.removal = { at: c.state.lastSimAt, state: c.state, buildingId: command.buildingInstanceId, refund: res.refund, returned: res.returned };
+  c.state = res.state;
   c.notifyState();
   return { ok: true };
+}
+
+/** Another building of the same kind and size on the same spot; the old one is traded in or kept (GDD v4 §4.11). */
+export function onReplaceBuilding(c: GameController, command: Command<'REPLACE_BUILDING'>): CommandResult {
+  const before = c.state;
+  const old = before.world.buildings.find((b) => b.instanceId === command.buildingInstanceId);
+  const def = STARTER_BUILDINGS[command.definitionId];
+  if (!old || !def) return { ok: false, error: 'BUILDING_NOT_FOUND' };
+  const sameSize = def.footprint.width * def.footprint.height === old.footprint.width * old.footprint.height;
+  if (def.id === old.definitionId || def.category !== STARTER_BUILDINGS[old.definitionId]?.category || !sameSize) {
+    return { ok: false, error: 'WRONG_KIND' };
+  }
+  const busy = busyReason(before, old.instanceId);
+  if (busy) return { ok: false, error: busy };
+  const gone = command.keep ? storeBuilding(before, old.instanceId) : sellBuilding(before, old.instanceId, ECONOMY.buildMode.tradeIn);
+  if (!gone.ok) return { ok: false, error: gone.error };
+
+  // the new one is bought and built like any other; refused, the old one stays
+  c.state = gone.state;
+  const placed = onPlaceBuilding(c, { type: 'PLACE_BUILDING', definitionId: def.id, originX: old.originX, originY: old.originY, timestampMs: command.timestampMs });
+  if (!placed.ok) c.state = before;
+  else c.removal = null;
+  return placed;
 }
 
 export function onUpgradeHouse(c: GameController, command: Command<'UPGRADE_HOUSE'>): CommandResult {

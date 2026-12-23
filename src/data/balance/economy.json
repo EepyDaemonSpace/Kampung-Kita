@@ -338,5 +338,5 @@
 
   "healthy": { "quietFrom": 21, "quietUntil": 7, "breakAfterMinutes": 90 },
 
-  "buildMode": { "undoDepth": 30, "storeSlots": 20 }
+  "buildMode": { "undoDepth": 30, "storeSlots": 20, "sellBack": 0.5, "tradeIn": 0.5 }
 }
