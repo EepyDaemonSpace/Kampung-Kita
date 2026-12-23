@@ -186,9 +186,12 @@ export class WorldScene extends Phaser.Scene {
   private viewSize = { width: 0, height: 0 };
   private unsubEvents?: () => void;
 
-  constructor(controller: GameController) {
+  private onArtReady?: () => void;
+
+  constructor(controller: GameController, onArtReady?: () => void) {
     super({ key: 'WorldScene' });
     this.controller = controller;
+    this.onArtReady = onArtReady;
   }
 
   /** The town on screen: in build mode, as the draft would leave it. */
@@ -208,7 +211,7 @@ export class WorldScene extends Phaser.Scene {
     this.sites = new Set();
     this.chimneys = new Map();
     this.speech = undefined;
-    this.loadManifestImages();
+    const manifestArt = this.loadManifestImages();
 
     this.tiles = [];
     this.drawnTerrain = [];
@@ -236,7 +239,10 @@ export class WorldScene extends Phaser.Scene {
     const cam = this.cameras.main;
     cam.setBackgroundColor(SEA_COLOR);
     const { world: map } = this.state();
-    const island = drawIsland(this, map.width, map.height, useGameStore.getState().reducedMotion, () => this.growForest());
+    const island = drawIsland(this, map.width, map.height, useGameStore.getState().reducedMotion, () => {
+      this.growForest();
+      void manifestArt.then(() => this.onArtReady?.());
+    });
     // the view stays over the island and its sea, so the town cannot be dragged out of sight
     cam.setBounds(island.x, island.y, island.width, island.height);
     const center = gridToScreen(5, 5);
@@ -590,7 +596,7 @@ export class WorldScene extends Phaser.Scene {
     });
   }
 
-  private loadManifestImages(): void {
+  private loadManifestImages(): Promise<unknown> {
     const assets = [
       ...Object.values(SPRITE_MANIFEST).map((a) => [a.textureKey, a.url] as const),
       ...Object.entries(WORLD_TEXTURES),
@@ -598,8 +604,12 @@ export class WorldScene extends Phaser.Scene {
     for (const sheet of VILLAGER_SHEETS) this.loadSheet(sheet);
     this.loadSheet(CHOP);
 
-    for (const [key, url] of assets) {
+    const settled = assets.map(([key, url]) => {
       const img = new Image();
+      const done = new Promise((resolve) => {
+        img.addEventListener('load', resolve);
+        img.addEventListener('error', resolve);
+      });
       img.onload = () => {
         if (!this.sys || !this.sys.isActive() || !this.textures) return;
         if (this.textures.exists(key)) {
@@ -621,7 +631,9 @@ export class WorldScene extends Phaser.Scene {
         }
       };
       img.src = url;
-    }
+      return done;
+    });
+    return Promise.all(settled);
   }
 
   private loadSheet(sheet: VillagerSheet): void {

@@ -44,6 +44,7 @@ async function openTown(page: Page, materials: Record<string, number> = {}, patc
   );
   await page.goto(URL);
   await expect(page.getByTestId('hud-level')).toContainText(String(save.state.level), { timeout: 40_000 }); // drawn in software, loading is slow
+  await expect(page.locator('#splash')).toHaveCount(0, { timeout: 40_000 }); // it covers the map until the art is in
   await page.waitForTimeout(1000);
   // the long absence shows a summary first
   const summary = page.getByTestId('btn-offline-ok');

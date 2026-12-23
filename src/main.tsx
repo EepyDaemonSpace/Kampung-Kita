@@ -2,6 +2,7 @@ import '@/ui/ui.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
+import { hideSplash } from './app/splash';
 import { acquireSaveLock } from './persistence/save-lock';
 import { AlreadyOpen } from './ui/panels/AlreadyOpen';
 
@@ -10,7 +11,11 @@ if (!rootEl) {
   throw new Error('Missing #root element');
 }
 
+// a picture that never arrives must not keep the player out
+window.setTimeout(hideSplash, 8000);
+
 void acquireSaveLock().then((owned) => {
+  if (!owned) hideSplash();
   createRoot(rootEl).render(<StrictMode>{owned ? <App /> : <AlreadyOpen />}</StrictMode>);
 });
 

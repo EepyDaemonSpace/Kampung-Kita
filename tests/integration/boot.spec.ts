@@ -828,3 +828,8 @@ test('the Kepeng shop asks twice, changes looks only, and caps the jamu', async 
   await page.screenshot({ path: 'production/qa/evidence/phase9/styled-town.png' });
   expect(errors).toEqual([]);
 });
+
+test('the splash screen leaves once the town is ready', async ({ page }) => {
+  await page.goto(URL);
+  await expect(page.locator('#splash')).toHaveCount(0, { timeout: 10000 });
+});

@@ -34,6 +34,7 @@ import { SettingsModal } from '@/ui/panels/SettingsModal';
 import { useGameStore } from '@/ui/stores/useGameStore';
 import { BuildModeBar } from '@/ui/hud/BuildModeBar';
 import { healthyPlay } from '@/app/reminders';
+import { hideSplash } from '@/app/splash';
 import { readyThings } from '@/domain/town/ready';
 
 export function App(): React.ReactElement {
@@ -194,7 +195,8 @@ export function App(): React.ReactElement {
 
     // Hydrate guest save from IndexedDB & apply bounded offline progression
     let disposed = false;
-    void saveManager.loadGame().then((loaded) => {
+    const saveRead = saveManager.loadGame();
+    void saveRead.then((loaded) => {
       if (disposed) return;
       void syncOnline(loaded && createSavePayload(loaded.state, loaded.revision, loaded.savedAt)).finally(() => (synced = true));
       if (!loaded) return;
@@ -227,7 +229,8 @@ export function App(): React.ReactElement {
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
 
-    const scene = new WorldScene(controller);
+    // the splash leaves once both the town and its pictures are here
+    const scene = new WorldScene(controller, () => void saveRead.finally(hideSplash));
     const game = new Phaser.Game({
       type: Phaser.AUTO,
       parent,
