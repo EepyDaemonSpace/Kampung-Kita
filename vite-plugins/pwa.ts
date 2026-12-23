@@ -60,7 +60,11 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || new URL(request.url).origin !== location.origin) return;
-  event.respondWith(caches.match(request, { ignoreSearch: true, ignoreVary: true }).then((hit) => hit ?? fetch(request)));
+  const cached = () => caches.match(request, { ignoreSearch: true, ignoreVary: true });
+  // the page comes from the network when there is one, so a new build shows at once; its files are named by content.
+  // shortcut: a very slow network is waited for; add a timeout if that is ever felt
+  if (request.mode === 'navigate') event.respondWith(fetch(request).then((res) => (res.ok ? res : cached().then((hit) => hit ?? res)), () => cached()));
+  else event.respondWith(cached().then((hit) => hit ?? fetch(request)));
 });
 `,
       });
