@@ -43,7 +43,7 @@ const COMMAND_SOUNDS: Partial<Record<GameCommand['type'], SoundEffectId>> = {
   ACCEPT_HAJATAN: 'tap', DELIVER_COURSE: 'motorbike', CLAIM_DISTRICT: 'level_up', BUY_BOOST: 'sale', BUY_BUILDER: 'sale', BUY_STORAGE: 'upgrade', BUY_KEPENG_SLOT: 'upgrade',
   FEED_TOWN: 'collect', COLLECT_TAX: 'sale', TOGGLE_RUNNING: 'tap', UPGRADE_BUILDING: 'upgrade',
   SAIL: 'train', UNLOAD_BOAT: 'collect', CELEBRATE: 'sale', PADDLE: 'collect',
-  UPGRADE_LUMBUNG: 'upgrade', BUY_SLOT: 'upgrade', SHARPEN_AXE: 'upgrade', USE_JAMU: 'upgrade',
+  UPGRADE_LUMBUNG: 'upgrade', BUY_SLOT: 'upgrade', SHARPEN_AXE: 'upgrade', BUY_TOOL: 'upgrade', USE_JAMU: 'upgrade',
   COLLECT_ANIMAL_PRODUCT: 'collect', LOAD_WAGON: 'collect', UNLOAD_TRAIN: 'collect',
   FEED_ANIMAL: 'plant', START_PRODUCTION: 'plant',
   SKIP_ORDER: 'tap', SWAP_WAGON: 'tap', CANCEL_JOB: 'tap',

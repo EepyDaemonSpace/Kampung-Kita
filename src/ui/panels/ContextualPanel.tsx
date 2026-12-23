@@ -14,11 +14,12 @@ import { getItemCount } from '@/domain/inventory/inventory';
 import { planting, soilMatters, startSoil } from '@/domain/season/fieldRules';
 import { isBuilt } from '@/domain/town/construction';
 import { crew, staffed } from '@/domain/town/workers';
-import { woodcutters } from '@/domain/forest/logging';
 import { CrewSection } from '@/ui/panels/CrewSection';
 import { HouseSection } from '@/ui/panels/HouseSection';
 import { STARTER_LIVESTOCK } from '@/domain/livestock/livestock';
 import { formatTime } from '@/shared/formatTime';
+import { FunctionCard } from '@/ui/panels/FunctionCard';
+import { HutSection } from '@/ui/panels/HutSection';
 import { WorkshopSection } from '@/ui/panels/WorkshopSection';
 import { useGameStore } from '@/ui/stores/useGameStore';
 import { Icon, Panel } from '@/ui/theme';
@@ -137,12 +138,16 @@ export function ContextualPanel(): React.ReactElement | null {
       ? Math.min(100, ((snapshot.lastSimAt - plot.plantedAt) / Math.max(1, plot.readyAt - plot.plantedAt)) * 100)
       : null;
 
+  // what is planted: its picture takes the sheet's medallion and its name sits by the state
+  const planted = plot && plot.status !== 'EMPTY' ? (plot.cropId ?? plot.lastCrop) : undefined;
+  const plantedArt = planted ? ITEM_ICONS[planted] : undefined;
+
   return (
     <Panel
       testId="contextual-panel"
       compact={Boolean(plot)}
       title={def ? t(locale, def.nameKey) : building.definitionId}
-      art={SPRITE_MANIFEST[def?.assetKey ?? '']?.url}
+      art={plantedArt || SPRITE_MANIFEST[def?.assetKey ?? '']?.url}
       onClose={() => setSelectedTile(null, null)}
     >
       {!built && (
@@ -157,17 +162,20 @@ export function ContextualPanel(): React.ReactElement | null {
           )}
         </div>
       )}
+      {/* a building with no sheet of its own says what it is for */}
+      {built && <FunctionCard building={building} />}
       {built && building.definitionId === 'rumah' && <HouseSection house={building} />}
-      {built && building.definitionId === 'rumah_penebang' && (
-        <div className="kk-card" data-testid="hut-effect">
-          {t(locale, 'hut.effect')} ({woodcutters(snapshot.world, snapshot.extraCrew)})
-        </div>
-      )}
+      {built && building.definitionId === 'rumah_penebang' && <HutSection building={building} run={run} />}
 
       {built && plot && (
         <>
           <div className="kk-card column" data-testid="field-status">
             <div className="kk-bottom">
+              {planted && (
+                <span className="kk-tag good" data-testid="field-crop">
+                  {plantedArt && <img src={plantedArt} alt="" />} {goodName(locale, planted)}
+                </span>
+              )}
               <strong>{t(locale, `field.${plot.status}`)}</strong>
               {plot.status === 'GROWING' && plot.readyAt && (
                 <span className="kk-time">
@@ -179,7 +187,7 @@ export function ContextualPanel(): React.ReactElement | null {
               )}
               {cycleOn(snapshot) && plot.status === 'EMPTY' && (
                 <span className="kk-tag" title={t(locale, isNight(snapshot.lastSimAt) ? 'clock.night.crops' : 'clock.day.crops')}>
-                  <span aria-hidden="true">{isNight(snapshot.lastSimAt) ? '🌙' : '☀️'}</span> {isNight(snapshot.lastSimAt) ? '−' : '+'}
+                  <Icon name={isNight(snapshot.lastSimAt) ? 'moon' : 'sun'} size={20} /> {isNight(snapshot.lastSimAt) ? '−' : '+'}
                   {Math.round(Math.abs(1 - cropCycleFactor(snapshot)) * 100)}%
                 </span>
               )}

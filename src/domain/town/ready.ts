@@ -34,7 +34,8 @@ export function restartable(state: GameState): GameCommand[] {
       recipe !== undefined &&
       state.level >= recipe.unlockLevel &&
       f.jobs.length < slotsOf(state, f) &&
-      recipe.inputs.every((i) => getItemCount(state.inventory, i.itemId) >= i.quantity);
+      recipe.inputs.every((i) => getItemCount(state.inventory, i.itemId) >= i.quantity) &&
+      Object.entries(recipe.materialInputs).every(([id, amount]) => (state.materials[id] ?? 0) >= amount);
     return can && working(f.buildingInstanceId) ? [{ type: 'START_PRODUCTION', buildingInstanceId: f.buildingInstanceId, recipeId: recipe.id, timestampMs: now }] : [];
   });
   return [...feeds, ...jobs];

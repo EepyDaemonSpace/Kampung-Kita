@@ -6,12 +6,25 @@ const ASSET: Record<string, string> = {
   sawah: 'sawah',
   rumah: 'bldg_house_lvl1',
   warung: 'bldg_warung_lvl1',
+  rumah_lurah: 'bldg_rumah_lurah',
+  bengkel_bangunan: 'bldg_bengkel_bangunan',
   lumbung: 'bldg_storage',
   rumah_penebang: 'bldg_penebang',
   sumur: 'deco_sumur',
   gardu: 'bldg_gardu',
+  deco_air_mancur: 'deco_air_mancur',
+  deco_patung: 'deco_patung',
+  deco_gong: 'deco_gong',
+  shop_piala_kayu: 'deco_piala_kayu',
+  shop_piala_bata: 'deco_piala_bata',
+  shop_piala_perunggu: 'deco_piala_perunggu',
+  shop_piala_perak: 'deco_piala_perak',
+  shop_piala_emas: 'deco_piala_emas',
+  menara_air: 'bldg_menara_air',
+  klinik: 'bldg_klinik',
   shop_penjor: 'deco_penjor',
   shop_gazebo: 'deco_gazebo',
+  landmark_jembatan: 'landmark_jembatan',
   landmark_gapura: 'landmark_gapura',
   landmark_alun_alun: 'landmark_alun_alun',
   landmark_stasiun: 'landmark_stasiun',
@@ -77,7 +90,6 @@ export const STARTER_BUILDINGS: Record<string, BuildingDefinition> = Object.from
   }),
   define('rumah', 'residential', b.rumah.cost, b.rumah.level),
   define('warung', 'commercial', b.warung.cost, b.warung.level, {
-    footprint: { width: 2, height: 1 },
     maxCount: 1,
   }),
   define('sumur', 'civic', b.sumur.cost, b.sumur.level, { footprint: tile }),
@@ -86,7 +98,9 @@ export const STARTER_BUILDINGS: Record<string, BuildingDefinition> = Object.from
   define('deco_clock', 'decoration', b.deco_clock.cost, b.deco_clock.level, { footprint: tile, minRank: 'kota_kecil' }),
   define('deco_lantern', 'decoration', b.deco_lantern.cost, b.deco_lantern.level, { footprint: tile, minRank: 'desa' }),
   define('deco_penjor_merah', 'decoration', b.deco_penjor_merah.cost, b.deco_penjor_merah.level, { footprint: tile, minRank: 'kecamatan' }),
-  define('gardu', 'civic', b.gardu.cost, b.gardu.level, { maxCount: b.gardu.max }),
+  ...(['deco_air_mancur', 'deco_patung', 'deco_gong'] as const).map((id) => define(id, 'decoration', b[id].cost, b[id].level, { footprint: tile })),
+  define('gardu', 'civic', b.gardu.cost, b.gardu.level, { maxCount: b.gardu.max, footprint: { width: b.gardu.tiles, height: b.gardu.tiles } }),
+  define('menara_air', 'civic', b.menara_air.cost, b.menara_air.level, { maxCount: b.menara_air.max, materialCost: b.menara_air.materials }),
   define('rumah_penebang', 'civic', b.rumah_penebang.cost, b.rumah_penebang.level, {
     maxCount: b.rumah_penebang.max,
     materialCost: b.rumah_penebang.materials,
@@ -99,7 +113,8 @@ export const STARTER_BUILDINGS: Record<string, BuildingDefinition> = Object.from
     define(a.building, 'livestock', a.cost, a.level, { maxCount: 1 }),
   ),
   ...Object.entries(ECONOMY.community).map(([id, c]) =>
-    define(id, 'civic', c.cost, c.level, { maxCount: 1 }),
+    // a few stand on a bigger plot than the usual 2x2, so the picture is not dwarfed by its neighbours
+    define(id, 'civic', c.cost, c.level, { maxCount: 1, ...((c as { tiles?: number }).tiles ? { footprint: { width: (c as { tiles: number }).tiles, height: (c as { tiles: number }).tiles } } : {}) }),
   ),
   ...Object.values(ECONOMY.park).map((a) => define(a.building, 'livestock', a.cost, a.level, { maxCount: 1 })),
   define('road', 'infrastructure', b.road.cost, b.road.level, {
@@ -111,8 +126,9 @@ export const STARTER_BUILDINGS: Record<string, BuildingDefinition> = Object.from
   ),
   // what a finished town project leaves behind: free, one of each, looks only
   ...(['landmark_gapura', 'landmark_alun_alun', 'landmark_stasiun', 'landmark_candi'] as const).map((id) => define(id, 'decoration', b[id].cost, b[id].level, { maxCount: 1 })),
+  define('landmark_jembatan', 'decoration', b.landmark_jembatan.cost, b.landmark_jembatan.level, { maxCount: 1, footprint: { width: 6, height: 3 } }),
   // from the Kepeng shop: looks only, so their ids stay out of the decorations houses count
-  ...(['shop_penjor', 'shop_gazebo', 'shop_bendera', 'shop_gapura'] as const).map((id) => define(id, 'decoration', b[id].cost, b[id].level, { footprint: tile })),
+  ...(['shop_penjor', 'shop_gazebo', 'shop_bendera', 'shop_gapura', 'shop_piala_kayu', 'shop_piala_bata', 'shop_piala_perunggu', 'shop_piala_perak', 'shop_piala_emas'] as const).map((id) => define(id, 'decoration', b[id].cost, b[id].level, { footprint: tile })),
 ]);
 
 /** The definition as it applies right now: a house costs more the more there are. */

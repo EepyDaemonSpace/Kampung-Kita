@@ -1,10 +1,10 @@
 import { Stars } from '@/ui/Stars';
 import React from 'react';
 import { PORTRAITS } from '@/data/assets/itemIcons';
-import { goodName, Meter, Reward, Slot } from '@/ui/game';
+import { EarlyNote, goodName, Meter, Reward, Slot } from '@/ui/game';
 import { ECONOMY } from '@/data/balance/economy';
 import { t } from '@/data/localization/strings';
-import { offersFor } from '@/domain/contracts/contracts';
+import { contractEarlyLeft, offersFor } from '@/domain/contracts/contracts';
 import { getItemCount, specialNeeded } from '@/domain/inventory/inventory';
 import { RESIDENTS, residentId } from '@/domain/orders/orders';
 import { trustLevel, trustMatters } from '@/domain/trust/trust';
@@ -63,6 +63,7 @@ export function NeighboursSection(): React.ReactElement | null {
                 <span className="kk-time">
                   <Icon name="timer" size={16} /> {active ? formatTime(active.expiresAt - snapshot.lastSimAt) : `${contract.days} ${t(locale, 'contract.days')}`}
                 </span>
+                {active ? <EarlyNote ms={contractEarlyLeft(active, snapshot.lastSimAt)} /> : null}
                 {active ? (
                   <button
                     type="button"

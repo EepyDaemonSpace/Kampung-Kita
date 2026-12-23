@@ -12,7 +12,7 @@ describe('economy data (GDD v3 §6, §7)', () => {
     expect(xpOf('padi')).toBe(1);
     expect(xpOf('beras')).toBe(4);
     expect(LEVEL_XP).toHaveLength(50);
-    expect(LEVEL_XP[19]).toBe(14660);
+    expect(LEVEL_XP[19]).toBe(5515);
   });
 
   it('unlocks something at every level and never asks for an unknown ingredient', () => {

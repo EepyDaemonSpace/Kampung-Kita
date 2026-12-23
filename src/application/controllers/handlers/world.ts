@@ -1,16 +1,20 @@
-import { landmarkLocked } from '@/domain/projects/projects';
+import { ownedBuildings, storeBuilding } from '@/domain/world/store';
+import { busyReason, removeBuilding, sellBuilding } from '@/domain/world/sell';
+import { moveBuilding, moveGroup, turnBuilding, type LayoutResult } from '@/domain/world/layout';
+import { landmarkLocked, prestigeLocked } from '@/domain/projects/projects';
+import { perkLocked } from '@/domain/world/perks';
 /** Commands for placing, moving and removing buildings, and logging. */
 import { ECONOMY } from '@/data/balance/economy';
 import { buildingFor, STARTER_BUILDINGS, buildCost } from '@/data/buildings/starterBuildings';
 import { createEmptyPlot } from '@/domain/farming/farming';
 import { createLivestockState } from '@/domain/livestock/livestock';
-import { haulLogs, isFertile, PATCH, patchAt, sharpenAxe, startLogging } from '@/domain/forest/logging';
+import { buyTool, haulLogs, isFertile, PATCH, patchAt, sharpenAxe, startLogging } from '@/domain/forest/logging';
 import { helperSlots } from '@/domain/trust/trust';
 import { buildPlan, isBuilt, queueStart, extraBuilders } from '@/domain/town/construction';
 import { needsMet, nextStage, residentsOf } from '@/domain/town/needs';
 import { createFactoryState } from '@/domain/production/production';
 import { populationCap } from '@/domain/town/town';
-import { getFootprintCells, isCellOccupied, validateMove, validatePlacement } from '@/domain/world/placement';
+import { getFootprintCells, isCellOccupied, validatePlacement } from '@/domain/world/placement';
 import type { PlacedBuilding } from '@/domain/world/types';
 import { happiness, mood } from '@/domain/town/happiness';
 import type { Command, CommandResult, GameController } from '../gameController';
@@ -18,9 +22,12 @@ import type { Command, CommandResult, GameController } from '../gameController';
 export function onPlaceBuilding(c: GameController, command: Command<'PLACE_BUILDING'>): CommandResult {
   // a shop decoration is placed only once it has been bought
   if (command.definitionId.startsWith('shop_') && !c.state.owned.includes(command.definitionId)) return { ok: false, error: 'LOCKED' };
-  if (landmarkLocked(c.state, command.definitionId)) return { ok: false, error: 'LOCKED' };
-  const def = buildingFor(command.definitionId, c.state.world.buildings);
-  const cost = def ? buildCost(def, c.state.world.buildings) : 0;
+  if (landmarkLocked(c.state, command.definitionId) || prestigeLocked(c.state, command.definitionId) || perkLocked(c.state, command.definitionId)) return { ok: false, error: 'LOCKED' };
+  // stored buildings count too, or storing one would let a second be had
+  const owned = ownedBuildings(c.state);
+  const def = buildingFor(command.definitionId, owned);
+  const cost = def ? buildCost(def, owned) : 0;
+  if (def?.maxCount !== undefined && owned.filter((b) => b.definitionId === def.id).length >= def.maxCount) return { ok: false, error: 'MAX_COUNT_REACHED' };
   const validation = validatePlacement(
     c.state.world,
     def && { ...def, cost },
@@ -40,7 +47,7 @@ export function onPlaceBuilding(c: GameController, command: Command<'PLACE_BUILD
   // nobody moves to a town that cannot feed or look after the people it has
   if (def.id === 'rumah' && c.state.level >= ECONOMY.needs.foodLevel && mood(happiness(c.state)) === 'unhappy') return { ok: false, error: 'TOWN_UNHAPPY' };
 
-  const plan = buildPlan(c.state.world.buildings, def, command.timestampMs, extraBuilders(c.state));
+  const plan = buildPlan(owned, def, command.timestampMs, extraBuilders(c.state));
   const owed = Object.entries(plan.materials);
   if (owed.some(([id, amount]) => (c.state.materials[id] ?? 0) < amount)) return { ok: false, error: 'INSUFFICIENT_INPUTS' };
 
@@ -127,133 +134,57 @@ export function onPlaceBuilding(c: GameController, command: Command<'PLACE_BUILD
   return { ok: true, building };
 }
 
-export function onRotateBuilding(c: GameController, command: Command<'ROTATE_BUILDING'>): CommandResult {
-  const bldg = c.state.world.buildings.find(
-    (b) => b.instanceId === command.buildingInstanceId,
-  );
-  const def = bldg && STARTER_BUILDINGS[bldg.definitionId];
-  if (!bldg || !def) return { ok: false, error: 'BUILDING_NOT_FOUND' };
-  // Mirroring a long building turns its footprint too, so that must still fit.
-  const footprint = { width: bldg.footprint.height, height: bldg.footprint.width };
-  const check = validateMove(
-    c.state.world,
-    { ...def, footprint },
-    bldg.instanceId,
-    bldg.originX,
-    bldg.originY,
-  );
-  if (footprint.width !== footprint.height && !check.valid) return { ok: false, error: check.error };
-
-  c.state = {
-    ...c.state,
-    world: {
-      ...c.state.world,
-      buildings: c.state.world.buildings.map((b) =>
-        b.instanceId === bldg.instanceId ? { ...b, footprint, flipped: !b.flipped } : b,
-      ),
-    },
-  };
+/** Queues, herds and crops are keyed by instance, so they travel along. */
+function rearranged(c: GameController, result: LayoutResult): CommandResult {
+  if (!result.ok) return { ok: false, error: result.error };
+  c.state = { ...c.state, world: result.world };
   c.notifyState();
   return { ok: true };
+}
+
+export function onRotateBuilding(c: GameController, command: Command<'ROTATE_BUILDING'>): CommandResult {
+  return rearranged(c, turnBuilding(c.state.world, command.buildingInstanceId));
 }
 
 export function onMoveBuilding(c: GameController, command: Command<'MOVE_BUILDING'>): CommandResult {
-  const bldg = c.state.world.buildings.find(
-    (b) => b.instanceId === command.buildingInstanceId,
-  );
-  const def = bldg && STARTER_BUILDINGS[bldg.definitionId];
-  if (!bldg || !def) return { ok: false, error: 'BUILDING_NOT_FOUND' };
-  const check = validateMove(
-    c.state.world,
-    { ...def, footprint: bldg.footprint },
-    bldg.instanceId,
-    command.originX,
-    command.originY,
-  );
-  if (!check.valid) return { ok: false, error: check.error };
+  return rearranged(c, moveBuilding(c.state.world, command.buildingInstanceId, command.originX, command.originY));
+}
 
-  // Queues, herds and crops are keyed by instance, so they travel along.
-  c.state = {
-    ...c.state,
-    world: {
-      ...c.state.world,
-      buildings: c.state.world.buildings.map((b) =>
-        b.instanceId === bldg.instanceId
-          ? { ...b, originX: command.originX, originY: command.originY }
-          : b,
-      ),
-    },
-  };
+export function onRemoveBuilding(c: GameController, command: Command<'REMOVE_BUILDING'>): CommandResult {
+  const res = removeBuilding(c.state, command.buildingInstanceId);
+  if (!res.ok) return { ok: false, error: res.error };
+  c.arranged = null;
+  c.removal = { at: c.state.lastSimAt, state: c.state, buildingId: command.buildingInstanceId, refund: res.refund, returned: res.returned };
+  c.state = res.state;
   c.notifyState();
   return { ok: true };
 }
 
-export function onRemoveBuilding(c: GameController, command: Command<'REMOVE_BUILDING'>): CommandResult {
-  const bldg = c.state.world.buildings.find(
-    (b) => b.instanceId === command.buildingInstanceId,
-  );
-  if (!bldg) return { ok: false, error: 'BUILDING_NOT_FOUND' };
+export function onMoveGroup(c: GameController, command: Command<'MOVE_GROUP'>): CommandResult {
+  return rearranged(c, moveGroup(c.state.world, command.buildingInstanceIds, command.dx, command.dy));
+}
 
-  const factory = c.state.factories.find(
-    (f) => f.buildingInstanceId === bldg.instanceId,
-  );
-  if (factory && factory.jobs.length > 0) {
-    return { ok: false, error: 'FACTORY_NOT_IDLE' };
+/** Another building of the same kind and size on the same spot; the old one is traded in or kept (GDD v4 §4.11). */
+export function onReplaceBuilding(c: GameController, command: Command<'REPLACE_BUILDING'>): CommandResult {
+  const before = c.state;
+  const old = before.world.buildings.find((b) => b.instanceId === command.buildingInstanceId);
+  const def = STARTER_BUILDINGS[command.definitionId];
+  if (!old || !def) return { ok: false, error: 'BUILDING_NOT_FOUND' };
+  const sameSize = def.footprint.width * def.footprint.height === old.footprint.width * old.footprint.height;
+  if (def.id === old.definitionId || def.category !== STARTER_BUILDINGS[old.definitionId]?.category || !sameSize) {
+    return { ok: false, error: 'WRONG_KIND' };
   }
-  const herd = c.state.livestock.find((l) => l.buildingInstanceId === bldg.instanceId);
-  if (herd?.animals.some((a) => a.status !== 'IDLE')) {
-    return { ok: false, error: 'ANIMALS_BUSY' };
-  }
+  const busy = busyReason(before, old.instanceId);
+  if (busy) return { ok: false, error: busy };
+  const gone = command.keep ? storeBuilding(before, old.instanceId) : sellBuilding(before, old.instanceId, ECONOMY.buildMode.tradeIn);
+  if (!gone.ok) return { ok: false, error: gone.error };
 
-  const def = STARTER_BUILDINGS[bldg.definitionId];
-  const populationLoss = def?.category === 'residential' ? residentsOf(bldg) : 0;
-  const population = c.state.population - populationLoss;
-  // A house cannot go while a workshop or field still depends on its people.
-  const others = c.state.world.buildings.filter((b) => b.instanceId !== bldg.instanceId);
-  const overfull =
-    populationCap(others) < populationCap(c.state.world.buildings) &&
-    population > populationCap(others);
-  const stranded =
-    overfull ||
-    (populationLoss > 0 &&
-    others.some(
-      (b) => (STARTER_BUILDINGS[b.definitionId]?.requiresPopulation ?? 0) > population,
-    ));
-  if (stranded) return { ok: false, error: 'PEOPLE_NEEDED' };
-  // a free field pays nothing back, or placing and removing it would mint koin
-  const free =
-    bldg.definitionId === 'sawah' &&
-    c.state.world.buildings.filter((b) => b.definitionId === 'sawah').length <= ECONOMY.founding.freeSawah;
-  const unbuilt = bldg.level === 1 && !isBuilt(bldg, c.state.lastSimAt);
-  const refund = unbuilt ? (bldg.spent?.koin ?? 0) : def && !free ? Math.floor(def.cost * 0.5) : 0;
-  const returned = unbuilt ? (bldg.spent?.materials ?? {}) : {};
-  c.removal = { at: c.state.lastSimAt, state: c.state, buildingId: bldg.instanceId, refund, returned };
-
-  c.state = {
-    ...c.state,
-    currency: c.state.currency + refund,
-    materials: Object.entries(returned).reduce((m, [id, amount]) => ({ ...m, [id]: (m[id] ?? 0) + amount }), c.state.materials),
-    population,
-    // the neighbour who helped here is free to help elsewhere
-    helped: c.state.helped.filter((id) => id !== bldg.instanceId),
-    cropPlots: c.state.cropPlots.filter(
-      (p) => p.buildingInstanceId !== bldg.instanceId,
-    ),
-    livestock: c.state.livestock.filter(
-      (l) => l.buildingInstanceId !== bldg.instanceId,
-    ),
-    factories: c.state.factories.filter(
-      (f) => f.buildingInstanceId !== bldg.instanceId,
-    ),
-    world: {
-      ...c.state.world,
-      buildings: c.state.world.buildings.filter(
-        (b) => b.instanceId !== bldg.instanceId,
-      ),
-    },
-  };
-  c.notifyState();
-  return { ok: true };
+  // the new one is bought and built like any other; refused, the old one stays
+  c.state = gone.state;
+  const placed = onPlaceBuilding(c, { type: 'PLACE_BUILDING', definitionId: def.id, originX: old.originX, originY: old.originY, timestampMs: command.timestampMs });
+  if (!placed.ok) c.state = before;
+  else c.removal = null;
+  return placed;
 }
 
 export function onUpgradeHouse(c: GameController, command: Command<'UPGRADE_HOUSE'>): CommandResult {
@@ -286,11 +217,13 @@ export function onUpgradeHouse(c: GameController, command: Command<'UPGRADE_HOUS
   return { ok: true };
 }
 
-export function onLogging(c: GameController, command: Command<'START_LOGGING' | 'HAUL_LOGS' | 'SHARPEN_AXE'>): CommandResult {
+export function onLogging(c: GameController, command: Command<'START_LOGGING' | 'HAUL_LOGS' | 'SHARPEN_AXE' | 'BUY_TOOL'>): CommandResult {
   const res =
     command.type === 'SHARPEN_AXE'
       ? sharpenAxe(c.state)
-      : (command.type === 'START_LOGGING' ? startLogging : haulLogs)(
+      : command.type === 'BUY_TOOL'
+        ? buyTool(c.state, command.toolId)
+        : (command.type === 'START_LOGGING' ? startLogging : haulLogs)(
           c.state,
           patchAt(command.x, command.y).px,
           patchAt(command.x, command.y).py,
@@ -302,7 +235,45 @@ export function onLogging(c: GameController, command: Command<'START_LOGGING' | 
   return { ok: true };
 }
 
+/** Build mode's Done: the whole draft as one change, one save and one undo (GDD v4 §4.11). */
+export function onCommitLayout(c: GameController, command: Command<'COMMIT_LAYOUT'>): CommandResult {
+  const before = c.state;
+  const result = c.arrange(command.steps);
+  if (!result.ok) return result;
+  c.removal = null;
+  // the one notify: houses earn what the new surroundings give only now
+  c.notifyState();
+  c.arranged = { at: before.lastSimAt, before, after: c.state };
+  return { ok: true };
+}
+
+/** Puts the town back as it was. What the clock has done since to buildings still standing is kept. */
+function undoLayout(c: GameController): CommandResult {
+  const { at, before, after } = c.arranged!;
+  const now = c.state;
+  if (now.lastSimAt - at > 10_000) return { ok: false, error: 'NOTHING_TO_UNDO' };
+  const merged = <T extends { buildingInstanceId: string }>(then: T[], current: T[]) =>
+    then.map((old) => current.find((x) => x.buildingInstanceId === old.buildingInstanceId) ?? old);
+  c.arranged = null;
+  c.state = {
+    ...now,
+    world: before.world,
+    stored: before.stored,
+    helped: before.helped,
+    nextInstanceSeq: before.nextInstanceSeq,
+    currency: now.currency - (after.currency - before.currency),
+    population: now.population - (after.population - before.population),
+    materials: Object.fromEntries(Object.entries(now.materials).map(([id, n]) => [id, n - ((after.materials[id] ?? 0) - (before.materials[id] ?? 0))])),
+    cropPlots: merged(before.cropPlots, now.cropPlots),
+    livestock: merged(before.livestock, now.livestock),
+    factories: merged(before.factories, now.factories),
+  };
+  c.notifyState();
+  return { ok: true };
+}
+
 export function onUndoRemove(c: GameController, _command: Command<'UNDO_REMOVE'>): CommandResult {
+  if (c.arranged) return undoLayout(c);
   const last = c.removal;
   if (!last || c.state.lastSimAt - last.at > 10_000) return { ok: false, error: 'NOTHING_TO_UNDO' };
   const building = last.state.world.buildings.find((b) => b.instanceId === last.buildingId)!;

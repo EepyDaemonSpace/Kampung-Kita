@@ -5,10 +5,10 @@ import { RESIDENTS, residentId } from '@/domain/orders/orders';
 import { useGameStore } from '@/ui/stores/useGameStore';
 import { Icon } from '@/ui/theme';
 
-/** The finale: shown once, when the Balai Desa project is finished (GDD v3 §13.4). */
-export function FestivalModal({ open, onClose }: { open: boolean; onClose: () => void }): React.ReactElement | null {
+/** A feast, shown once: when the Balai Desa is finished, when the Candi Budaya is, and on reaching level 50 (GDD v4 §4.3, §7). */
+export function FestivalModal({ kind, onClose }: { kind: 'balai' | 'candi' | 'finale' | null; onClose: () => void }): React.ReactElement | null {
   const locale = useGameStore((s) => s.locale);
-  if (!open) return null;
+  if (!kind) return null;
 
   return (
     <section data-testid="festival-modal" className="kk-panel kk-levelup" aria-live="polite">
@@ -23,7 +23,7 @@ export function FestivalModal({ open, onClose }: { open: boolean; onClose: () =>
             <img key={name} className="kk-avatar" src={PORTRAITS[residentId(name)]} alt={name} />
           ))}
         </div>
-        <p>{t(locale, 'festival.body')}</p>
+        <p>{t(locale, kind === 'balai' ? 'festival.body' : `festival.${kind}.body`)}</p>
         <button type="button" className="kk-btn gold" data-testid="btn-festival-close" onClick={onClose}>
           {t(locale, 'action.continue')}
         </button>

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Glyph, goodName, Reward, Slot, TimeChip } from '@/ui/game';
+import { EarlyNote, Glyph, goodName, Reward, Slot, TimeChip } from '@/ui/game';
+import { earlyLeft } from '@/domain/kereta/kereta';
 import truckArt from '@/assets/gen/veh_ojek.webp';
 import boatArt from '@/assets/gen/icon_lele.webp';
 import { ECONOMY, priceOf } from '@/data/balance/economy';
@@ -68,6 +69,7 @@ export function RegionSection(): React.ReactElement | null {
       ) : (
         <>
           <img className="kk-vehicle" src={truckArt} alt="" title={t(locale, 'truk.hint').replace('{n}', String(ECONOMY.truk.minToLeave))} />
+          <EarlyNote ms={earlyLeft(truck.openedAt, now, ECONOMY.early.truckMinutes)} />
           <div className="kk-items">
             {truck.wagons.map((crate, index) => (
               <div key={index} className="kk-card kk-item">
@@ -129,6 +131,7 @@ export function RegionSection(): React.ReactElement | null {
           )}
         </div>
       )}
+      {!voyage && <EarlyNote ms={earlyLeft(snapshot.boatFreeAt, now, ECONOMY.early.boatMinutes)} />}
       {!voyage &&
         (Object.keys(ECONOMY.islands) as IslandId[]).map((id) => {
           const isle = ECONOMY.islands[id];

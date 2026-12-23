@@ -1,7 +1,7 @@
 import { ECONOMY } from '@/data/balance/economy';
 import type { PlacedBuilding } from '@/domain/world/types';
 
-const COMMUNITY = ECONOMY.community as Record<string, { level: number; capBonus: number }>;
+const COMMUNITY = ECONOMY.community as Record<string, { level: number; capBonus: number; perk?: string }>;
 
 /** How many people the town has room for: a base plus each community building (GDD §4.7). */
 export function populationCap(buildings: PlacedBuilding[]): number {
@@ -14,5 +14,5 @@ export function populationCap(buildings: PlacedBuilding[]): number {
 /** The next community building a player at `level` could add to raise the limit. */
 export function nextCapBuilding(buildings: PlacedBuilding[], level: number): string | undefined {
   const owned = new Set(buildings.map((b) => b.definitionId));
-  return Object.entries(COMMUNITY).find(([id, c]) => !owned.has(id) && level >= c.level)?.[0];
+  return Object.entries(COMMUNITY).find(([id, c]) => !c.perk && !owned.has(id) && level >= c.level)?.[0];
 }

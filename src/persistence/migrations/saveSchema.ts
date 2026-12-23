@@ -4,6 +4,9 @@ import { crew } from '@/domain/town/workers';
 import { PARCEL_DEFINITIONS, WORLD_HEIGHT, WORLD_WIDTH } from '@/data/world/parcels';
 import { createStarterWorld, type GameState } from '@/domain/world/starterWorld';
 import { migrateStateV3ToV4 } from '@/persistence/migrations/v3ToV4';
+import { STARTER_BUILDINGS } from '@/data/buildings/starterBuildings';
+import { validateMove } from '@/domain/world/placement';
+import type { WorldState } from '@/domain/world/types';
 
 export const CURRENT_SAVE_SCHEMA_VERSION = 6;
 
@@ -104,6 +107,8 @@ const TrainSchema = z.object({
   ),
   returnsAt: z.number().nullable(),
   swapped: z.boolean(),
+  openedAt: z.number().optional(),
+  early: z.boolean().optional(),
 });
 
 const MarketSchema = z.object({
@@ -172,7 +177,8 @@ export const SavePayloadSchema = z.object({
     orders: z.array(OrderSchema),
     train: TrainSchema.nullable().default(null),
     truck: TrainSchema.nullable().default(null),
-    voyage: z.object({ island: z.enum(['bali', 'sulawesi', 'papua']), returnsAt: z.number() }).nullable().default(null),
+    voyage: z.object({ island: z.enum(['bali', 'sulawesi', 'papua']), returnsAt: z.number(), early: z.boolean().optional() }).nullable().default(null),
+    boatFreeAt: z.number().nullable().default(null),
     eventsDone: z.array(z.string()).default([]),
     race: z
       .object({ week: z.number(), strokes: z.number().nonnegative(), last: z.object({ place: z.number(), koin: z.number() }).optional() })
@@ -184,6 +190,7 @@ export const SavePayloadSchema = z.object({
     jamu: z.number().int().nonnegative().default(0),
     logging: z.array(z.object({ patch: z.string(), readyAt: z.number() })),
     axe: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+    tools: z.array(z.string()).default([]),
     orderSeed: z.number().int().nonnegative(),
     orderSeq: z.number().int().positive(),
     ordersSent: z.number().int().nonnegative().default(0),
@@ -225,6 +232,8 @@ export const SavePayloadSchema = z.object({
     known: z.array(z.string()).default([]),
     login: z.object({ day: z.number(), step: z.number().int().nonnegative() }).default({ day: 0, step: 0 }),
     streak: z.object({ flames: z.number().int().nonnegative(), lastFull: z.number() }).default({ flames: 0, lastFull: 0 }),
+    rewardBox: z.object({ jamu: z.number().int().nonnegative() }).default({ jamu: 0 }),
+    moveInAt: z.number().default(0),
     express: z
       .object({
         orders: z.array(
@@ -242,6 +251,9 @@ export const SavePayloadSchema = z.object({
       })
       .default({ orders: [], seq: 1, nextAt: 0 }),
     grantedWorkers: z.number().int().nonnegative().default(0),
+    stored: z
+      .array(z.object({ building: PlacedBuildingSchema, storedAt: z.number(), crop: CropPlotSchema.optional(), herd: LivestockSchema.optional(), factory: FactorySchema.optional() }))
+      .default([]),
     lastSimAt: z.number(),
     nextInstanceSeq: z.number().int().positive(),
   }),
@@ -328,6 +340,25 @@ function migrateWorldV2ToV3(world: unknown): unknown {
   return { ...(world as object), width: WORLD_WIDTH, height: WORLD_HEIGHT, terrain, unlockedCells, parcels };
 }
 
+/** The warung grew to 2x2 tiles: an older one takes the nearest free plot of that size, its own spot first. */
+function widenWarung(world: WorldState): WorldState {
+  const old = world.buildings.find((b) => b.definitionId === 'warung' && (b.footprint.width < 2 || b.footprint.height < 2));
+  if (!old) return world;
+  const def = STARTER_BUILDINGS.warung;
+  for (let distance = 0; distance < world.width + world.height; distance++) {
+    for (let dx = -distance; dx <= distance; dx++) {
+      for (const dy of [distance - Math.abs(dx), Math.abs(dx) - distance]) {
+        const originX = old.originX + dx;
+        const originY = old.originY + dy;
+        if (!validateMove(world, def, old.instanceId, originX, originY).valid) continue;
+        const moved = { ...old, originX, originY, footprint: { ...def.footprint } };
+        return { ...world, buildings: world.buildings.map((b) => (b === old ? moved : b)) };
+      }
+    }
+  }
+  return world; // no room anywhere: it stays as saved
+}
+
 export function parseAndMigrateSave(
   raw: unknown,
 ): { ok: true; payload: SavePayload } | { ok: false; error: string } {
@@ -388,5 +419,6 @@ export function parseAndMigrateSave(
   const { data } = parsed;
   if (!data.state.food.at) data.state.food = { ...data.state.food, at: data.state.lastSimAt };
   data.state.taxAt ||= data.state.lastSimAt;
+  data.state.world = widenWarung(data.state.world as WorldState) as typeof data.state.world;
   return { ok: true, payload: data };
 }

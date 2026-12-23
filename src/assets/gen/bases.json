@@ -1,0 +1,352 @@
+{
+ "bldg_bakery": {
+  "texW": 665,
+  "baseTex": 662.0,
+  "cx": 332.0,
+  "cy": 266.5,
+  "over": 2.4
+ },
+ "bldg_chicken_coop": {
+  "texW": 667,
+  "baseTex": 664.0,
+  "cx": 333.0,
+  "cy": 248.0,
+  "over": 2.6
+ },
+ "bldg_civic_hall": {
+  "texW": 666,
+  "baseTex": 663.0,
+  "cx": 332.5,
+  "cy": 302.2,
+  "over": 2.6
+ },
+ "bldg_cow_shed": {
+  "texW": 690,
+  "baseTex": 688.0,
+  "cx": 344.0,
+  "cy": 230.0,
+  "over": 2.1
+ },
+ "bldg_feed_mill": {
+  "texW": 685,
+  "baseTex": 683.0,
+  "cx": 341.5,
+  "cy": 228.2,
+  "over": 1.7
+ },
+ "bldg_flour_mill": {
+  "texW": 678,
+  "baseTex": 675.0,
+  "cx": 338.5,
+  "cy": 307.2,
+  "over": 2.1
+ },
+ "bldg_food_workshop": {
+  "texW": 665,
+  "baseTex": 662.0,
+  "cx": 332.0,
+  "cy": 236.5,
+  "over": 2.4
+ },
+ "bldg_house_bali": {
+  "texW": 663,
+  "baseTex": 660.0,
+  "cx": 331.0,
+  "cy": 291.0,
+  "over": 2.4
+ },
+ "bldg_house_lvl1": {
+  "texW": 667,
+  "baseTex": 664.0,
+  "cx": 333.0,
+  "cy": 277.0,
+  "over": 2.8
+ },
+ "bldg_house_lvl2": {
+  "texW": 666,
+  "baseTex": 662.0,
+  "cx": 333.0,
+  "cy": 256.5,
+  "over": 2.6
+ },
+ "bldg_house_lvl3": {
+  "texW": 664,
+  "baseTex": 661.0,
+  "cx": 331.5,
+  "cy": 282.8,
+  "over": 2.4
+ },
+ "bldg_house_minang": {
+  "texW": 665,
+  "baseTex": 662.0,
+  "cx": 332.0,
+  "cy": 303.5,
+  "over": 2.0
+ },
+ "bldg_house_toraja": {
+  "texW": 637,
+  "baseTex": 636.0,
+  "cx": 318.0,
+  "cy": 319.0,
+  "over": 1.0
+ },
+ "bldg_kedai_minum": {
+  "texW": 643,
+  "baseTex": 642.0,
+  "cx": 321.0,
+  "cy": 250.5,
+  "over": 2.2
+ },
+ "bldg_kolam_lele": {
+  "texW": 667,
+  "baseTex": 663.0,
+  "cx": 333.5,
+  "cy": 271.2,
+  "over": 2.7
+ },
+ "bldg_market_stall": {
+  "texW": 664,
+  "baseTex": 661.0,
+  "cx": 331.5,
+  "cy": 226.8,
+  "over": 2.6
+ },
+ "bldg_pabrik_gula": {
+  "texW": 665,
+  "baseTex": 662.0,
+  "cx": 332.0,
+  "cy": 269.5,
+  "over": 2.7
+ },
+ "bldg_pendopo": {
+  "texW": 664,
+  "baseTex": 663.0,
+  "cx": 331.5,
+  "cy": 298.2,
+  "over": 2.0
+ },
+ "bldg_penebang": {
+  "texW": 668,
+  "baseTex": 665.0,
+  "cx": 333.5,
+  "cy": 242.8,
+  "over": 2.8
+ },
+ "bldg_pos_ronda": {
+  "texW": 665,
+  "baseTex": 662.0,
+  "cx": 332.0,
+  "cy": 241.5,
+  "over": 2.6
+ },
+ "bldg_posyandu": {
+  "texW": 665,
+  "baseTex": 662.0,
+  "cx": 332.0,
+  "cy": 235.5,
+  "over": 2.6
+ },
+ "bldg_rice_field": {
+  "texW": 687,
+  "baseTex": 685.0,
+  "cx": 342.5,
+  "cy": 234.8,
+  "over": 1.2
+ },
+ "bldg_rice_mill": {
+  "texW": 668,
+  "baseTex": 665.0,
+  "cx": 333.5,
+  "cy": 253.8,
+  "over": 2.8
+ },
+ "bldg_rumah_tempe": {
+  "texW": 666,
+  "baseTex": 663.0,
+  "cx": 332.5,
+  "cy": 270.2,
+  "over": 2.4
+ },
+ "bldg_scaffold": {
+  "texW": 662,
+  "baseTex": 660.0,
+  "cx": 330.0,
+  "cy": 207.0,
+  "over": 2.2
+ },
+ "bldg_sekolah": {
+  "texW": 704,
+  "baseTex": 703.0,
+  "cx": 351.5,
+  "cy": 213.2,
+  "over": 0.4
+ },
+ "bldg_snack_workshop": {
+  "texW": 669,
+  "baseTex": 665.0,
+  "cx": 334.5,
+  "cy": 244.8,
+  "over": 2.4
+ },
+ "bldg_storage": {
+  "texW": 668,
+  "baseTex": 665.0,
+  "cx": 333.5,
+  "cy": 261.8,
+  "over": 2.8
+ },
+ "bldg_warung_lvl1": {
+  "texW": 645,
+  "baseTex": 642.0,
+  "cx": 322.0,
+  "cy": 261.5,
+  "over": 2.5
+ },
+ "bldg_tambang": {
+  "texW": 667,
+  "baseTex": 664.0,
+  "cx": 333.0,
+  "cy": 233.0,
+  "over": 2.6
+ },
+ "bldg_kandang_komodo": {
+  "texW": 704,
+  "baseTex": 703.0,
+  "cx": 351.5,
+  "cy": 225.2,
+  "over": 0.4
+ },
+ "bldg_kandang_jalak": {
+  "texW": 640,
+  "baseTex": 637.0,
+  "cx": 319.5,
+  "cy": 354.8,
+  "over": 1.6
+ },
+ "bldg_kandang_orangutan": {
+  "texW": 665,
+  "baseTex": 662.0,
+  "cx": 332.0,
+  "cy": 256.5,
+  "over": 2.7
+ },
+ "bldg_kandang_anoa": {
+  "texW": 683,
+  "baseTex": 677.0,
+  "cx": 340.5,
+  "cy": 260.8,
+  "over": 2.3
+ },
+ "bldg_gardu": {
+  "texW": 665,
+  "baseTex": 662.0,
+  "cx": 332.0,
+  "cy": 247.5,
+  "over": 2.2
+ },
+ "up_penggilingan": {
+  "texW": 665,
+  "baseTex": 661.0,
+  "cx": 331.5,
+  "cy": 275.8,
+  "over": 2.4
+ },
+ "up_pabrik_pakan": {
+  "texW": 666,
+  "baseTex": 663.0,
+  "cx": 332.5,
+  "cy": 276.2,
+  "over": 2.2
+ },
+ "up_dapur_keripik": {
+  "texW": 665,
+  "baseTex": 662.0,
+  "cx": 332.0,
+  "cy": 274.5,
+  "over": 2.0
+ },
+ "up_rumah_tempe": {
+  "texW": 666,
+  "baseTex": 663.0,
+  "cx": 332.5,
+  "cy": 295.2,
+  "over": 2.2
+ },
+ "up_warung_masak": {
+  "texW": 664,
+  "baseTex": 661.0,
+  "cx": 331.5,
+  "cy": 295.8,
+  "over": 2.0
+ },
+ "up_pabrik_gula": {
+  "texW": 667,
+  "baseTex": 664.0,
+  "cx": 333.0,
+  "cy": 299.0,
+  "over": 2.6
+ },
+ "up_dapur_jajanan": {
+  "texW": 666,
+  "baseTex": 665.0,
+  "cx": 332.5,
+  "cy": 280.8,
+  "over": 2.0
+ },
+ "up_kedai_minum": {
+  "texW": 642,
+  "baseTex": 639.0,
+  "cx": 320.5,
+  "cy": 335.2,
+  "over": 1.4
+ },
+ "bldg_bengkel_bangunan": {
+  "texW": 665,
+  "baseTex": 661.0,
+  "cx": 331.5,
+  "cy": 240.8,
+  "over": 2.4
+ },
+ "bldg_menara_air": {
+  "texW": 668,
+  "baseTex": 664.0,
+  "cx": 333.0,
+  "cy": 391.0,
+  "over": 1.5
+ },
+ "bldg_klinik": {
+  "texW": 665,
+  "baseTex": 662.0,
+  "cx": 332.0,
+  "cy": 234.5,
+  "over": 2.7
+ },
+ "bldg_house_desa_1": {
+  "texW": 666,
+  "baseTex": 663.0,
+  "cx": 332.5,
+  "cy": 278.2,
+  "over": 2.6
+ },
+ "bldg_house_desa_2": {
+  "texW": 704,
+  "baseTex": 703.0,
+  "cx": 351.5,
+  "cy": 269.2,
+  "over": 0.0
+ },
+ "bldg_house_desa_3": {
+  "texW": 704,
+  "baseTex": 703.0,
+  "cx": 351.5,
+  "cy": 283.2,
+  "over": 0.0
+ },
+ "bldg_rumah_lurah": {
+  "texW": 665,
+  "baseTex": 662.0,
+  "cx": 332.0,
+  "cy": 296.5,
+  "over": 2.2
+ }
+}

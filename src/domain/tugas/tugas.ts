@@ -1,11 +1,13 @@
 /** Daily and weekly missions (GDD v4 §4.5), and jamu, which finishes a timer. Pure. */
 import { patchAt, patchKey } from '@/domain/forest/logging';
+import { addJamu } from '@/domain/daily/rewardBox';
 import { getItemCount } from '@/domain/inventory/inventory';
 import { STARTER_LIVESTOCK } from '@/domain/livestock/livestock';
 import { isBuilt } from '@/domain/town/construction';
 import { streakFullDay } from '@/domain/daily/streak';
 import { weekOf } from '@/domain/pacu/pacu';
-import { ECONOMY, LEVEL_XP } from '@/data/balance/economy';
+import { ECONOMY } from '@/data/balance/economy';
+import { xpToReach } from '@/data/balance/progression';
 import { makeableGoods, random } from '@/domain/orders/orders';
 import { dayKey } from '@/domain/pasar/pasar';
 import type { GameState } from '@/domain/world/starterWorld';
@@ -105,10 +107,8 @@ export interface Reward {
   material?: string;
 }
 
-const levelSpan = (level: number): number => {
-  const at = Math.min(level, LEVEL_XP.length - 1);
-  return LEVEL_XP[at] - LEVEL_XP[at - 1];
-};
+/** The XP from this level to the next, at any level (the road has no end). */
+const levelSpan = (level: number): number => xpToReach(level + 1) - xpToReach(level);
 
 /** What a day's mission pays, by its place: easy, medium, hard. */
 export function taskReward(tier: number, level: number, seed: number): Reward {
@@ -127,13 +127,16 @@ export function taskReward(tier: number, level: number, seed: number): Reward {
 export const chestReady = (tasks: TaskState): boolean => !tasks.chest && tasks.list.length > 0 && tasks.list.every((t) => t.progress >= t.goal);
 export const weeklyReady = (weekly: WeeklyState): boolean => !weekly.chest && weekly.list.filter((t) => t.progress >= t.goal).length >= T.weeklyNeeded;
 
-const pay = (state: GameState, reward: Reward): GameState => ({
-  ...state,
-  currency: state.currency + reward.koin,
-  jamu: Math.min(T.maxJamu, state.jamu + reward.jamu),
-  kepeng: state.kepeng + reward.kepeng,
-  materials: reward.material ? { ...state.materials, [reward.material]: (state.materials[reward.material] ?? 0) + 1 } : state.materials,
-});
+const pay = (state: GameState, reward: Reward): GameState =>
+  addJamu(
+    {
+      ...state,
+      currency: state.currency + reward.koin,
+      kepeng: state.kepeng + reward.kepeng,
+      materials: reward.material ? { ...state.materials, [reward.material]: (state.materials[reward.material] ?? 0) + 1 } : state.materials,
+    },
+    reward.jamu,
+  );
 
 export type TaskError = 'NOT_READY' | 'ALREADY_DONE';
 type Claim = { ok: boolean; state: GameState; xp: number; error?: TaskError };
@@ -231,4 +234,26 @@ export function finishTimer(state: GameState, target: JamuTarget): GameState | n
     return { ...job, startedAt: job.startedAt - saved, readyAt: job.readyAt - saved };
   });
   return { ...state, factories: state.factories.map((f) => (f === factory ? { ...factory, jobs } : f)) };
+}
+
+/** Finishes every running timer (crops, herds, workshops, buildings, logging, transport). Used by the dev build. */
+export function finishAllTimers(state: GameState): GameState {
+  const targets: JamuTarget[] = [
+    { kind: 'train' },
+    { kind: 'truck' },
+    { kind: 'boat' },
+    ...state.world.buildings.map((b) => ({ kind: 'building' as const, buildingInstanceId: b.instanceId })),
+    ...state.cropPlots.map((p) => ({ kind: 'field' as const, buildingInstanceId: p.buildingInstanceId })),
+    ...state.livestock.map((l) => ({ kind: 'herd' as const, buildingInstanceId: l.buildingInstanceId })),
+    // one finish per queued job: each call completes the next one
+    ...state.factories.flatMap((f) => f.jobs.map(() => ({ kind: 'workshop' as const, buildingInstanceId: f.buildingInstanceId }))),
+  ];
+  const done = targets.reduce((next, target) => finishTimer(next, target) ?? next, state);
+  // logging has no jamu target by patch, and the two order waits are not rushable at all
+  const now = done.lastSimAt;
+  const logging = done.logging.some((j) => j.readyAt > now) ? done.logging.map((j) => ({ ...j, readyAt: Math.min(j.readyAt, now) })) : done.logging;
+  const orders = done.orders.some((o) => o.availableAt > now) ? done.orders.map((o) => ({ ...o, availableAt: Math.min(o.availableAt, now) })) : done.orders;
+  const express = done.express.nextAt > now ? { ...done.express, nextAt: now } : done.express;
+  if (logging === done.logging && orders === done.orders && express === done.express) return done;
+  return { ...done, logging, orders, express };
 }

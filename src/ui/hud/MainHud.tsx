@@ -8,9 +8,9 @@ import { ECONOMY, unlocksAt } from '@/data/balance/economy';
 import { happiness, mood, taxDue } from '@/domain/town/happiness';
 import { activeEvent } from '@/domain/events/events';
 import { formatTime } from '@/shared/formatTime';
-import { claimableDistricts } from '@/domain/world/districts';
+import { claimableDistricts, districts } from '@/domain/world/districts';
 import { claimable } from '@/domain/daily/claimable';
-import { XP_THRESHOLDS } from '@/data/balance/progression';
+import { xpToReach } from '@/data/balance/progression';
 import { unlockNameKey } from '@/data/localization/unlockNames';
 import { t } from '@/data/localization/strings';
 import { getUsedCapacity } from '@/domain/inventory/inventory';
@@ -52,6 +52,8 @@ export function MainHud(): React.ReactElement {
     setLastError,
     goHome,
     news,
+    undoKind,
+    enterBuild,
   } = useGameStore();
   const [clockOpen, setClockOpen] = useState(false);
   const undoable = removedAt !== null && snapshot !== null && snapshot.lastSimAt - removedAt <= 10_000;
@@ -68,8 +70,8 @@ export function MainHud(): React.ReactElement {
 
   const level = snapshot?.level ?? 1;
   const xp = snapshot?.xp ?? 0;
-  const floor = XP_THRESHOLDS[level - 1] ?? 0;
-  const next = XP_THRESHOLDS[level] ?? floor + 500;
+  const floor = xpToReach(level);
+  const next = xpToReach(level + 1);
   const xpPct = Math.min(100, Math.max(0, Math.round(((xp - floor) / Math.max(1, next - floor)) * 100)));
   const unlock = unlocksAt(level + 1)[0];
   const xpText = `${t(locale, 'hud.level')} ${level}, ${xp} ${t(locale, 'hud.xp')}`;
@@ -82,13 +84,16 @@ export function MainHud(): React.ReactElement {
   const party = snapshot && snapshot.level >= ECONOMY.events.level ? activeEvent(snapshot.lastSimAt) : null;
   const event =
     feast !== null
-      ? { label: formatTime(feast), open: toggleOrders }
+      ? { label: `${t(locale, 'hud.feast')} ${formatTime(feast)}`, open: toggleOrders }
       : party
         ? { label: t(locale, `event.${party.id}`), open: () => openTown('tasks') }
         : null;
   const waiting = snapshot ? readyThings(snapshot).length : 0;
   const nextArt = unlock ? (ITEM_ICONS[unlock] ?? SPRITE_MANIFEST[STARTER_BUILDINGS[unlock]?.assetKey ?? '']?.url) : undefined;
   const districtDue = snapshot ? claimableDistricts(snapshot) : 0;
+  // the district being worked towards, from a few levels before it opens
+  // not while the beginner tips are on: they already say what the first district asks
+  const goal = snapshot && snapshot.level >= ECONOMY.districtChipFromLevel ? districts(snapshot).find((d) => !d.claimed && snapshot.level + ECONOMY.districtPreviewLevels >= d.level) : undefined;
   const sunset = snapshot && cycleOn(snapshot) ? { night: isNight(snapshot.lastSimAt), left: msUntilChange(snapshot.lastSimAt) } : null;
   const stored = snapshot ? getUsedCapacity(snapshot.inventory) : 0;
   const restart = snapshot ? restartable(snapshot).length : 0;
@@ -106,51 +111,47 @@ export function MainHud(): React.ReactElement {
             {unlock && (
               <span className="next" data-testid="hud-next-unlock" aria-label={`${t(locale, 'level.next')}: ${t(locale, unlockNameKey(unlock))}`}>
                 {nextArt ? <img src={nextArt} alt="" /> : <Icon name="star" size={18} />}
-                <span className="kk-next-name">
-                  {t(locale, 'level.next')}: {t(locale, unlockNameKey(unlock))}
-                </span>
               </span>
             )}
           </button>
 
-          <div className="kk-status">
+          {/* the village's conditions: the time of day, the mood, the season, each a round medal on a plaque */}
+          <div className="kk-status" role="group" aria-label={t(locale, 'hud.status')}>
             {sunset && (
-              <button type="button" className={`kk-pill clock${sunset.night ? ' night' : ''}`} data-testid="hud-clock" aria-expanded={clockOpen} onClick={() => setClockOpen(!clockOpen)}
+              <button type="button" className={`kk-plaque${sunset.night ? ' night' : ''}`} data-testid="hud-clock" aria-expanded={clockOpen} onClick={() => setClockOpen(!clockOpen)}
                 aria-label={`${t(locale, sunset.night ? 'clock.night' : 'clock.day')} ${formatTime(sunset.left)}`}>
-                <span aria-hidden="true">{sunset.night ? '🌙' : '☀️'}</span>
-                {formatTime(sunset.left)}
+                <span className="medal"><Icon name={sunset.night ? 'moon' : 'sun'} size={30} /></span>
+                <span className="plate">{formatTime(sunset.left)}</span>
               </button>
             )}
             {snapshot && snapshot.level >= ECONOMY.needs.foodLevel && (
-              <button type="button" className={`kk-pill ${mood(happiness(snapshot))}`} data-testid="hud-mood" onClick={() => openTown('village')}>
-                <Icon name="happiness" size={24} />
-                {t(locale, `mood.${mood(happiness(snapshot))}`)}
+              <button type="button" className={`kk-plaque ${mood(happiness(snapshot))}`} data-testid="hud-mood" onClick={() => openTown('village')}>
+                <span className="medal"><Icon name={`mood_${mood(happiness(snapshot))}`} size={30} /></span>
+                <span className="plate">{t(locale, `mood.${mood(happiness(snapshot))}`)}</span>
                 {taxDue(snapshot) >= snapshot.population && <span className="kk-badge">!</span>}
               </button>
             )}
             {season && snapshot && (
-              <div className="kk-pill" data-testid="hud-season" title={t(locale, `season.effect.${season}`)}>
-                {t(locale, `season.${season}`)}
-                {/* the next season is announced a day early */}
-                {msUntilTurn(snapshot.seasonAnchor!, snapshot.lastSimAt) < 86_400_000 && ` → ${t(locale, `season.${otherSeason(season)}`)}`}
+              <div className="kk-plaque" data-testid="hud-season" title={t(locale, `season.effect.${season}`)}>
+                <span className="medal"><Icon name={season === 'hujan' ? 'rain' : 'dry'} size={30} /></span>
+                <span className="plate">
+                  {t(locale, `season.${season}`)}
+                  {/* the next season is announced a day early */}
+                  {msUntilTurn(snapshot.seasonAnchor!, snapshot.lastSimAt) < 86_400_000 && ` → ${t(locale, `season.${otherSeason(season)}`)}`}
+                </span>
               </div>
-            )}
-            {event && (
-              <button type="button" className="kk-pill" data-testid="btn-event" onClick={event.open}>
-                <Icon name="timer" size={20} />
-                {event.label}
-              </button>
             )}
           </div>
 
+          {/* what the player holds: koin, then Kepeng with the way to the shop */}
           <div className="kk-purses">
-            <div className="kk-chip" data-testid="hud-currency" title={t(locale, 'hud.currency')}>
-              <Icon name="coin" size={26} />
-              {snapshot?.currency ?? 0}
+            <div className="kk-plaque" data-testid="hud-currency" title={t(locale, 'hud.currency')}>
+              <span className="medal"><Icon name="coin" size={30} /></span>
+              <span className="plate">{snapshot?.currency ?? 0}</span>
             </div>
-            <button type="button" className="kk-chip" data-testid="hud-kepeng" onClick={() => openTown('shop')} aria-label={`${t(locale, 'hud.shop')}: ${snapshot?.kepeng ?? 0} ${t(locale, 'shop.kepeng')}`}>
-              <Icon name="star" size={26} />
-              {snapshot?.kepeng ?? 0} <span aria-hidden="true">+</span>
+            <button type="button" className="kk-plaque" data-testid="hud-kepeng" disabled={level < ECONOMY.store.shopLevel} onClick={() => openTown('shop')} aria-label={`${t(locale, 'hud.shop')}: ${snapshot?.kepeng ?? 0} ${t(locale, 'shop.kepeng')}`}>
+              <span className="medal"><Icon name="star" size={30} /></span>
+              <span className="plate">{snapshot?.kepeng ?? 0} <span aria-hidden="true">+</span></span>
             </button>
           </div>
 
@@ -159,11 +160,37 @@ export function MainHud(): React.ReactElement {
           </button>
         </header>
 
+        {/* what the village is working towards, named, with how far along: tap one to go there */}
+        {(goal || event) && (
+          <div className="kk-goals" role="group" aria-label={t(locale, 'hud.goals')}>
+            {goal && (
+              <button
+                type="button"
+                className={`kk-plaque goal${goal.done >= goal.needed ? ' ready' : ''}`}
+                data-testid="hud-district"
+                style={{ '--p': `${Math.round((goal.done / Math.max(1, goal.needed)) * 100)}%` } as React.CSSProperties}
+                onClick={() => openTown('road')}
+                aria-label={`${t(locale, `district.${goal.id}`)}: ${t(locale, `district.${goal.id}.goal`)} ${goal.done}/${goal.needed}`}
+              >
+                <span className="medal"><Icon name="buildings" size={30} /></span>
+                <span className="plate">{t(locale, `district.${goal.id}`)} {goal.done}/{goal.needed}</span>
+                {goal.done >= goal.needed && goal.level <= (snapshot?.level ?? 0) && <span className="kk-badge">!</span>}
+              </button>
+            )}
+            {event && (
+              <button type="button" className="kk-plaque goal" data-testid="btn-event" onClick={event.open}>
+                <span className="medal"><Icon name="timer" size={30} /></span>
+                <span className="plate">{event.label}</span>
+              </button>
+            )}
+          </div>
+        )}
+
         {/* what this half of the game day is good for */}
         {sunset && clockOpen && snapshot && (
           <div className="kk-clock-card" data-testid="clock-card">
             <strong>
-              {sunset.night ? '🌙' : '☀️'} {t(locale, sunset.night ? 'clock.night' : 'clock.day')}
+              <Icon name={sunset.night ? 'moon' : 'sun'} size={28} /> {t(locale, sunset.night ? 'clock.night' : 'clock.day')}
             </strong>
             {sunset.night ? (
               <>
@@ -205,7 +232,7 @@ export function MainHud(): React.ReactElement {
 
           {undoable && !lastError && (
             <div role="status" data-testid="undo-remove" className="kk-toast">
-              {t(locale, 'removed.toast')}
+              {t(locale, undoKind === 'layout' ? 'build.saved' : 'removed.toast')}
               <button
                 type="button"
                 className="kk-btn"
@@ -262,6 +289,12 @@ export function MainHud(): React.ReactElement {
             <Icon name="build" size={30} />
             {t(locale, 'hud.build')}
           </button>
+          {level >= ECONOMY.buildMode.level && (
+            <button type="button" data-testid="btn-arrange" onClick={enterBuild}>
+              <Icon name="upgrade" size={30} />
+              {t(locale, 'build.arrange')}
+            </button>
+          )}
           <button type="button" className={nearlyFull ? 'full' : undefined} data-testid="btn-inventory" aria-expanded={inventoryOpen} onClick={toggleInventory} aria-label={`${t(locale, 'hud.inventory')} ${stored}/${snapshot?.inventory.capacity ?? 0}`}>
             <Icon name="inventory" size={30} />
             {t(locale, 'hud.inventory')}

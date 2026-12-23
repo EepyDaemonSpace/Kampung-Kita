@@ -9,8 +9,9 @@ import { finishTimer, progressTask } from '@/domain/tugas/tugas';
 import { staffed } from '@/domain/town/workers';
 import { workFactor } from '@/domain/town/happiness';
 import { upgradeSpeed } from '@/domain/production/upgrade';
+import { millSpeed } from '@/domain/world/perks';
 import { workTimeFactor } from '@/domain/store/boosters';
-import { powerFactor } from '@/domain/town/utilities';
+import { powerFactor, waterFactor } from '@/domain/town/utilities';
 import type { Command, CommandResult, GameController } from '../gameController';
 
 /** What the mine digs: these go to material storage. */
@@ -32,9 +33,12 @@ export function onStartProduction(c: GameController, command: Command<'START_PRO
       ? { ...base, durationMs: base.durationMs * (1 - ECONOMY.roads.speed) }
       : base;
   const factory = c.state.factories[idx];
+  // wood, bamboo and stone come from material storage; a short batch takes nothing
+  const wanted = Object.entries(recipe?.materialInputs ?? {});
+  if (wanted.some(([id, amount]) => (c.state.materials[id] ?? 0) < amount)) return { ok: false, error: 'INSUFFICIENT_INPUTS' };
   const res = startProduction(
     { ...factory, slots: slotsOf(c.state, factory) },
-    recipe && { ...recipe, durationMs: Math.round(recipe.durationMs * timeFactor(c.state, factory.buildingTypeId) * upgradeSpeed(workshop) * workFactor(c.state) * workTimeFactor(c.state) * powerFactor(c.state)) },
+    recipe && { ...recipe, durationMs: Math.round(recipe.durationMs * timeFactor(c.state, factory.buildingTypeId) * upgradeSpeed(workshop) * millSpeed(c.state, factory.buildingTypeId) * workFactor(c.state) * workTimeFactor(c.state) * powerFactor(c.state) * waterFactor(c.state)) },
     c.state.inventory,
     c.state.level,
     command.timestampMs,
@@ -44,9 +48,12 @@ export function onStartProduction(c: GameController, command: Command<'START_PRO
 
   const nextFactories = [...c.state.factories];
   nextFactories[idx] = { ...res.factory, slots: factory.slots };
+  const materials = { ...c.state.materials };
+  for (const [id, amount] of wanted) materials[id] -= amount;
   c.state = {
     ...c.state,
     inventory: res.inventory,
+    materials,
     factories: nextFactories,
   };
   c.events.emit({
@@ -115,7 +122,11 @@ export function onCancelJob(c: GameController, command: Command<'CANCEL_JOB'>): 
 
   const nextFactories = [...c.state.factories];
   nextFactories[idx] = res.factory;
-  c.state = { ...c.state, inventory: res.inventory, factories: nextFactories };
+  // the raw materials of the cancelled batch come back
+  const cancelled = c.state.factories[idx].jobs[command.index];
+  const materials = { ...c.state.materials };
+  for (const [id, amount] of Object.entries(STARTER_RECIPES[cancelled?.recipeId]?.materialInputs ?? {})) materials[id] = (materials[id] ?? 0) + amount;
+  c.state = { ...c.state, inventory: res.inventory, materials, factories: nextFactories };
   c.notifyState();
   return { ok: true };
 }
@@ -149,6 +160,8 @@ export function onUseJamu(c: GameController, command: Command<'USE_JAMU'>): Comm
 }
 
 export function onUpgradeLumbung(c: GameController, _command: Command<'UPGRADE_LUMBUNG'>): CommandResult {
+  // storage grows at the lumbung: one has to stand (GDD v4 §4.4)
+  if (!c.state.world.buildings.some((b) => b.definitionId === 'lumbung' && isBuilt(b, c.state.lastSimAt))) return { ok: false, error: 'NEEDS_LUMBUNG' };
   const need = lumbungNeed(c.state.inventory.capacity);
   const needed: string[] = ECONOMY.barn.materials;
   if (needed.some((id) => (c.state.materials[id] ?? 0) < need)) {

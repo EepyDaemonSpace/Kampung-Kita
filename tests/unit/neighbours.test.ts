@@ -59,6 +59,8 @@ describe('contracts', () => {
   it('pays 1.8 times the value, 10 trust and 3 materials when filled in parts', () => {
     const c = trusted();
     accept(c, 'Bu Sari');
+    // past the early part of its days, so the plain price is what is measured (the early bonus is in earlyBonus.test.ts)
+    c.dispatch({ type: 'ADVANCE_TIME', nowMs: NOW + 3 * DAY }); // this offer runs four days
     const before = c.getState();
     const id = before.contracts[0].id;
     c.dispatch({ type: 'DELIVER_CONTRACT', id, quantity: 5 });

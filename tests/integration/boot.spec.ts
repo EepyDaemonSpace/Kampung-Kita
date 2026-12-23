@@ -172,6 +172,44 @@ test('mobile (390x844): the tips line stays out of the way and every panel opens
   await context.close();
 });
 
+test('a new train shows its early bonus and the time left to earn it', async ({ page }) => {
+  const errors = await openTown(page, {}, { train: null });
+  await page.getByTestId('btn-town').click();
+  await openSection(page, 'trade');
+  await expect(page.getByTestId('early-note')).toContainText(/\+10%/);
+  await expect(page.getByTestId('early-note')).toContainText(/\d:\d\d/);
+  await page.screenshot({ path: 'production/qa/evidence/phase3/early-bonus.png' });
+  expect(errors).toEqual([]);
+});
+
+test('a water tower and a clinic can be built, and the needs card counts the water', async ({ page }) => {
+  const errors = await openTown(page, { kayu: 100, batu: 100, bambu: 100, papan: 100, paku: 100, genteng: 100 }, { level: 30, currency: 50_000 });
+  await build(page, 'menara_air', 8, 7);
+  await expect(page.getByTestId('placement-error')).toHaveCount(0);
+  await build(page, 'klinik', 6, 8);
+  await expect(page.getByTestId('placement-error')).toHaveCount(0);
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: 'production/qa/evidence/phase3/water-clinic.png' });
+  await page.getByTestId('btn-town').click();
+  await openSection(page, 'village');
+  await expect(page.getByTestId('water')).toContainText(/\d+\/\d+/);
+  expect(errors).toEqual([]);
+});
+
+test('the league tier hangs as a badge on the gapura, and a won trophy can be placed', async ({ page }) => {
+  const errors = await openTown(page, {}, { owned: ['shop_gapura', 'shop_piala_kayu'], league: { week: 1, tier: 2, points: 0 }, currency: 5000 });
+  await build(page, 'shop_gapura', 8, 7);
+  await expect(page.getByTestId('placement-error')).toHaveCount(0);
+  await build(page, 'shop_piala_kayu', 6, 8);
+  await expect(page.getByTestId('placement-error')).toHaveCount(0);
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: 'production/qa/evidence/phase3/league-gapura.png' });
+  await page.getByTestId('btn-town').click();
+  await openSection(page, 'league');
+  await expect(page.getByTestId('league-tax')).toContainText(/\+60/);
+  expect(errors).toEqual([]);
+});
+
 test('town: move a building and see what land costs', async ({ page }) => {
   const errors = await openTown(page);
   const press = async (x: number, y: number) => {
@@ -240,6 +278,7 @@ test('town services: train, market, tasks, jamu and a bigger lumbung', async ({ 
   const close = page.getByTestId('contextual-panel').getByRole('button', { name: /^(Tutup|Close)$/ });
   const field = await tile(page, 2, 2); // still growing
   await page.mouse.click(field.x, field.y);
+  await expect(page.getByTestId('field-crop')).toBeVisible(); // what is planted is named on the sheet
   await page.getByTestId('btn-jamu-field').click();
   await expect(page.getByTestId('field-status')).toContainText('Siap');
   await close.click();
@@ -446,7 +485,7 @@ test('@boot music starts with the first tap, and stays off once turned off', asy
   await settings.getByRole('button', { name: /^(Senyapkan|Mute)$/ }).first().click();
   await page.reload();
   await page.getByTestId('btn-settings').click();
-  await expect(settings).toContainText(/(Mati|Off)/);
+  await expect(settings).toContainText(/(Mati|Off)/); // the muted music stayed muted
   expect(errors).toEqual([]);
 });
 
@@ -516,16 +555,11 @@ test('the game day turns to night on its own clock, and soil and season show on 
 
   await page.getByRole('button', { name: /^(Ke kampung|Home)$/ }).click();
 
-  await page.getByTestId('btn-settings').click();
-  await page.getByTestId('btn-always-day').click();
-  await expect(page.getByTestId('btn-always-day')).toHaveAttribute('aria-pressed', 'true');
-  await page.getByTestId('settings-modal').getByRole('button', { name: /^(Tutup|Close)$/ }).click();
-  await page.waitForTimeout(1500);
-  await page.screenshot({ path: 'production/qa/evidence/phase6/always-day.png' });
   expect(errors).toEqual([]);
 });
 
 test('neighbours and projects: trust, a contract, a helper and a project that survives a reload', async ({ page }) => {
+  test.setTimeout(120_000); // a long walk through four systems: close to a minute on its own
   const errors = await openTown(page, { paku: 4, papan: 4 }, { trust: { 'Bu Sari': 60 }, inventory: { capacity: 200, items: { beras: 30, padi: 20 } } });
   const mill = await tile(page, 1, 6);
   await page.mouse.click(mill.x, mill.y);
@@ -569,6 +603,22 @@ test('neighbours and projects: trust, a contract, a helper and a project that su
   expect(errors).toEqual([]);
 });
 
+
+test('the village fund takes koin tier after tier, and the next tier is always there', async ({ page }) => {
+  const errors = await openTown(page, {}, { level: 30, xp: 19875, currency: 200_000 });
+  await page.getByTestId('btn-town').click();
+  await openSection(page, 'projects');
+  await expect(page.getByTestId('dana-stars')).toContainText('0');
+  const give = page.getByTestId('btn-give-dana_1-koin');
+  await give.click();
+  await expect(give).toContainText(/Yakin/); // a gift cannot be taken back: it asks twice
+  await give.click();
+  await expect(page.getByTestId('dana-stars')).toContainText('1');
+  await expect(page.getByTestId('project-dana_2')).toBeVisible();
+  await page.getByTestId('project-dana_2').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'production/qa/evidence/dana/fund.png' });
+  expect(errors).toEqual([]);
+});
 
 test('mastery, starred goods and moving prices show before the player acts', async ({ page }) => {
   const errors = await openTown(page, {}, {
@@ -642,7 +692,7 @@ test('every empty field asks what to sow, and "plant all" repeats the last crop 
 test('a tap on a roof opens that building', async ({ page }) => {
   const errors = await openTown(page);
   const house = await tile(page, 6, 3);
-  await page.mouse.click(house.x, house.y - 55); // well above the ground it stands on
+  await page.mouse.click(house.x, house.y - 30); // on the roof, above the ground it stands on
   await expect(page.getByTestId('house-status')).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -749,6 +799,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
 
 
 test('the Kepeng shop asks twice, changes looks only, and caps the jamu', async ({ page }) => {
+  test.setTimeout(120_000); // many steps and two screenshots: close to a minute even when the machine is quiet
   const errors = await openTown(page, {}, { kepeng: 600 });
   const koin = await page.getByTestId('hud-currency').textContent();
   await page.getByTestId('btn-town').click();

@@ -1,5 +1,19 @@
 {
   "maxLevel": 50,
+  "endless": {"growth": 1.06},
+  "waitingBubbles": {"fieldsUpTo": 3},
+  "districtPreviewLevels": 3,
+  "districtChipFromLevel": 5,
+  "eras": {"stasiunCrates": 2, "vendors": 3},
+  "prestige": ["deco_air_mancur", "deco_patung", "deco_gong"],
+  "perks": {
+    "sawah_utara": {"fieldCare": 2},
+    "tepi_sungai": {"millSpeed": 0.15, "pondFish": 1},
+    "pasar_lama": {"marketDay": 0.1},
+    "pelabuhan": {"pinisiCrate": 4},
+    "kaki_gunung": {"coffeeTea": 0.15, "goods": ["kopi", "teh", "kopi_tubruk", "kopi_rempah", "es_kopi_susu", "teh_manis"]}
+  },
+  "dana": {"level": 30, "koin": 25000, "growth": 1.12, "round": 500, "kepeng": 10, "bonusPerStar": 0.01, "bonusCap": 0.2},
   "release1Level": 20,
   "start": { "koin": 300, "level": 1, "barnCapacity": 50, "basePopulationCap": 30, "population": 10, "fields": 6 },
 
@@ -38,7 +52,8 @@
     "pabrik_gula":  { "level": 10, "cost": 1100, "population": 60 },
     "dapur_jajanan":{ "level": 13, "cost": 1800, "population": 80 },
     "kedai_minum":  { "level": 14, "cost": 2200, "population": 90 },
-    "tambang":      { "level": 27, "cost": 3500, "population": 100 }
+    "tambang":      { "level": 27, "cost": 3500, "population": 100 },
+    "bengkel_bangunan": { "level": 10, "cost": 800, "population": 20 }
   },
 
   "recipes": {
@@ -79,7 +94,11 @@
     "galian_batu":      { "level": 27, "at": "tambang", "minutes": 60, "in": {"nasi_goreng": 1}, "gives": "batu", "outQty": 6 },
     "tempa_paku":       { "level": 27, "at": "tambang", "minutes": 120, "in": {"gado_gado": 1}, "gives": "paku", "outQty": 3 },
     "bakar_genteng":    { "level": 27, "at": "tambang", "minutes": 120, "in": {"pecel_lele": 1}, "gives": "genteng", "outQty": 3 },
-    "gergaji_papan":    { "level": 27, "at": "tambang", "minutes": 120, "in": {"tempe_mendoan": 1}, "gives": "papan", "outQty": 3 }
+    "gergaji_papan":    { "level": 27, "at": "tambang", "minutes": 120, "in": {"tempe_mendoan": 1}, "gives": "papan", "outQty": 3 },
+    "potong_papan":        { "level": 10, "at": "bengkel_bangunan", "minutes": 15, "in": {}, "inMaterials": {"kayu": 6}, "gives": "papan", "outQty": 2 },
+    "serut_paku":          { "level": 10, "at": "bengkel_bangunan", "minutes": 20, "in": {}, "inMaterials": {"bambu": 6}, "gives": "paku", "outQty": 3 },
+    "bakar_genteng_batu":  { "level": 12, "at": "bengkel_bangunan", "minutes": 30, "in": {}, "inMaterials": {"batu": 4}, "gives": "genteng", "outQty": 2 },
+    "tempa_parang":        { "level": 12, "at": "bengkel_bangunan", "minutes": 25, "in": {}, "inMaterials": {"kayu": 2, "batu": 2}, "gives": "parang", "outQty": 1 }
   },
 
   "buildings": {
@@ -91,7 +110,8 @@
     "deco_sign":        { "level": 1, "cost": 300, "rank": "desa" },
     "deco_gate":        { "level": 1, "cost": 1000, "rank": "kecamatan" },
     "deco_clock":       { "level": 1, "cost": 2500, "rank": "kota_kecil" },
-    "gardu":            { "level": 18, "cost": 1500, "max": 3 },
+    "gardu":            { "level": 18, "cost": 1500, "max": 3, "tiles": 3 },
+    "menara_air":       { "level": 28, "cost": 4000, "max": 2, "materials": { "papan": 10, "paku": 8 } },
     "rumah_penebang":   { "level": 1, "cost": 500, "materials": { "kayu": 10 }, "max": 3 },
     "warung":           { "level": 1, "cost": 0 },
     "lumbung":          { "level": 1, "cost": 0 },
@@ -103,6 +123,15 @@
     "deco_bush":        { "level": 1, "cost": 30 },
     "shop_bendera":     { "level": 1, "cost": 0 },
     "shop_gapura":      { "level": 1, "cost": 0 },
+    "deco_air_mancur":  { "level": 46, "cost": 8000 },
+    "deco_patung":      { "level": 46, "cost": 12000 },
+    "deco_gong":        { "level": 46, "cost": 20000 },
+    "shop_piala_kayu":     { "level": 1, "cost": 0 },
+    "shop_piala_bata":     { "level": 1, "cost": 0 },
+    "shop_piala_perunggu": { "level": 1, "cost": 0 },
+    "shop_piala_perak":    { "level": 1, "cost": 0 },
+    "shop_piala_emas":     { "level": 1, "cost": 0 },
+    "landmark_jembatan": { "level": 1, "cost": 0 },
     "landmark_gapura": { "level": 1, "cost": 0 },
     "landmark_alun_alun": { "level": 1, "cost": 0 },
     "landmark_stasiun": { "level": 1, "cost": 0 },
@@ -114,9 +143,11 @@
   "community": {
     "pos_ronda": { "level": 3,  "cost": 100,  "capBonus": 20 },
     "posyandu":  { "level": 9,  "cost": 800,  "capBonus": 30 },
-    "sekolah":   { "level": 12, "cost": 1500, "capBonus": 30 },
+    "sekolah":   { "level": 12, "cost": 1500, "capBonus": 30, "tiles": 4 },
     "pendopo":   { "level": 15, "cost": 2500, "capBonus": 30 },
-    "balai_desa":{ "level": 20, "cost": 6000, "capBonus": 40 }
+    "klinik":    { "level": 20, "cost": 5000, "capBonus": 0 },
+    "balai_desa":{ "level": 20, "cost": 6000, "capBonus": 40, "tiles": 4 },
+    "rumah_lurah":{ "level": 1, "cost": 0, "capBonus": 10, "perk": "pusat", "tiles": 3 }
   },
   "house": { "population": 10, "baseCost": 100, "costGrowth": 1.25 },
 
@@ -142,6 +173,7 @@
   "barn":   { "step": 25, "materials": ["paku", "papan", "genteng"], "firstNeed": 2 },
   "expansion": { "materials": ["parang", "kayu"], "perLevelUp": 2 },
   "ojek":   { "startOrders": 3, "extraEveryLevels": 4, "maxOrders": 8, "maxGoodsPerOrder": 3, "coinMultiplier": 1.4, "minCoin": 20, "xpPerCoin": 0.2, "skipCooldownMinutes": 15 },
+  "early": { "bonus": 0.1, "trainMinutes": 30, "truckMinutes": 60, "boatMinutes": 60, "contractShare": 0.5 },
   "kereta": { "wagons": 3, "tripMinutes": 120, "coinMultiplier": 0.5, "materialsPerWagon": 1, "baseQty": 2 },
   "pasar":  { "buyOffers": 2, "sellOffers": 2, "materialPrice": 150, "maxSellQty": 3 },
   "tugas":  { "perDay": 3, "maxJamu": 10, "goals": { "harvest": 8, "orders": 3, "goods": 4, "animals": 3, "wagons": 3, "express": 1 },
@@ -163,7 +195,7 @@
     "camp": 6,
     "fertileChance": 0.15,
     "woodcutters": 1,
-    "woodcuttersMax": 4,
+    "woodcuttersMax": 8,
     "startTools": ["kapak", "cangkul"],
     "patches": {
       "semak":     { "share": 0.30, "minutes": 2,  "needs": "kapak",       "yields": { "kayu": 1 } },
@@ -176,7 +208,12 @@
       "kapak_tajam": { "kayu": 10, "parang": 1, "speed": 0 },
       "kapak_besar": { "kayu": 30, "parang": 3, "speed": 0.2 }
     },
-    "penebangHut": { "koin": 500, "kayu": 10 }
+    "penebangHut": { "koin": 500, "kayu": 10 },
+    "hut": { "fasterPerLevel": 0.08, "extraAtLevels": [2, 3, 4, 5] },
+    "tools": {
+      "gergaji": { "cost": { "kayu": 20, "paku": 4, "parang": 2 }, "patches": ["pohon", "pohon_tua"], "gives": "kayu", "yieldPlus": 1 },
+      "linggis": { "cost": { "kayu": 15, "paku": 6, "parang": 2 }, "patches": ["batu"], "gives": "batu", "yieldPlus": 1, "faster": 0.3 }
+    }
   },
 
   "founding": { "firstChopSeconds": 10, "camp": 6, "freeSawah": 4, "materials": { "parang": 3 } },
@@ -189,16 +226,16 @@
   "express": { "level": 4, "slots": 3, "payMultiplier": 1.8, "minMinutes": 60, "maxMinutes": 240, "maxChainMinutes": 120, "cooldownMinutes": 20, "seedSalt": 77003 },
 
   "needs": {
-    "foodLevel": 5, "awayCapHours": 8, "drainBase": 2, "drainPerPeople": 50, "pointsPerKoin": 8, "content": 60, "unbuiltScore": 50,
+    "foodLevel": 5, "awayCapHours": 8, "moveInPerHour": 0.5, "drainBase": 2, "drainPerPeople": 50, "pointsPerKoin": 8, "content": 60, "unbuiltScore": 50,
     "happyAt": 80, "unhappyBelow": 40, "slowWhenUnhappy": 0.1, "happyTaxBonus": 0.15, "taxPerResidentHour": 0.5, "taxCapHours": 8,
     "civic": {
-      "sumur": { "level": 6, "reach": 4 }, "pos_ronda": { "level": 9, "reach": 6 }, "posyandu": { "level": 13, "reach": 8 },
-      "sekolah": { "level": 16, "reach": 8 }, "pendopo": { "level": 20, "reach": 10 }
+      "sumur": { "level": 6, "alsoBy": ["menara_air"] }, "pos_ronda": { "level": 9 }, "posyandu": { "level": 13, "alsoBy": ["klinik"] },
+      "sekolah": { "level": 16 }, "pendopo": { "level": 20, "project": "alun_alun", "festival": true }
     }
   },
-  "upgrades": { "maxLevel": 5, "levels": [10, 19, 31, 37], "koinPerStep": 400, "minutesPerStep": 30, "fasterPerLevel": 0.08 },
+  "upgrades": { "maxLevel": 5, "levels": [10, 19, 31, 37], "slotAtLevels": [3, 5], "koinPerStep": 400, "minutesPerStep": 30, "fasterPerLevel": 0.08 },
 
-  "league": { "level": 8, "villages": 30, "promote": 7, "relegate": 5, "tiers": ["bambu", "kayu", "bata", "perunggu", "perak", "emas"], "basePoints": 900, "pointsPerLevel": 100, "tierStep": 0.6, "prizeKepeng": 10, "orderKoinPerPoint": 10, "missionPoints": 500 },
+  "league": { "level": 8, "villages": 30, "promote": 7, "relegate": 5, "tiers": ["bambu", "kayu", "bata", "perunggu", "perak", "emas"], "basePoints": 900, "pointsPerLevel": 100, "tierStep": 0.6, "prizeKepeng": 10, "orderKoinPerPoint": 10, "missionPoints": 500, "happyPoints": { "happy": 60, "fine": 25, "unhappy": 0 }, "badgeColors": ["#6fae3c", "#8a5a2b", "#c0452f", "#b87333", "#c0c4cc", "#e5a93c"] },
   "hajatan": { "level": 12, "courses": 4, "hours": 48, "quantityTimes": 3, "payMultiplier": 1.5, "chestKepeng": 15, "chestJamu": 2 },
   "districts": {
     "pusat": { "level": 1, "koin": 200, "kepeng": 5 },
@@ -219,13 +256,14 @@
   "conveniences": { "builderPrice": 400, "storagePrice": 150, "storageStep": 20, "storageMax": 2, "slotPrice": 150, "slotMax": 3 },
 
   "utilities": { "level": 18, "base": 6, "perStation": 12, "slowWhenShort": 0.2 },
+  "water": { "level": 18, "base": 8, "perWell": 8, "perTower": 24, "slowWhenShort": 0.2 },
 
   "town": {
     "builders": 2,
     "firstBuildSeconds": 10,
     "buildMinutes": { "house": 2, "workshop": 15, "community": 60 },
     "buildMaterials": { "house": { "kayu": 5 }, "workshop": { "kayu": 10, "bambu": 5 }, "community": { "kayu": 30, "batu": 10 } },
-    "noMaterials": ["penggilingan", "warung", "lumbung", "kandang_ayam", "pabrik_pakan", "dapur_keripik"],
+    "noMaterials": ["penggilingan", "warung", "lumbung", "kandang_ayam", "pabrik_pakan", "dapur_keripik", "rumah_lurah"],
     "reach": { "sumur": 4, "warung": 6, "sekolah": 8, "posyandu": 8, "pos_ronda": 6 },
     "stages": [
       { "id": "bambu", "extra": 0, "needs": [], "cost": {}, "minutes": 2 },
@@ -244,11 +282,18 @@
   "daylight": {"keys": [{"at": "04:30", "tint": "#1B2A52", "alpha": 0.35}, {"at": "06:00", "tint": "#F2A65A", "alpha": 0.14}, {"at": "08:00", "tint": "#FFFFFF", "alpha": 0.0}, {"at": "16:00", "tint": "#FFFFFF", "alpha": 0.0}, {"at": "17:45", "tint": "#E8743B", "alpha": 0.18}, {"at": "19:00", "tint": "#1B2A52", "alpha": 0.35}], "glowFrom": "18:00", "glowUntil": "05:30", "maxAlpha": 0.4},
   "trust": {"pointsPerLevel": 20, "maxLevel": 5, "perOrder": 2, "perContract": 10, "orderBonusAtLevel1": 0.1, "contractsAtLevel": 2, "helperAtLevel": 3, "preferences": {"Bu Sari": ["beras", "keripik_singkong"], "Mas Budi": ["nasi_goreng", "es_kopi_susu"], "Pak Darto": ["keripik_pedas", "kopi_tubruk"], "Mbah Yem": ["tempe", "tepung_beras"], "Pak Kades": ["klepon", "tumpeng"], "Bu Ningsih": ["telur", "susu"], "Pak Made": ["padi", "jagung"]}},
   "contracts": {"maxActive": 2, "days": [2, 3, 4], "unitsByTrust": {"2": 12, "3": 18, "4": 24, "5": 30}, "rewardMultiplier": 1.8, "materials": 3},
-  "projects": {"irigasi": {"level": 7, "koin": 1500, "goods": {"beras": 20, "jagung": 20}, "materials": {"paku": 4, "papan": 4}, "effect": "no dry-season penalty"}, "jembatan": {"level": 9, "koin": 4000, "goods": {"tempe": 10, "keripik_singkong": 15}, "materials": {"papan": 8, "paku": 8}, "effect": "train trip 90 minutes", "tripMinutes": 90}, "pasar_besar": {"level": 12, "koin": 9000, "goods": {"nasi_goreng": 12, "gula_merah": 12}, "materials": {"genteng": 10, "papan": 10}, "effect": "2 more market offers; prices recover twice as fast", "extraOffers": 2, "recoverySpeed": 2}, "balai_desa": {"level": 20, "koin": 20000, "goods": {"tumpeng": 5, "klepon": 20}, "materials": {"genteng": 15, "papan": 15, "paku": 15}, "effect": "finale festival"}, "gapura": {"level": 10, "koin": 20000, "goods": {"beras": 40, "tempe": 20}, "materials": {"paku": 8, "papan": 8}, "effect": "Desa era: a third builder"}, "alun_alun": {"level": 22, "koin": 60000, "goods": {"nasi_goreng": 30, "gula_merah": 30}, "materials": {"genteng": 20, "papan": 20}, "effect": "Kecamatan era: 2 more market offers", "extraOffers": 2}, "stasiun": {"level": 34, "koin": 150000, "goods": {"roti": 40, "klepon": 30}, "materials": {"genteng": 30, "paku": 30, "papan": 30}, "effect": "Kota Kecil era: train trip 60 minutes", "tripMinutes": 60}, "candi": {"level": 46, "koin": 300000, "goods": {"tumpeng": 10, "kopi_rempah": 40}, "materials": {"genteng": 40, "paku": 40, "papan": 40}, "effect": "Kota Budaya era: the culture finale"}},
+  "projects": {"irigasi": {"level": 7, "koin": 1500, "goods": {"beras": 20, "jagung": 20}, "materials": {"paku": 4, "papan": 4}, "effect": "no dry-season penalty"}, "jembatan": {"level": 9, "koin": 4000, "goods": {"tempe": 10, "keripik_singkong": 15}, "materials": {"papan": 8, "paku": 8}, "effect": "train trip 90 minutes", "tripMinutes": 90}, "pasar_besar": {"level": 12, "koin": 9000, "goods": {"nasi_goreng": 12, "gula_merah": 12}, "materials": {"genteng": 10, "papan": 10}, "effect": "2 more market offers; prices recover twice as fast", "extraOffers": 2, "recoverySpeed": 2}, "balai_desa": {"level": 20, "koin": 20000, "goods": {"tumpeng": 5, "klepon": 20}, "materials": {"genteng": 15, "papan": 15, "paku": 15}, "effect": "finale festival"}, "gapura": {"level": 10, "koin": 20000, "goods": {"beras": 40, "tempe": 20}, "materials": {"paku": 8, "papan": 8}, "effect": "Desa era: a third builder"}, "alun_alun": {"level": 22, "koin": 60000, "goods": {"nasi_goreng": 30, "gula_merah": 30}, "materials": {"genteng": 20, "papan": 20}, "effect": "Kecamatan era: 2 more market offers", "extraOffers": 2}, "stasiun": {"level": 34, "koin": 150000, "goods": {"roti": 40, "klepon": 30}, "materials": {"genteng": 30, "paku": 30, "papan": 30}, "effect": "Kota Kecil era: train trip 60 minutes", "tripMinutes": 60}, "candi": {"level": 46, "koin": 300000, "goods": {"tumpeng": 10, "kopi_rempah": 40}, "materials": {"genteng": 40, "paku": 40, "papan": 40}, "effect": "Kota Budaya era: the culture finale"},
+    "lapak_1": {"level": 25, "koin": 4000, "goods": {}, "materials": {"papan": 6, "paku": 6}, "effect": "Pasar Lama: the first stall restored"},
+    "lapak_2": {"level": 25, "koin": 5000, "goods": {}, "materials": {"papan": 8, "paku": 8}, "effect": "Pasar Lama: the second stall restored"},
+    "lapak_3": {"level": 25, "koin": 6000, "goods": {}, "materials": {"papan": 10, "paku": 10}, "effect": "Pasar Lama: the third stall restored"},
+    "dermaga": {"level": 35, "koin": 15000, "goods": {"ikan_asin": 15}, "materials": {"papan": 15, "paku": 15, "genteng": 10}, "effect": "Pelabuhan: the jetty repaired"},
+    "teras_1": {"level": 45, "koin": 20000, "goods": {}, "materials": {"papan": 10, "paku": 10}, "effect": "Kaki Gunung: the first terrace carved"},
+    "teras_2": {"level": 45, "koin": 30000, "goods": {}, "materials": {"papan": 12, "paku": 12}, "effect": "Kaki Gunung: the second terrace carved"},
+    "teras_3": {"level": 45, "koin": 40000, "goods": {}, "materials": {"papan": 14, "paku": 14}, "effect": "Kaki Gunung: the third terrace carved"}},
   "prices": {"perUnitSold": 0.02, "recoveryPerDay": 0.1, "maxDrop": 0.4},
   "quality": {"specialName": "istimewa", "priceMultiplier": 1.5, "fertilityForSpecialHarvest": 3},
   "mastery": {"batchesForLevel": [10, 30, 60], "level1TimeMultiplier": 0.9, "specialisations": {"cepat": {"timeMultiplier": 0.75}, "banyak": {"bonusOutputEveryNthBatch": 4}, "teliti": {"specialEveryNthBatch": 3}}, "level3BonusSlots": 1, "respecCost": 500},
-  "store": {"earned": {"perLevelUp": 5}, "jamu": {"price": 10, "perDay": 2}, "crew": {"price": 200}, "items": {"house_bali": {"kind": "house", "price": 250}, "house_minang": {"kind": "house", "price": 250}, "house_toraja": {"kind": "house", "price": 250}, "train_hijau": {"kind": "train", "price": 150, "hue": 90}, "train_biru": {"kind": "train", "price": 150, "hue": 200}, "shop_penjor": {"kind": "deco", "price": 150}, "shop_gazebo": {"kind": "deco", "price": 200}}},
+  "store": {"shopLevel": 2, "earned": {"perLevelUp": 5}, "jamu": {"price": 10, "perDay": 2}, "crew": {"price": 200}, "items": {"house_bali": {"kind": "house", "price": 250}, "house_minang": {"kind": "house", "price": 250}, "house_toraja": {"kind": "house", "price": 250}, "train_hijau": {"kind": "train", "price": 150, "hue": 90}, "train_biru": {"kind": "train", "price": 150, "hue": 200}, "shop_penjor": {"kind": "deco", "price": 150}, "shop_gazebo": {"kind": "deco", "price": 200}}},
   "cycle": {"dayMinutes": 8, "nightMinutes": 4, "fromLevel": 3, "dayCropFaster": 0.2, "nightCropSlower": 0.3, "litSlowFactor": 0.5, "lamps": 1, "nightFoodBonus": 0.3, "cookedAt": ["warung_masak", "dapur_keripik", "dapur_jajanan", "kedai_minum", "rumah_tempe"], "nightExtra": {"lele": 1}},
   "surplusKeep": 10,
   "fieldCare": {"base": 8, "residentsPerField": 5},
@@ -290,5 +335,9 @@
   "pacu": { "rivals": [1500, 4000, 8000], "spread": 0.3, "prizes": [8000, 4000, 1500, 0], "firstKepeng": 15 },
 
 
-  "pacing": { "checkInsPerDay": 6 }
+  "pacing": { "checkInsPerDay": 6 },
+
+  "healthy": { "quietFrom": 21, "quietUntil": 7, "breakAfterMinutes": 90 },
+
+  "buildMode": { "level": 3, "undoDepth": 30, "storeSlots": 20, "sellBack": 0.5, "tradeIn": 0.5 }
 }

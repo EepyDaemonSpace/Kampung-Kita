@@ -1,6 +1,5 @@
 import React from 'react';
 import ojek from '@/assets/gen/veh_ojek.webp';
-import skipArt from '@/assets/gen/hud_close.webp';
 import { HajatanSection } from '@/ui/panels/HajatanSection';
 import { orderPay } from '@/domain/season/fieldRules';
 import { PORTRAITS } from '@/data/assets/itemIcons';
@@ -99,15 +98,15 @@ export function OrdersPanel(): React.ReactElement | null {
                   </span>
                 )}
               </span>
+              {/* a word and a clock, not the panel's own ✕: a mis-tap must not look like closing */}
               <button
                 type="button"
-                className="kk-btn icon"
+                className="kk-btn"
                 data-testid={`btn-skip-${index}`}
-                aria-label={t(locale, 'order.skip')}
                 title={t(locale, 'order.skip')}
                 onClick={() => dispatch({ type: 'SKIP_ORDER', orderId: order.id, timestampMs: Date.now() })}
               >
-                <img src={skipArt} alt="" width={22} height={22} />
+                <Icon name="timer" size={20} /> {t(locale, 'order.skip')}
               </button>
             </div>
             {slots(order.lines)}

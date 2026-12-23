@@ -6,6 +6,8 @@ import { nightPriceFactor } from '@/domain/daylight/cycle';
 import { warungBonus } from '@/domain/town/bonuses';
 import { plantSoil, yieldFor } from '@/domain/soil/soil';
 import { streakBonus } from '@/domain/daily/streak';
+import { danaBonus } from '@/domain/projects/dana';
+import { coffeeTeaFactor, marketDayFactor } from '@/domain/world/perks';
 import { hasProject } from '@/domain/projects/projects';
 import { orderTrustBonus } from '@/domain/trust/trust';
 import { seasonAt, seasonDelta, seasonPrice, type Season } from './season';
@@ -52,7 +54,7 @@ export function marketValue(state: GameState, good: string, quantity: number, sp
 export function sellPay(state: GameState, itemId: string, quantity: number): number {
   const good = baseId(itemId);
   const season = currentSeason(state);
-  return Math.round(sellValue(itemId, quantity) * (season ? seasonPrice(season, good) : 1) * priceFactor(state, good, quantity) * nightPriceFactor(state, good));
+  return Math.round(sellValue(itemId, quantity) * (season ? seasonPrice(season, good) : 1) * priceFactor(state, good, quantity) * nightPriceFactor(state, good) * marketDayFactor(state) * coffeeTeaFactor(state, good));
 }
 
 /** An order's koin today: prices, starred goods it would take, nearby houses and trust. */
@@ -60,7 +62,7 @@ export function orderPay(state: GameState, order: TownOrder): number {
   const list = order.lines.reduce((sum, l) => sum + priceOf(l.itemId) * l.quantity, 0);
   const today = order.lines.reduce((sum, l) => sum + marketValue(state, l.itemId, l.quantity, specialNeeded(state.inventory, l.itemId, l.quantity)), 0);
   const lift = list ? today / list : 1;
-  return Math.round(order.rewardCurrency * lift * (1 + warungBonus(state.world, state.lastSimAt)) * (1 + orderTrustBonus(state, order.resident)) * (1 + streakBonus(state)));
+  return Math.round(order.rewardCurrency * lift * (1 + warungBonus(state.world, state.lastSimAt)) * (1 + orderTrustBonus(state, order.resident)) * (1 + streakBonus(state)) * (1 + danaBonus(state)));
 }
 
 /** Koin for a pasar stall that buys: the day's offer at today's price. */

@@ -11,12 +11,15 @@ import { soundEngine, soundFor } from '@/game/audio/soundEngine';
 import { PIXEL_RATIO } from '@/game/rendering/pixelRatio';
 import { WorldScene } from '@/game/scenes/WorldScene';
 import { IndexedDbSaveAdapter } from '@/persistence/indexeddb/idbSaveAdapter';
+import { cloudSync } from '@/app/cloud';
+import { createSavePayload, type SavePayload } from '@/persistence/migrations/saveSchema';
 import { SaveManager } from '@/persistence/save-manager/saveManager';
 import { MainHud } from '@/ui/hud/MainHud';
 import { fly, rewardsBetween, watchTouches } from '@/ui/fx/rewards';
 import type { GameState } from '@/domain/world/starterWorld';
 import { playlog } from '@/persistence/playlog';
 import { WelcomeCard } from '@/ui/panels/WelcomeCard';
+import { ECONOMY } from '@/data/balance/economy';
 import { FestivalModal } from '@/ui/panels/FestivalModal';
 import { LevelUpModal, type LevelUp } from '@/ui/panels/LevelUpModal';
 import { BuildMenu } from '@/ui/panels/BuildMenu';
@@ -29,6 +32,9 @@ import { OrdersPanel } from '@/ui/panels/OrdersPanel';
 import { TownPanel } from '@/ui/panels/TownPanel';
 import { SettingsModal } from '@/ui/panels/SettingsModal';
 import { useGameStore } from '@/ui/stores/useGameStore';
+import { BuildModeBar } from '@/ui/hud/BuildModeBar';
+import { healthyPlay } from '@/app/reminders';
+import { readyThings } from '@/domain/town/ready';
 
 export function App(): React.ReactElement {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -37,8 +43,9 @@ export function App(): React.ReactElement {
     null,
   );
 
+  const arranging = useGameStore((s) => s.build !== null);
   const [levelUp, setLevelUp] = useState<LevelUp | null>(null);
-  const [festival, setFestival] = useState(false);
+  const [festival, setFestival] = useState<'balai' | 'candi' | 'finale' | null>(null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && useGameStore.getState().closePanels();
@@ -51,6 +58,8 @@ export function App(): React.ReactElement {
     if (!parent || gameRef.current) return;
 
     const controller = new GameController(createInitialGameState());
+    // no waiting while developing; tests and every build keep the real timers
+    controller.instant = import.meta.env.MODE === 'development';
     const saveManager = new SaveManager(new IndexedDbSaveAdapter());
     const store = useGameStore.getState();
     store.setDispatch((cmd) => controller.dispatch(cmd));
@@ -77,6 +86,8 @@ export function App(): React.ReactElement {
           soundEngine.play('train');
           break;
         case 'LEVEL_UP':
+          // the end of the unlock table: a feast, and the road goes on
+          if (ev.newLevel === ECONOMY.maxLevel) setFestival('finale');
           soundEngine.play('level_up');
           soundEngine.celebrate();
           // Several levels at once show as one popup with everything they opened.
@@ -153,17 +164,40 @@ export function App(): React.ReactElement {
       rank = now;
       const done = Object.entries(controller.getState().projects).filter(([, p]) => p.done).map(([id]) => id);
       const latest = finished && done.find((id) => !finished!.includes(id));
-      if (latest) announce([latest === 'balai_desa' ? 'project.festival' : 'project.done', `project.${latest}`]);
-      if (latest === 'balai_desa') setFestival(true);
+      // every tier of the endless fund shares one name
+      if (latest) announce([latest === 'balai_desa' || latest === 'candi' ? 'project.festival' : 'project.done', latest.startsWith('dana_') ? 'project.dana' : `project.${latest}`]);
+      if (latest === 'balai_desa') setFestival('balai');
+      // the last of the eras: the culture finale
+      if (latest === 'candi') setFestival('candi');
       finished = done;
       useGameStore.getState().setSnapshot(controller.getState());
       triggerSave();
     });
 
+    // a signed-in player's town also goes online; nothing is sent before the stored town has arrived
+    let synced = false;
+    const syncOnline = async (local: SavePayload | null) => {
+      const result = await cloudSync.run(local);
+      if (result.kind === 'download' && !disposed) {
+        controller.dispatch({ type: 'HYDRATE_STATE', state: advanceSimulation(result.cloud.state, Date.now()).state });
+        await cloudSync.accept(result.cloud);
+      }
+      // two towns differ: the account window asks which to keep
+      if (result.kind === 'conflict' && !useGameStore.getState().cloudOpen) useGameStore.getState().toggleCloud();
+    };
+    const saveEverywhere = () => {
+      const now = Date.now();
+      void saveManager.saveGame(controller.getState(), now);
+      if (synced && !useGameStore.getState().cloudOpen) void syncOnline(createSavePayload(controller.getState(), saveManager.getRevision() + 1, now));
+    };
+    const onlineSaveTimer = window.setInterval(saveEverywhere, 60_000);
+
     // Hydrate guest save from IndexedDB & apply bounded offline progression
     let disposed = false;
     void saveManager.loadGame().then((loaded) => {
-      if (!loaded || disposed) return;
+      if (disposed) return;
+      void syncOnline(loaded && createSavePayload(loaded.state, loaded.revision, loaded.savedAt)).finally(() => (synced = true));
+      if (!loaded) return;
       const { state: caughtUp, summary } = advanceSimulation(
         loaded.state,
         Date.now(),
@@ -175,8 +209,10 @@ export function App(): React.ReactElement {
       }
     });
 
+    const tickHealthy = healthyPlay();
     const simTimer = window.setInterval(() => {
       controller.dispatch({ type: 'ADVANCE_TIME', nowMs: Date.now() });
+      tickHealthy(readyThings(controller.getState()).length);
     }, 1000);
 
     const fallbackSaveTimer = window.setInterval(() => {
@@ -186,7 +222,7 @@ export function App(): React.ReactElement {
     const onVisibilityChange = () => {
       soundEngine.setHidden(document.visibilityState === 'hidden');
       if (document.visibilityState === 'hidden') {
-        void saveManager.saveGame(controller.getState());
+        saveEverywhere();
       }
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
@@ -218,6 +254,7 @@ export function App(): React.ReactElement {
       document.removeEventListener('visibilitychange', onVisibilityChange);
       window.clearInterval(simTimer);
       window.clearInterval(fallbackSaveTimer);
+      window.clearInterval(onlineSaveTimer);
       unsubEvents();
       unsubLevels();
       unsubFlights();
@@ -237,7 +274,7 @@ export function App(): React.ReactElement {
     <>
       <div id="phaser-container" ref={containerRef} />
       <div id="ui-overlay">
-        <MainHud />
+        {arranging ? <BuildModeBar /> : <MainHud />}
         <BuildMenu />
         <InventoryPanel />
         <OrdersPanel />
@@ -248,7 +285,7 @@ export function App(): React.ReactElement {
         <SettingsModal />
         <LevelUpModal levelUp={levelUp} onClose={() => setLevelUp(null)} />
         <WelcomeCard />
-        <FestivalModal open={festival} onClose={() => setFestival(false)} />
+        <FestivalModal kind={festival} onClose={() => setFestival(null)} />
         <OfflineSummaryModal
           summary={offlineSummary}
           onClose={() => setOfflineSummary(null)}

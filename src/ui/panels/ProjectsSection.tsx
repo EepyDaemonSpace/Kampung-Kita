@@ -5,7 +5,8 @@ import { goodName, Slot } from '@/ui/game';
 import koinArt from '@/assets/gen/hud_coin.webp';
 import { ECONOMY } from '@/data/balance/economy';
 import { t } from '@/data/localization/strings';
-import { onHand, progressOf, remaining, type ContributionKind, type ProjectId } from '@/domain/projects/projects';
+import { danaBonus, danaId, danaStars, nextTier } from '@/domain/projects/dana';
+import { onHand, progressOf, projectDef, remaining, type ContributionKind, type ProjectId } from '@/domain/projects/projects';
 import { useGameStore } from '@/ui/stores/useGameStore';
 import { Icon } from '@/ui/theme';
 
@@ -16,11 +17,8 @@ export function ProjectsSection(): React.ReactElement | null {
   const [asking, setAsking] = useState<string | null>(null);
   if (!snapshot || !dispatch) return null;
 
-  return (
-    <>
-      <h3 className="kk-section">{t(locale, 'projects.title')}</h3>
-      {(Object.keys(ECONOMY.projects) as ProjectId[]).map((id) => {
-        const project = ECONOMY.projects[id];
+  const card = (id: string, name: string, effect: string) => {
+        const project = projectDef(id)!;
         const given = progressOf(snapshot, id);
         const parts: Array<[ContributionKind, string, number]> = [
           ['koin', '', project.koin],
@@ -30,9 +28,9 @@ export function ProjectsSection(): React.ReactElement | null {
         return (
           <div key={id} className="kk-card column" data-testid={`project-${id}`}>
             <strong>
-              {given.done && <Icon name="check" size={16} />} {t(locale, `project.${id}`)}
+              {given.done && <Icon name="check" size={16} />} {name}
             </strong>
-            <span>{t(locale, `project.${id}.effect`)}</span>
+            <span>{effect}</span>
             {snapshot.level < project.level ? (
               <span className="kk-need">
                 <Icon name="lock" size={14} /> Lv {project.level}
@@ -87,7 +85,28 @@ export function ProjectsSection(): React.ReactElement | null {
             )}
           </div>
         );
-      })}
+  };
+
+  const funds = ECONOMY.dana;
+  const tier = nextTier(snapshot);
+  return (
+    <>
+      <h3 className="kk-section">{t(locale, 'projects.title')}</h3>
+      {(Object.keys(ECONOMY.projects) as ProjectId[]).map((id) => card(id, t(locale, `project.${id}`), t(locale, `project.${id}.effect`)))}
+      {/* the fund has no last tier: after the listed projects it is what koin are for */}
+      <h3 className="kk-section">{t(locale, 'dana.title')}</h3>
+      {snapshot.level < funds.level ? (
+        <div className="kk-card" data-testid="dana-locked">
+          <Icon name="lock" size={14} /> {t(locale, 'dana.title')} · Lv {funds.level}
+        </div>
+      ) : (
+        <>
+          <div className="kk-card" data-testid="dana-stars" role="status">
+            <Icon name="star" size={24} /> {danaStars(snapshot)} {t(locale, 'dana.stars')} · +{Math.round(danaBonus(snapshot) * 100)}% {t(locale, 'dana.bonus')}
+          </div>
+          {card(danaId(tier), `${t(locale, 'dana.tier')} ${tier}`, `${t(locale, 'dana.effect')} +${funds.kepeng} ${t(locale, 'shop.kepeng')}`)}
+        </>
+      )}
     </>
   );
 }

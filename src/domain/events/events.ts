@@ -1,5 +1,6 @@
 /** Village celebrations on fixed calendar days (GDD v3 §19.2). Pure. */
 import { ECONOMY } from '@/data/balance/economy';
+import { addJamu } from '@/domain/daily/rewardBox';
 import { removeItems } from '@/domain/inventory/inventory';
 import type { GameState } from '@/domain/world/starterWorld';
 
@@ -49,13 +50,15 @@ export function celebrate(state: GameState, step: number): { ok: boolean; state:
   const item = wanted.item && !state.owned.includes(wanted.item) ? [wanted.item] : [];
   return {
     ok: true,
-    state: {
-      ...state,
-      inventory,
-      kepeng: state.kepeng + (wanted.kepeng ?? 0),
-      jamu: Math.min(ECONOMY.tugas.maxJamu, state.jamu + (wanted.jamu ?? 0)),
-      owned: [...state.owned, ...item],
-      eventsDone: [...state.eventsDone, key],
-    },
+    state: addJamu(
+      {
+        ...state,
+        inventory,
+        kepeng: state.kepeng + (wanted.kepeng ?? 0),
+        owned: [...state.owned, ...item],
+        eventsDone: [...state.eventsDone, key],
+      },
+      wanted.jamu ?? 0,
+    ),
   };
 }

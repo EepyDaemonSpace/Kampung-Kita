@@ -25,6 +25,7 @@ import bldgChickenCoopUrl from '@/assets/gen/bldg_chicken_coop.webp';
 import bldgCivicHallUrl from '@/assets/gen/bldg_civic_hall.webp';
 import bldgCowShedUrl from '@/assets/gen/bldg_cow_shed.webp';
 import bldgFeedMillUrl from '@/assets/gen/bldg_feed_mill.webp';
+import bldgBengkelUrl from '@/assets/gen/bldg_bengkel_bangunan.webp';
 import bldgFoodWorkshopUrl from '@/assets/gen/bldg_food_workshop.webp';
 import bldgHouseLvl1Url from '@/assets/gen/bldg_house_lvl1.webp';
 import bldgMarketStallUrl from '@/assets/gen/bldg_market_stall.webp';
@@ -41,7 +42,22 @@ import decoLampUrl from '@/assets/gen/deco_lamp.webp';
 import decoLanternUrl from '@/assets/gen/deco_lantern.webp';
 import decoPenjorMerahUrl from '@/assets/gen/deco_penjor_merah.webp';
 import bldgGarduUrl from '@/assets/gen/bldg_gardu.webp';
+import bldgRumahLurahUrl from '@/assets/gen/bldg_rumah_lurah.webp';
+import bldgMenaraAirUrl from '@/assets/gen/bldg_menara_air.webp';
+import bldgKlinikUrl from '@/assets/gen/bldg_klinik.webp';
 import decoBenderaUrl from '@/assets/gen/deco_bendera.webp';
+import decoStumpUrl from '@/assets/gen/deco_stump.webp';
+import desaHouse1Url from '@/assets/gen/bldg_house_desa_1.webp';
+import desaHouse2Url from '@/assets/gen/bldg_house_desa_2.webp';
+import desaHouse3Url from '@/assets/gen/bldg_house_desa_3.webp';
+import decoAirMancurUrl from '@/assets/gen/deco_air_mancur.webp';
+import decoPatungUrl from '@/assets/gen/deco_patung.webp';
+import decoGongUrl from '@/assets/gen/deco_gong.webp';
+import decoPialaKayuUrl from '@/assets/gen/deco_piala_kayu.webp';
+import decoPialaBataUrl from '@/assets/gen/deco_piala_bata.webp';
+import decoPialaPerungguUrl from '@/assets/gen/deco_piala_perunggu.webp';
+import decoPialaPerakUrl from '@/assets/gen/deco_piala_perak.webp';
+import decoPialaEmasUrl from '@/assets/gen/deco_piala_emas.webp';
 import decoGapuraUrl from '@/assets/gen/deco_gapura.webp';
 import bldgTambangUrl from '@/assets/gen/bldg_tambang.webp';
 import bldgKandangKomodoUrl from '@/assets/gen/bldg_kandang_komodo.webp';
@@ -54,6 +70,9 @@ import decoTreeBananaUrl from '@/assets/gen/deco_tree_banana.webp';
 import npcVillagerUrl from '@/assets/gen/npc_villager.webp';
 import tileRoadUrl from '@/assets/gen/tile_road.webp';
 import groundFertileUrl from '@/assets/gen/ground_fertile.webp';
+import boatJukungUrl from '@/assets/gen/boat_jukung.webp';
+import landmarkJembatanUrl from '@/assets/gen/landmark_jembatan.webp';
+import landmarkJembatanFrontUrl from '@/assets/gen/landmark_jembatan_front.webp';
 import landmarkGapuraUrl from '@/assets/gen/landmark_gapura.webp';
 import landmarkAlunAlunUrl from '@/assets/gen/landmark_alun_alun.webp';
 import landmarkStasiunUrl from '@/assets/gen/landmark_stasiun.webp';
@@ -91,6 +110,8 @@ function sprite(
   return { id, textureKey: id, url, originX: 0.5, ...metrics[id], footprint, depthAnchor };
 }
 
+const CROP_READY_ART = import.meta.glob<string>('@/assets/gen/crop_ready_*.webp', { eager: true, import: 'default' });
+
 export const SPRITE_MANIFEST: Record<string, SpriteAssetDefinition> = {
   bldg_house_lvl1: sprite('bldg_house_lvl1', bldgHouseLvl1Url, { width: 2, height: 2 }),
   bldg_rice_field: sprite('bldg_rice_field', bldgRiceFieldUrl, { width: 2, height: 2 }),
@@ -98,10 +119,12 @@ export const SPRITE_MANIFEST: Record<string, SpriteAssetDefinition> = {
   bldg_cow_shed: sprite('bldg_cow_shed', bldgCowShedUrl, { width: 2, height: 2 }),
   bldg_rice_mill: sprite('bldg_rice_mill', bldgRiceMillUrl, { width: 2, height: 2 }),
   bldg_feed_mill: sprite('bldg_feed_mill', bldgFeedMillUrl, { width: 2, height: 2 }),
+  // a placeholder: the feed mill recoloured, with a stack of planks, until the art pipeline draws its own
+  bldg_bengkel_bangunan: sprite('bldg_bengkel_bangunan', bldgBengkelUrl, { width: 2, height: 2 }),
   bldg_bakery: sprite('bldg_bakery', bldgBakeryUrl, { width: 2, height: 2 }),
   bldg_snack_workshop: sprite('bldg_snack_workshop', bldgSnackWorkshopUrl, { width: 2, height: 2 }),
   bldg_food_workshop: sprite('bldg_food_workshop', bldgFoodWorkshopUrl, { width: 2, height: 2 }),
-  bldg_warung_lvl1: sprite('bldg_warung_lvl1', bldgWarungLvl1Url, { width: 2, height: 1 }),
+  bldg_warung_lvl1: sprite('bldg_warung_lvl1', bldgWarungLvl1Url, { width: 2, height: 2 }),
   bldg_market_stall: sprite('bldg_market_stall', bldgMarketStallUrl, { width: 2, height: 2 }),
   bldg_civic_hall: sprite('bldg_civic_hall', bldgCivicHallUrl, { width: 2, height: 2 }),
   bldg_storage: sprite('bldg_storage', bldgStorageUrl, { width: 2, height: 2 }),
@@ -126,6 +149,18 @@ export const SPRITE_MANIFEST: Record<string, SpriteAssetDefinition> = {
   bldg_house_minang: sprite('bldg_house_minang', shopHouseMinangUrl, { width: 2, height: 2 }),
   bldg_house_toraja: sprite('bldg_house_toraja', shopHouseTorajaUrl, { width: 2, height: 2 }),
   deco_penjor: sprite('deco_penjor', shopPenjorUrl, { width: 1, height: 1 }),
+  deco_stump: sprite('deco_stump', decoStumpUrl, { width: 1, height: 1 }),
+  bldg_house_desa_1: sprite('bldg_house_desa_1', desaHouse1Url, { width: 2, height: 2 }),
+  bldg_house_desa_2: sprite('bldg_house_desa_2', desaHouse2Url, { width: 2, height: 2 }),
+  bldg_house_desa_3: sprite('bldg_house_desa_3', desaHouse3Url, { width: 2, height: 2 }),
+  deco_air_mancur: sprite('deco_air_mancur', decoAirMancurUrl, { width: 1, height: 1 }),
+  deco_patung: sprite('deco_patung', decoPatungUrl, { width: 1, height: 1 }),
+  deco_gong: sprite('deco_gong', decoGongUrl, { width: 1, height: 1 }),
+  deco_piala_kayu: sprite('deco_piala_kayu', decoPialaKayuUrl, { width: 1, height: 1 }),
+  deco_piala_bata: sprite('deco_piala_bata', decoPialaBataUrl, { width: 1, height: 1 }),
+  deco_piala_perunggu: sprite('deco_piala_perunggu', decoPialaPerungguUrl, { width: 1, height: 1 }),
+  deco_piala_perak: sprite('deco_piala_perak', decoPialaPerakUrl, { width: 1, height: 1 }),
+  deco_piala_emas: sprite('deco_piala_emas', decoPialaEmasUrl, { width: 1, height: 1 }),
   deco_gazebo: sprite('deco_gazebo', shopGazeboUrl, { width: 1, height: 1 }),
   tile_road: sprite('tile_road', tileRoadUrl, { width: 1, height: 1 }),
   deco_tree: sprite('deco_tree', decoTreeUrl, { width: 1, height: 1 }),
@@ -135,12 +170,19 @@ export const SPRITE_MANIFEST: Record<string, SpriteAssetDefinition> = {
   deco_bendera: sprite('deco_bendera', decoBenderaUrl, { width: 1, height: 1 }),
   deco_gapura: sprite('deco_gapura', decoGapuraUrl, { width: 1, height: 1 }),
   bldg_gardu: sprite('bldg_gardu', bldgGarduUrl, { width: 2, height: 2 }),
+  // a 2x2 picture the scene scales up to the Lurah's 3x3 plot
+  bldg_rumah_lurah: sprite('bldg_rumah_lurah', bldgRumahLurahUrl, { width: 2, height: 2 }),
+  bldg_menara_air: sprite('bldg_menara_air', bldgMenaraAirUrl, { width: 2, height: 2 }),
+  bldg_klinik: sprite('bldg_klinik', bldgKlinikUrl, { width: 2, height: 2 }),
   bldg_tambang: sprite('bldg_tambang', bldgTambangUrl, { width: 2, height: 2 }),
   bldg_kandang_komodo: sprite('bldg_kandang_komodo', bldgKandangKomodoUrl, { width: 2, height: 2 }),
   bldg_kandang_jalak: sprite('bldg_kandang_jalak', bldgKandangJalakUrl, { width: 2, height: 2 }),
   bldg_kandang_orangutan: sprite('bldg_kandang_orangutan', bldgKandangOrangutanUrl, { width: 2, height: 2 }),
   bldg_kandang_anoa: sprite('bldg_kandang_anoa', bldgKandangAnoaUrl, { width: 2, height: 2 }),
   // landmarks of finished projects, and workshops from level 3
+  landmark_jembatan: sprite('landmark_jembatan', landmarkJembatanUrl, { width: 6, height: 3 }),
+  landmark_jembatan_front: sprite('landmark_jembatan_front', landmarkJembatanFrontUrl, { width: 6, height: 3 }),
+  boat_jukung: sprite('boat_jukung', boatJukungUrl),
   landmark_gapura: sprite('landmark_gapura', landmarkGapuraUrl, { width: 2, height: 2 }),
   landmark_alun_alun: sprite('landmark_alun_alun', landmarkAlunAlunUrl, { width: 2, height: 2 }),
   landmark_stasiun: sprite('landmark_stasiun', landmarkStasiunUrl, { width: 2, height: 2 }),
@@ -156,6 +198,13 @@ export const SPRITE_MANIFEST: Record<string, SpriteAssetDefinition> = {
   npc_villager: sprite('npc_villager', npcVillagerUrl),
   crop_growing: sprite('crop_growing', cropGrowingUrl, undefined, 'custom'),
   crop_ready: sprite('crop_ready', cropReadyUrl, undefined, 'custom'),
+  // a ripe field for each crop, with the crop's own picture standing on the soil (tools/asset-pipeline/crop_ready_variants.py)
+  ...Object.fromEntries(
+    Object.entries(CROP_READY_ART).map(([path, url]) => {
+      const id = path.slice(path.lastIndexOf('/') + 1, -'.webp'.length);
+      return [id, sprite(id as keyof typeof metrics, url, undefined, 'custom')];
+    }),
+  ),
   deco_bush: sprite('deco_bush', decoBushUrl, { width: 1, height: 1 }),
   deco_tree_banana: sprite('deco_tree_banana', decoTreeBananaUrl, { width: 1, height: 1 }),
   deco_tree_bamboo: sprite('deco_tree_bamboo', decoTreeBambooUrl, { width: 1, height: 1 }),

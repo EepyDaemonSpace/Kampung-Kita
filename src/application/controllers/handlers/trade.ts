@@ -85,7 +85,7 @@ export function onUnloadTrain(c: GameController, _command: Command<'UNLOAD_TRAIN
     ...c.state,
     currency: c.state.currency + res.koin,
     materials,
-    train: createTrain(c.state.orderSeed, train.seq + 1, makeableGoods(c.state), c.state.level),
+    train: createTrain(c.state.orderSeed, train.seq + 1, makeableGoods(c.state), c.state.level, undefined, c.state.lastSimAt),
   };
   c.state = { ...c.state, prices: after.prices };
   c.notifyState();

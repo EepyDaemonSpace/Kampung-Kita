@@ -1,5 +1,7 @@
-import { landmarkLocked } from '@/domain/projects/projects';
-import React, { useState } from 'react';
+import { ownedBuildings } from '@/domain/world/store';
+import { landmarkLocked, prestigeLocked } from '@/domain/projects/projects';
+import { perkLocked } from '@/domain/world/perks';
+import React, { useEffect, useState } from 'react';
 import { SPRITE_MANIFEST } from '@/data/assets/spriteManifest';
 import { ECONOMY } from '@/data/balance/economy';
 import { buildCost, buildingFor, STARTER_BUILDINGS } from '@/data/buildings/starterBuildings';
@@ -15,6 +17,8 @@ import { formatTime } from '@/shared/formatTime';
 import { t } from '@/data/localization/strings';
 import { nextCapBuilding, populationCap } from '@/domain/town/town';
 import type { BuildingCategory } from '@/domain/world/types';
+import { tipTab } from '@/domain/progression/tips';
+import { readClosed } from '@/ui/hud/TipsList';
 import { useGameStore } from '@/ui/stores/useGameStore';
 import { Icon, Panel } from '@/ui/theme';
 
@@ -37,6 +41,13 @@ export function BuildMenu(): React.ReactElement | null {
   const { buildMenuOpen, snapshot, locale, dispatch, startPlacing, toggleBuildMenu, setLastError } =
     useGameStore();
   const [tab, setTab] = useState<Tab>('town');
+  const level1to4 = snapshot !== null && snapshot.level < 5;
+  // while the first tips are on, the menu opens where the next one is done
+  useEffect(() => {
+    if (buildMenuOpen && snapshot && level1to4 && !readClosed()) setTab(tipTab(snapshot) ?? 'town');
+    // only on opening: choosing a tab afterwards must stick
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [buildMenuOpen]);
   if (!buildMenuOpen || !snapshot) return null;
 
   const { currency, level, population, world, materials } = snapshot;
@@ -45,13 +56,13 @@ export function BuildMenu(): React.ReactElement | null {
     // shop decorations are listed once bought
     .filter((id) => !id.startsWith('shop_') || snapshot.owned.includes(id))
     // a landmark appears once its project is finished
-    .filter((id) => !landmarkLocked(snapshot, id))
-    .map((id) => buildingFor(id, world.buildings)!)
+    .filter((id) => !landmarkLocked(snapshot, id) && !prestigeLocked(snapshot, id) && !perkLocked(snapshot, id))
+    .map((id) => buildingFor(id, ownedBuildings(snapshot))!)
     .filter((def) => TAB_OF[def.category] === tab)
     // what is more than a few levels off is not worth showing yet
     .filter((def) => def.unlockLevel <= level + 3)
     // a one-off building that already stands is not offered again
-    .filter((def) => !(def.maxCount === 1 && world.buildings.some((b) => b.definitionId === def.id)));
+    .filter((def) => !(def.maxCount === 1 && ownedBuildings(snapshot).some((b) => b.definitionId === def.id)));
 
   return (
     <Panel
@@ -80,7 +91,7 @@ export function BuildMenu(): React.ReactElement | null {
             const noRoom =
               def.category === 'residential' &&
               population + ECONOMY.house.population > populationCap(world.buildings);
-            const cost = buildCost(def, world.buildings);
+            const cost = buildCost(def, ownedBuildings(snapshot));
             const plan = buildPlan(world.buildings, def, snapshot.lastSimAt, extraBuilders(snapshot));
             const owed = Object.entries(plan.materials);
             const wait = plan.readyAt - snapshot.lastSimAt;

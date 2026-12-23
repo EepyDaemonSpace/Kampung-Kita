@@ -6,8 +6,9 @@ const hud = import.meta.glob<string>('@/assets/gen/hud_*.webp', { eager: true, i
 
 export type IconName =
   | 'account' | 'build' | 'buildings' | 'check' | 'close' | 'cloud' | 'coin' | 'guide'
-  | 'happiness' | 'inventory' | 'language' | 'lock' | 'music' | 'orders' | 'pause'
-  | 'jamu' | 'population' | 'settings' | 'sound' | 'star' | 'timer' | 'upgrade' | 'warning';
+  | 'crown' | 'dry' | 'flame' | 'happiness' | 'inventory' | 'language' | 'lock' | 'music' | 'orders' | 'pause'
+  | 'jamu' | 'mood_fine' | 'mood_happy' | 'mood_unhappy' | 'moon' | 'population' | 'rain' | 'settings' | 'sound'
+  | 'star' | 'sun' | 'timer' | 'upgrade' | 'warning';
 
 /** Decorative HUD icon: the control around it carries the accessible name. */
 export function Icon({ name, size = 20 }: { name: IconName; size?: number }): React.ReactElement {

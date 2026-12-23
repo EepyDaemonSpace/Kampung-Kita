@@ -1,3 +1,6 @@
+import type { LayoutStep } from '@/application/layoutDraft';
+import { placeStored, storeBuilding } from '@/domain/world/store';
+import { sellBuilding } from '@/domain/world/sell';
 import { ECONOMY, levelUpMaterials, unlocksAt } from '@/data/balance/economy';
 import { computeLevelFromXp } from '@/data/balance/progression';
 import { expireContracts } from '@/domain/contracts/contracts';
@@ -12,7 +15,7 @@ import { populationCap } from '@/domain/town/town';
 import { refreshRace } from '@/domain/pacu/pacu';
 import { type IslandId } from '@/domain/pinisi/pinisi';
 import { refreshTrain } from '@/domain/kereta/kereta';
-import { refreshTasks, type JamuTarget } from '@/domain/tugas/tugas';
+import { finishAllTimers, refreshTasks, type JamuTarget } from '@/domain/tugas/tugas';
 import { refreshMarket } from '@/domain/pasar/pasar';
 import type { GameState } from '@/domain/world/starterWorld';
 import type { PlacedBuilding } from '@/domain/world/types';
@@ -20,12 +23,15 @@ import { EventBus } from '@/application/events/eventBus';
 import { readyThings, restartable } from '@/domain/town/ready';
 import { claimLogin } from '@/domain/daily/login';
 import { refreshExpress } from '@/domain/daily/express';
+import { settleRewardBox } from '@/domain/daily/rewardBox';
+import { settleMoveIn } from '@/domain/town/moveIn';
 import { swapTask } from '@/domain/tugas/tugas';
 import { collectTax, feedTown } from '@/domain/town/happiness';
 import { toggleRunning } from '@/domain/town/workers';
 import { upgradeBuilding } from '@/domain/production/upgrade';
 import { acceptHajatan, deliverCourse, refreshHajatan } from '@/domain/hajatan/hajatan';
-import { refreshLeague } from '@/domain/league/league';
+import { addPoints, refreshLeague, taxPoints } from '@/domain/league/league';
+import { growPlots } from '@/domain/world/plots';
 import { claimDistrict, type DistrictId } from '@/domain/world/districts';
 import { buyBoost, buyBuilder, buyKepengSlot, buyStorage, xpFactor, type BoosterId } from '@/domain/store/boosters';
 import { baseId } from '@/domain/inventory/inventory';
@@ -58,6 +64,12 @@ export type GameCommand =
       type: 'REMOVE_BUILDING';
       buildingInstanceId: string;
     }
+  | { type: 'REPLACE_BUILDING'; buildingInstanceId: string; definitionId: string; keep: boolean; timestampMs: number }
+  | { type: 'MOVE_GROUP'; buildingInstanceIds: string[]; dx: number; dy: number }
+  | { type: 'STORE_BUILDING'; buildingInstanceId: string }
+  | { type: 'PLACE_STORED'; buildingInstanceId: string; originX: number; originY: number }
+  | { type: 'SELL_BUILDING'; buildingInstanceId: string }
+  | { type: 'COMMIT_LAYOUT'; steps: LayoutStep[] }
   | {
       type: 'UPGRADE_HOUSE';
       buildingInstanceId: string;
@@ -78,6 +90,7 @@ export type GameCommand =
   | {
       type: 'SHARPEN_AXE';
     }
+  | { type: 'BUY_TOOL'; toolId: string }
   | {
       type: 'UNDO_REMOVE';
     }
@@ -256,7 +269,13 @@ export class GameController {
   state: GameState;
   /** What the last removal took, kept for ten seconds of game time. Never saved. */
   removal: { at: number; state: GameState; buildingId: string; refund: number; returned: Record<string, number> } | null = null;
+  /** The town around the last committed layout, for the same ten-second undo. */
+  arranged: { at: number; before: GameState; after: GameState } | null = null;
+  /** Set while several steps are applied as one. */
+  private held = false;
   readonly events = new EventBus();
+  /** Dev server only: every timer is over as soon as it starts. */
+  instant = false;
   private commandListeners = new Set<(command: GameCommand, result: CommandResult) => void>();
   private stateListeners = new Set<(state: GameState) => void>();
 
@@ -277,7 +296,8 @@ export class GameController {
 
   /** One place keeps the board, the train and the daily lists current after any change. */
   private refresh(state: GameState): GameState {
-    return refreshHajatan(refreshLeague(refreshTasks(refreshExpress(refreshMarket(refreshTrain(refillOrders(expireContracts(refreshRace(settleHouses(settleSeason(settleKnown(state))))))))))));
+    // buildings placed on a smaller plot take the bigger one they now have, when there is room
+    return growPlots(settleRewardBox(settleMoveIn(refreshHajatan(refreshLeague(refreshTasks(refreshExpress(refreshMarket(refreshTrain(refillOrders(expireContracts(refreshRace(settleHouses(settleSeason(settleKnown(state)))))))))))))));
   }
 
   /** Takes on the state a rule returns, or reports why it refused. */
@@ -289,10 +309,28 @@ export class GameController {
   }
 
   notifyState(): void {
+    if (this.held) return;
     this.state = this.refresh(this.state);
     for (const listener of this.stateListeners) {
       listener(this.state);
     }
+  }
+
+  /** Applies build mode's steps all or none, without telling the screen between them. */
+  arrange(steps: LayoutStep[]): CommandResult {
+    const before = this.state;
+    this.held = true;
+    let result: CommandResult = { ok: true };
+    for (const step of steps) {
+      // a site can be cancelled from its sheet, but not rearranged
+      const ids: string[] = step.type === 'MOVE_GROUP' ? step.buildingInstanceIds : [step.buildingInstanceId];
+      const unbuilt = this.state.world.buildings.some((b) => ids.includes(b.instanceId) && !isBuilt(b, this.state.lastSimAt));
+      result = unbuilt ? { ok: false, error: 'UNDER_CONSTRUCTION' } : this.apply(step);
+      if (!result.ok) break;
+    }
+    this.held = false;
+    if (!result.ok) this.state = before;
+    return result;
   }
 
   /** Adds XP and pays each level reached once (GDD v3 §4.9). Call after the state update. */
@@ -345,6 +383,15 @@ export class GameController {
 
   dispatch(command: GameCommand): CommandResult {
     const result = this.apply(command);
+    // anything else done since a layout was committed makes it too late to take back
+    if (result.ok && !['ADVANCE_TIME', 'COMMIT_LAYOUT', 'UNDO_REMOVE'].includes(command.type)) this.arranged = null;
+    if (this.instant) {
+      const next = finishAllTimers(this.state);
+      if (next !== this.state) {
+        this.state = next;
+        this.notifyState();
+      }
+    }
     for (const listener of this.commandListeners) listener(command, result);
     return result;
   }
@@ -353,6 +400,7 @@ export class GameController {
     switch (command.type) {
       case 'HYDRATE_STATE': {
         this.removal = null;
+        this.arranged = null;
         this.state = command.state;
         this.notifyState();
         return { ok: true };
@@ -365,11 +413,24 @@ export class GameController {
         return world.onMoveBuilding(this, command);
       case 'REMOVE_BUILDING':
         return world.onRemoveBuilding(this, command);
+      case 'MOVE_GROUP':
+        return world.onMoveGroup(this, command);
+      case 'STORE_BUILDING':
+        return this.settle(storeBuilding(this.state, command.buildingInstanceId));
+      case 'PLACE_STORED':
+        return this.settle(placeStored(this.state, command.buildingInstanceId, command.originX, command.originY));
+      case 'SELL_BUILDING':
+        return this.settle(sellBuilding(this.state, command.buildingInstanceId));
+      case 'COMMIT_LAYOUT':
+        return world.onCommitLayout(this, command);
+      case 'REPLACE_BUILDING':
+        return world.onReplaceBuilding(this, command);
       case 'UPGRADE_HOUSE':
         return world.onUpgradeHouse(this, command);
       case 'START_LOGGING':
       case 'HAUL_LOGS':
       case 'SHARPEN_AXE':
+      case 'BUY_TOOL':
         return world.onLogging(this, command);
       case 'UNDO_REMOVE':
         return world.onUndoRemove(this, command);
@@ -502,8 +563,11 @@ export class GameController {
       case 'FEED_TOWN':
         return this.settle(feedTown(this.state, command.itemId, command.quantity));
 
-      case 'COLLECT_TAX':
-        return this.settle(collectTax(this.state));
+      case 'COLLECT_TAX': {
+        // a happy village's tax also counts for the league
+        const paid = collectTax(this.state);
+        return this.settle(paid.ok ? { ...paid, state: addPoints(paid.state, taxPoints(this.state)) } : paid);
+      }
 
       case 'TOGGLE_RUNNING':
         return this.settle(toggleRunning(this.state, command.buildingInstanceId));

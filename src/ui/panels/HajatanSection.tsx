@@ -27,33 +27,48 @@ export function HajatanSection(): React.ReactElement | null {
           <Icon name="star" size={20} /> {t(locale, 'hajatan.title')}
         </strong>
         {running && <TimeChip ms={hajatan.endsAt - snapshot.lastSimAt} />}
+      </div>
+      {/* what the whole feast pays at the end */}
+      <div className="kk-bottom">
+        <span>{t(locale, 'hajatan.chest')}</span>
         <Reward kepeng={ECONOMY.hajatan.chestKepeng} jamu={ECONOMY.hajatan.chestJamu} />
       </div>
-      {hajatan.courses.map((course, index) => (
-        <div key={index} className="kk-bottom">
-          <span className="kk-slots">
-            {course.lines.map((l) => (
-              <Slot key={l.itemId} id={l.itemId} name={goodName(locale, l.itemId)} have={course.done ? l.quantity : getItemCount(snapshot.inventory, l.itemId)} need={l.quantity} small />
-            ))}
-          </span>
-          <Reward koin={course.rewardCurrency} />
-          {course.done ? (
-            <Icon name="check" size={32} />
-          ) : (
-            running && (
-              <button
-                type="button"
-                className="kk-btn gold"
-                data-testid={`btn-course-${index}`}
-                disabled={course.lines.some((l) => getItemCount(snapshot.inventory, l.itemId) < l.quantity)}
-                onClick={() => run({ type: 'DELIVER_COURSE', index })}
-              >
-                {t(locale, 'action.ship')}
-              </button>
-            )
-          )}
-        </div>
-      ))}
+      {/* one card a course: its name and pay on top, the goods in the middle, the button at the foot, always in the same places */}
+      {hajatan.courses.map((course, index) => {
+        const ready = !course.lines.some((l) => getItemCount(snapshot.inventory, l.itemId) < l.quantity);
+        return (
+          <div key={index} className={`kk-course${course.done ? ' done' : ''}`} data-testid={`course-${index}`}>
+            <div className="kk-course-head">
+              <strong>
+                {t(locale, 'hajatan.course')} {index + 1}
+              </strong>
+              <Reward koin={course.rewardCurrency} />
+            </div>
+            <span className="kk-slots">
+              {course.lines.map((l) => (
+                <Slot key={l.itemId} id={l.itemId} name={goodName(locale, l.itemId)} have={course.done ? l.quantity : getItemCount(snapshot.inventory, l.itemId)} need={l.quantity} small />
+              ))}
+            </span>
+            {course.done ? (
+              <span className="kk-course-done">
+                <Icon name="check" size={24} /> {t(locale, 'hajatan.done')}
+              </span>
+            ) : (
+              running && (
+                <button
+                  type="button"
+                  className="kk-btn gold wide"
+                  data-testid={`btn-course-${index}`}
+                  disabled={!ready}
+                  onClick={() => run({ type: 'DELIVER_COURSE', index })}
+                >
+                  {t(locale, 'action.ship')}
+                </button>
+              )
+            )}
+          </div>
+        );
+      })}
       {!running && (
         <button type="button" className="kk-btn leaf" data-testid="btn-accept-hajatan" onClick={() => run({ type: 'ACCEPT_HAJATAN' })}>
           {t(locale, 'hajatan.accept')} ({ECONOMY.hajatan.hours}h)

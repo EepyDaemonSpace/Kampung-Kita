@@ -26,6 +26,7 @@ import type { Boosts } from '@/domain/store/boosters';
 import type { Food } from '@/domain/town/happiness';
 import type { Voyage } from '@/domain/pinisi/pinisi';
 import type { Race } from '@/domain/pacu/pacu';
+import type { StoredBuilding } from '@/domain/world/store';
 import type { PlacedBuilding, TerrainType, WorldState } from './types';
 
 export interface GameState {
@@ -41,6 +42,8 @@ export interface GameState {
   logging: LoggingJob[];
   /** 1 the plain axe, 2 sharpened for old trees, 3 faster. */
   axe: Axe;
+  /** Logging tools bought at the woodcutter's hut besides the axe (saw, crowbar). */
+  tools: string[];
   cropPlots: CropPlotState[];
   livestock: LivestockState[];
   factories: FactoryState[];
@@ -49,6 +52,8 @@ export interface GameState {
   /** The market truck, the pinisi's voyage, paid celebrations and the boat race. */
   truck: TrainState | null;
   voyage: Voyage | null;
+  /** When the boat last came home; sailing again soon after pays a little more. Null before its first voyage. */
+  boatFreeAt: number | null;
   eventsDone: string[];
   race: Race | null;
   market: MarketState;
@@ -93,6 +98,10 @@ export interface GameState {
   /** The town's larder (0-100 as of `at`) and when tax was last taken (GDD v4 §4.2). */
   food: Food;
   taxAt: number;
+  /** Gifts that did not fit (jamu above the cap), given back when there is room (GDD v4 §12). */
+  rewardBox: { jamu: number };
+  /** When a resident last moved in; the clock runs only while the town is happy (GDD v4 §4.2). */
+  moveInAt: number;
   league: League;
   hajatan: Hajatan;
   /** Districts whose reward was taken. */
@@ -106,6 +115,8 @@ export interface GameState {
   known: string[];
   /** Workers a town from before workers mattered was given, so nothing stood idle (GDD v4 §12). */
   grantedWorkers: number;
+  /** The build store (GDD v4 §4.11). */
+  stored: StoredBuilding[];
   lastSimAt: number;
   nextInstanceSeq: number;
 }
@@ -169,9 +180,11 @@ export function createInitialGameState(nowMs = Date.now()): GameState {
     materials: { ...materials },
     logging: [],
     axe: 1,
+    tools: [],
     train: null,
     truck: null,
     voyage: null,
+    boatFreeAt: null,
     eventsDone: [],
     race: null,
     market: { day: 0, offers: [] },
@@ -206,6 +219,8 @@ export function createInitialGameState(nowMs = Date.now()): GameState {
     weekly: { week: 0, list: [], chest: false },
     food: { value: 100, at: nowMs },
     taxAt: nowMs,
+    rewardBox: { jamu: 0 },
+    moveInAt: 0,
     league: { week: 0, tier: 0, points: 0 },
     hajatan: { week: 0, courses: [], endsAt: 0, chest: false },
     districtsDone: [],
@@ -215,6 +230,7 @@ export function createInitialGameState(nowMs = Date.now()): GameState {
     slotsBought: 0,
     known: [],
     grantedWorkers: 0,
+    stored: [],
     lastSimAt: nowMs,
     nextInstanceSeq: 1,
   };

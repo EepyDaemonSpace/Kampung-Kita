@@ -15,7 +15,7 @@ const readSeen = (): string[] => {
     return [];
   }
 };
-const readClosed = () => {
+export const readClosed = () => {
   try {
     return localStorage.getItem(CLOSED_KEY) === '1';
   } catch {

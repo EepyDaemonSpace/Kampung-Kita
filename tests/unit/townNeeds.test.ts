@@ -37,12 +37,23 @@ describe('food', () => {
 });
 
 describe('civic needs', () => {
-  it('score the homes a building reaches, so placing it matters', () => {
+  it('are met by one finished building anywhere in the village', () => {
     const c = start();
     expect(coverage(c.getState(), 'sumur')).toBe(0);
-    c.dispatch({ type: 'PLACE_BUILDING', definitionId: 'sumur', originX: 8, originY: 4, timestampMs: NOW });
+    c.dispatch({ type: 'PLACE_BUILDING', definitionId: 'sumur', originX: 0, originY: 8, timestampMs: NOW }); // the house stands at 6,3: well out of the old reach
+    later(c, 1);
     expect(coverage(c.getState(), 'sumur')).toBe(100);
     expect(needScores(c.getState()).map((n) => n.need)).toEqual(['food', 'sumur', 'pos_ronda']);
+  });
+
+  it('a building still going up leaves its need at the unbuilt score, not zero', () => {
+    const c = start();
+    c.dispatch({ type: 'PLACE_BUILDING', definitionId: 'pos_ronda', originX: 8, originY: 6, timestampMs: NOW });
+    const post = c.getState().world.buildings.find((b) => b.definitionId === 'pos_ronda')!;
+    expect(post.readyAt).toBeGreaterThan(NOW);
+    expect(needScores(c.getState()).find((n) => n.need === 'pos_ronda')?.score).toBe(ECONOMY.needs.unbuiltScore);
+    later(c, 1);
+    expect(needScores(c.getState()).find((n) => n.need === 'pos_ronda')?.score).toBe(coverage(c.getState(), 'pos_ronda'));
   });
 
   it('nothing is asked before level 5', () => {
@@ -52,7 +63,7 @@ describe('civic needs', () => {
 
   it('an unhappy town cannot take new homes until it is fed', () => {
     const c = start({ food: { value: 0, at: NOW }, population: 20 }); // room under the limit
-    expect(c.dispatch({ type: 'PLACE_BUILDING', definitionId: 'rumah', originX: 7, originY: 7, timestampMs: NOW })).toMatchObject({ ok: false, error: 'TOWN_UNHAPPY' });
+    expect(c.dispatch({ type: 'PLACE_BUILDING', definitionId: 'rumah', originX: 8, originY: 7, timestampMs: NOW })).toMatchObject({ ok: false, error: 'TOWN_UNHAPPY' });
   });
 });
 

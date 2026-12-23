@@ -15,10 +15,13 @@ export function distance(a: PlacedBuilding, b: PlacedBuilding): number {
   );
 }
 
-export const needsMet = (world: WorldState, house: PlacedBuilding, now: number): NeedId[] =>
-  (Object.keys(T.reach) as NeedId[]).filter((need) =>
-    world.buildings.some((b) => b.definitionId === need && isBuilt(b, now) && distance(house, b) <= T.reach[need]),
-  );
+/**
+ * The needs a house's next stage asks for that the village has: a finished building of that kind, wherever it
+ * stands. Nothing has to be close to the house to count (owner decision 2026-12-22); closeness still decides what a
+ * building does for the homes around it (need scores, comfort, appeal, the warung bonus).
+ */
+export const needsMet = (world: WorldState, _house: PlacedBuilding, now: number): NeedId[] =>
+  (Object.keys(T.reach) as NeedId[]).filter((need) => world.buildings.some((b) => b.definitionId === need && isBuilt(b, now)));
 
 /** The stage a house could grow into, or null at the last. */
 export const nextStage = (house: PlacedBuilding) => T.stages[house.level] ?? null;

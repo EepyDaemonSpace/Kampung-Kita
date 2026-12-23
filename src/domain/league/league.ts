@@ -2,6 +2,7 @@
 import { ECONOMY } from '@/data/balance/economy';
 import { weekOf } from '@/domain/pacu/pacu';
 import { random } from '@/domain/orders/orders';
+import { happiness, mood } from '@/domain/town/happiness';
 import type { GameState } from '@/domain/world/starterWorld';
 
 const L = ECONOMY.league;
@@ -38,6 +39,12 @@ export function addPoints(state: GameState, points: number): GameState {
   return { ...state, league: { ...state.league, points: state.league.points + Math.round(points) } };
 }
 
+/** What collecting the tax earns the league: more the happier the town is. */
+export const taxPoints = (state: GameState): number => L.happyPoints[mood(happiness(state))];
+
+/** The decoration a tier hands over when the village first climbs to it. */
+export const trophyOf = (tier: number): string => `shop_piala_${TIERS[tier]}`;
+
 /** Starts the week, and settles a finished one once: up, down or stay. A clock set back changes nothing. */
 export function refreshLeague(state: GameState): GameState {
   if (!leagueOpen(state)) return state;
@@ -52,5 +59,7 @@ export function refreshLeague(state: GameState): GameState {
   const down = place > L.villages - L.relegate && league.tier > 0;
   const tier = league.tier + (up ? 1 : down ? -1 : 0);
   const kepeng = place <= L.promote ? L.prizeKepeng * (league.tier + 1) : 0;
-  return { ...state, kepeng: state.kepeng + kepeng, league: { week, tier, points: 0, last: { place, tier: league.tier, kepeng } } };
+  // the climb is rewarded with a decoration found only here, kept for good
+  const owned = up && !state.owned.includes(trophyOf(tier)) ? [...state.owned, trophyOf(tier)] : state.owned;
+  return { ...state, owned, kepeng: state.kepeng + kepeng, league: { week, tier, points: 0, last: { place, tier: league.tier, kepeng } } };
 }

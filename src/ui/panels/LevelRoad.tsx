@@ -4,6 +4,7 @@ import { t } from '@/data/localization/strings';
 import { unlockNameKey } from '@/data/localization/unlockNames';
 import { roadAhead } from '@/domain/progression/road';
 import { useGameStore } from '@/ui/stores/useGameStore';
+import { Icon } from '@/ui/theme';
 import { SPRITE_MANIFEST } from '@/data/assets/spriteManifest';
 import { STARTER_BUILDINGS } from '@/data/buildings/starterBuildings';
 import starArt from '@/assets/gen/hud_star.webp';
@@ -32,6 +33,10 @@ export function LevelRoad({ level }: { level: number }): React.ReactElement {
           </span>
         </div>
       ))}
+      {/* no last level: after the final unlock the road simply carries on */}
+      <div className="kk-card" data-testid="road-endless" role="note">
+        <Icon name="star" size={28} /> {t(locale, 'road.endless')}
+      </div>
     </>
   );
 }

@@ -4,6 +4,7 @@
  */
 import React from 'react';
 import { ITEM_ICONS } from '@/data/assets/itemIcons';
+import { ECONOMY } from '@/data/balance/economy';
 import { t, type Locale } from '@/data/localization/strings';
 import { formatTime } from '@/shared/formatTime';
 import { useGameStore } from '@/ui/stores/useGameStore';
@@ -95,6 +96,17 @@ export function Meter({ value, max, children }: { value: number; max: number; ch
     <span className="kk-meter2">
       <i style={{ width: `${Math.min(100, Math.max(0, (value / Math.max(1, max)) * 100))}%` }} />
       <b>{children ?? `${value}/${max}`}</b>
+    </span>
+  );
+}
+
+/** The early bonus on a trip or a contract and the time left to earn it; nothing once the window has closed. */
+export function EarlyNote({ ms }: { ms: number }): React.ReactElement | null {
+  const locale = useGameStore((state) => state.locale);
+  if (ms <= 0) return null;
+  return (
+    <span className="kk-tag good" data-testid="early-note" title={t(locale, 'early.hint')}>
+      <Icon name="timer" size={16} /> {t(locale, 'early.note')} +{Math.round(ECONOMY.early.bonus * 100)}% · {formatTime(ms)}
     </span>
   );
 }

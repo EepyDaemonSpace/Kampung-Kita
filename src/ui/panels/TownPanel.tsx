@@ -22,7 +22,8 @@ import kereta from '@/assets/gen/veh_kereta.webp';
 import { ECONOMY } from '@/data/balance/economy';
 import { ITEM_ICONS } from '@/data/assets/itemIcons';
 import guideArt from '@/assets/gen/hud_guide.webp';
-import { Glyph, goodName, Slot } from '@/ui/game';
+import { EarlyNote, Glyph, goodName, Slot } from '@/ui/game';
+import { earlyLeft } from '@/domain/kereta/kereta';
 import { SPRITE_MANIFEST } from '@/data/assets/spriteManifest';
 import { STARTER_BUILDINGS } from '@/data/buildings/starterBuildings';
 import { t } from '@/data/localization/strings';
@@ -52,7 +53,8 @@ const CARDS: Record<TownTab, { art: string; level: number }> = {
   region: { art: boatArt, level: ECONOMY.features.truk.level },
   tasks: { art: checkArt, level: ECONOMY.login.level },
   league: { art: flagArt, level: ECONOMY.league.level },
-  shop: { art: starArt, level: 1 },
+  // the first Kepeng arrives with level 2: before that the shop only shows what cannot be bought yet
+  shop: { art: starArt, level: ECONOMY.store.shopLevel },
 };
 
 /** The train, the market and today's tasks (GDD v3 §4.6, §4.9, §4.10). */
@@ -239,6 +241,7 @@ export function TownPanel(): React.ReactElement | null {
               )}
             </div>
           )}
+          {away === null && <EarlyNote ms={earlyLeft(train.openedAt, snapshot.lastSimAt, ECONOMY.early.trainMinutes)} />}
           {away === null && (
             <div className="kk-items">
               {train.wagons.map((wagon, index) => {

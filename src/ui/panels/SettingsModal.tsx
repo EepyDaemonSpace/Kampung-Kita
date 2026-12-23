@@ -1,20 +1,27 @@
-import { downloadPlaylog } from '@/persistence/playlog';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { cloudAdapter } from '@/app/cloud';
 import { t } from '@/data/localization/strings';
 import { soundEngine } from '@/game/audio/soundEngine';
 import { useGameStore } from '@/ui/stores/useGameStore';
 import { Icon, Panel } from '@/ui/theme';
 
 export function SettingsModal(): React.ReactElement | null {
-  const { settingsOpen, locale, reducedMotion, toggleSettings, toggleLocale, toggleReducedMotion, toggleCloud, alwaysDay, toggleAlwaysDay } =
-    useGameStore();
+  const { settingsOpen, locale, toggleSettings, toggleLocale, toggleCloud } = useGameStore();
 
   const [musicVol, setMusicVol] = useState(Math.round(soundEngine.getMusicVolume() * 100));
   const [musicMuted, setMusicMuted] = useState(soundEngine.isMusicMuted());
   const [sfxVol, setSfxVol] = useState(Math.round(soundEngine.getSfxVolume() * 100));
   const [sfxMuted, setSfxMuted] = useState(soundEngine.isSfxMuted());
 
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => {
+    if (settingsOpen) void cloudAdapter.getSessionUserId().then((id) => setSignedIn(id !== null));
+  }, [settingsOpen]);
+
   if (!settingsOpen) return null;
+
+  // a guest goes straight to Google; without a server set up, the window says why it cannot
+  const account = () => (!signedIn && cloudAdapter.isConfigured() ? void cloudAdapter.signInWithGoogle() : toggleCloud());
 
   return (
     <Panel dialog testId="settings-modal" title={t(locale, 'settings.title')} onClose={toggleSettings}>
@@ -81,17 +88,8 @@ export function SettingsModal(): React.ReactElement | null {
       <button type="button" className="kk-btn" onClick={toggleLocale}>
         <Icon name="language" size={24} /> {t(locale, 'settings.language')}: {locale === 'id' ? 'Bahasa Indonesia' : 'English'}
       </button>
-      <button type="button" className="kk-btn" onClick={toggleReducedMotion} aria-pressed={reducedMotion}>
-        {t(locale, 'settings.reduced_motion')}: {t(locale, reducedMotion ? 'settings.on' : 'settings.off')}
-      </button>
-      <button type="button" className="kk-btn" data-testid="btn-always-day" onClick={toggleAlwaysDay} aria-pressed={alwaysDay}>
-        {t(locale, 'settings.always_day')}: {t(locale, alwaysDay ? 'settings.on' : 'settings.off')}
-      </button>
-      <button type="button" className="kk-btn" data-testid="btn-playlog" onClick={downloadPlaylog}>
-        {t(locale, 'settings.playlog')}
-      </button>
-      <button type="button" className="kk-btn" data-testid="btn-settings-cloud" onClick={toggleCloud}>
-        <Icon name="cloud" size={24} /> {t(locale, 'settings.cloud')}
+      <button type="button" className="kk-btn" data-testid="btn-settings-cloud" onClick={account}>
+        <Icon name="cloud" size={24} /> {t(locale, signedIn ? 'settings.cloud' : 'cloud.google')}
       </button>
     </Panel>
   );

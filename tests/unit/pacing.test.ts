@@ -224,8 +224,9 @@ describe('pacing (GDD v3 §12)', () => {
     expect(run.reached[5]).toBe(1);
   });
 
-  it('reaches level 10 within six days', () => {
-    expect(run.reached[10] ?? 99).toBeLessThanOrEqual(6);
+  it('reaches level 8 on the first day and level 10 within two (GDD v4 §14)', () => {
+    expect(run.reached[8]).toBe(1);
+    expect(run.reached[10] ?? 99).toBeLessThanOrEqual(2);
   });
 
   it('always has something to do, for thirty days', () => {
@@ -244,16 +245,18 @@ describe('pacing (GDD v3 §12)', () => {
   it('pays a planner at least a quarter more by day thirty, without stalling either player', () => {
     const planner = play(30, true);
     process.stdout.write(`earned: plain ${run.earned}, planner ${planner.earned} (x${(planner.earned / run.earned).toFixed(2)}), planner level days ${JSON.stringify(planner.reached)}\n`);
-    expect(planner.reached[10] ?? 99).toBeLessThanOrEqual(6);
+    expect(planner.reached[10] ?? 99).toBeLessThanOrEqual(2);
     expect(planner.idle).toEqual([]);
     expect(planner.earned).toBeGreaterThanOrEqual(run.earned * 1.25);
   }, 60_000); // a month of play through the real controller
 
-  it('lets a player who buys everything reach level 20 at most a fifth sooner (GDD v4 §10.4)', () => {
+  it('lets a player who buys everything reach level 50 at most 35% sooner (GDD v4 §10.4)', () => {
+    // level 50, as the GDD defines it: at level 20 the free player needs only four or five days, and
+    // whole days make two days sooner look like 40%
     const [free, paid] = [play(120, true), play(120, true, true)];
-    const advantage = 1 - paid.reached[20] / free.reached[20];
-    process.stdout.write(`level 20: free day ${free.reached[20]}, buying everything day ${paid.reached[20]} (${(advantage * 100).toFixed(0)}% sooner)\n`);
-    expect(free.reached[20]).toBeDefined();
+    const advantage = 1 - paid.reached[50] / free.reached[50];
+    process.stdout.write(`level 50: free day ${free.reached[50]}, buying everything day ${paid.reached[50]} (${(advantage * 100).toFixed(0)}% sooner)\n`);
+    expect(free.reached[50]).toBeDefined();
     expect(advantage).toBeLessThanOrEqual(0.35);
   }, 120_000); // two runs of a hundred and twenty days
 });

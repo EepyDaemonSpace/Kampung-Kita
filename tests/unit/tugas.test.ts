@@ -1,6 +1,7 @@
 /** Daily and weekly missions (GDD v4 §4.5, §6.6) and jamu. */
 import { describe, expect, it } from 'vitest';
 import { GameController } from '@/application/controllers/gameController';
+import { ECONOMY } from '@/data/balance/economy';
 import { dayKey } from '@/domain/pasar/pasar';
 import type { DailyTask } from '@/domain/tugas/tugas';
 import type { GameState } from '@/domain/world/starterWorld';
@@ -45,6 +46,15 @@ describe('daily missions', () => {
     expect(c.getState().streak.flames).toBe(1);
     expect(c.dispatch({ type: 'CLAIM_CHEST' })).toMatchObject({ ok: false });
     expect(start({ tasks: day([task('harvest', 1), ...done.slice(1)]) }).dispatch({ type: 'CLAIM_CHEST' })).toMatchObject({ ok: false, error: 'NOT_READY' });
+  });
+
+  it('earns league points for each mission claimed, and none for the chest (GDD v4 §6.7)', () => {
+    const done = [task('harvest', 1, 1), task('orders', 1, 1), task('goods', 1, 1)];
+    const c = start({ level: 8, tasks: day(done) });
+    for (const index of [0, 1, 2]) c.dispatch({ type: 'CLAIM_TASK', index });
+    expect(c.getState().league.points).toBe(3 * ECONOMY.league.missionPoints);
+    c.dispatch({ type: 'CLAIM_CHEST' });
+    expect(c.getState().league.points).toBe(3 * ECONOMY.league.missionPoints);
   });
 
   it('lets one mission a day be swapped for another', () => {
