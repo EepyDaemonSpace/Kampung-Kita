@@ -235,3 +235,25 @@ export function finishTimer(state: GameState, target: JamuTarget): GameState | n
   });
   return { ...state, factories: state.factories.map((f) => (f === factory ? { ...factory, jobs } : f)) };
 }
+
+/** Finishes every running timer (crops, herds, workshops, buildings, logging, transport). Used by the dev build. */
+export function finishAllTimers(state: GameState): GameState {
+  const targets: JamuTarget[] = [
+    { kind: 'train' },
+    { kind: 'truck' },
+    { kind: 'boat' },
+    ...state.world.buildings.map((b) => ({ kind: 'building' as const, buildingInstanceId: b.instanceId })),
+    ...state.cropPlots.map((p) => ({ kind: 'field' as const, buildingInstanceId: p.buildingInstanceId })),
+    ...state.livestock.map((l) => ({ kind: 'herd' as const, buildingInstanceId: l.buildingInstanceId })),
+    // one finish per queued job: each call completes the next one
+    ...state.factories.flatMap((f) => f.jobs.map(() => ({ kind: 'workshop' as const, buildingInstanceId: f.buildingInstanceId }))),
+  ];
+  const done = targets.reduce((next, target) => finishTimer(next, target) ?? next, state);
+  // logging has no jamu target by patch, and the two order waits are not rushable at all
+  const now = done.lastSimAt;
+  const logging = done.logging.some((j) => j.readyAt > now) ? done.logging.map((j) => ({ ...j, readyAt: Math.min(j.readyAt, now) })) : done.logging;
+  const orders = done.orders.some((o) => o.availableAt > now) ? done.orders.map((o) => ({ ...o, availableAt: Math.min(o.availableAt, now) })) : done.orders;
+  const express = done.express.nextAt > now ? { ...done.express, nextAt: now } : done.express;
+  if (logging === done.logging && orders === done.orders && express === done.express) return done;
+  return { ...done, logging, orders, express };
+}

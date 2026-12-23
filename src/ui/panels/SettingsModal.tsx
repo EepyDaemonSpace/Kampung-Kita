@@ -6,7 +6,7 @@ import { useGameStore } from '@/ui/stores/useGameStore';
 import { Icon, Panel } from '@/ui/theme';
 
 export function SettingsModal(): React.ReactElement | null {
-  const { settingsOpen, locale, reducedMotion, toggleSettings, toggleLocale, toggleReducedMotion, toggleCloud, alwaysDay, toggleAlwaysDay } =
+  const { settingsOpen, locale, reducedMotion, toggleSettings, toggleLocale, toggleReducedMotion, toggleCloud, alwaysDay, toggleAlwaysDay, reminders, toggleReminders } =
     useGameStore();
 
   const [musicVol, setMusicVol] = useState(Math.round(soundEngine.getMusicVolume() * 100));
@@ -86,6 +86,9 @@ export function SettingsModal(): React.ReactElement | null {
       </button>
       <button type="button" className="kk-btn" data-testid="btn-always-day" onClick={toggleAlwaysDay} aria-pressed={alwaysDay}>
         {t(locale, 'settings.always_day')}: {t(locale, alwaysDay ? 'settings.on' : 'settings.off')}
+      </button>
+      <button type="button" className="kk-btn" data-testid="btn-reminders" onClick={() => void toggleReminders()} aria-pressed={reminders}>
+        {t(locale, 'settings.reminders')}: {t(locale, reminders ? 'settings.on' : 'settings.off')}
       </button>
       <button type="button" className="kk-btn" data-testid="btn-playlog" onClick={downloadPlaylog}>
         {t(locale, 'settings.playlog')}

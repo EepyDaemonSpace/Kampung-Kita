@@ -18,6 +18,9 @@ export interface GameUiStore {
   cloudOpen: boolean;
   settingsOpen: boolean;
   reducedMotion: boolean;
+  /** Opt-in notices while the game is in the background. */
+  reminders: boolean;
+  toggleReminders: () => Promise<void>;
   lastError: string | null;
   setLastCrop: (cropId: string) => void;
   /** The crop chosen most recently, for "plant all". */
@@ -108,6 +111,13 @@ export const useGameStore = create<GameUiStore>((set, get) => ({
       globalThis.localStorage?.setItem('kk_always_day', s.alwaysDay ? '0' : '1');
       return { alwaysDay: !s.alwaysDay };
     }),
+  reminders: globalThis.localStorage?.getItem('kk_reminders') === '1',
+  toggleReminders: async () => {
+    // turned on only once the browser allows it
+    const on = !get().reminders && (await globalThis.Notification?.requestPermission()) === 'granted';
+    globalThis.localStorage?.setItem('kk_reminders', on ? '1' : '0');
+    set({ reminders: on });
+  },
   locale: 'id',
   dispatch: null,
   setDispatch: (dispatch) => set({ dispatch }),

@@ -30,6 +30,8 @@ import { OrdersPanel } from '@/ui/panels/OrdersPanel';
 import { TownPanel } from '@/ui/panels/TownPanel';
 import { SettingsModal } from '@/ui/panels/SettingsModal';
 import { useGameStore } from '@/ui/stores/useGameStore';
+import { healthyPlay } from '@/app/reminders';
+import { readyThings } from '@/domain/town/ready';
 
 export function App(): React.ReactElement {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -52,6 +54,8 @@ export function App(): React.ReactElement {
     if (!parent || gameRef.current) return;
 
     const controller = new GameController(createInitialGameState());
+    // no waiting while developing; tests and every build keep the real timers
+    controller.instant = import.meta.env.MODE === 'development';
     const saveManager = new SaveManager(new IndexedDbSaveAdapter());
     const store = useGameStore.getState();
     store.setDispatch((cmd) => controller.dispatch(cmd));
@@ -181,8 +185,10 @@ export function App(): React.ReactElement {
       }
     });
 
+    const tickHealthy = healthyPlay();
     const simTimer = window.setInterval(() => {
       controller.dispatch({ type: 'ADVANCE_TIME', nowMs: Date.now() });
+      tickHealthy(readyThings(controller.getState()).length);
     }, 1000);
 
     const fallbackSaveTimer = window.setInterval(() => {

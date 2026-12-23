@@ -12,7 +12,7 @@ import { populationCap } from '@/domain/town/town';
 import { refreshRace } from '@/domain/pacu/pacu';
 import { type IslandId } from '@/domain/pinisi/pinisi';
 import { refreshTrain } from '@/domain/kereta/kereta';
-import { refreshTasks, type JamuTarget } from '@/domain/tugas/tugas';
+import { finishAllTimers, refreshTasks, type JamuTarget } from '@/domain/tugas/tugas';
 import { refreshMarket } from '@/domain/pasar/pasar';
 import type { GameState } from '@/domain/world/starterWorld';
 import type { PlacedBuilding } from '@/domain/world/types';
@@ -261,6 +261,8 @@ export class GameController {
   /** What the last removal took, kept for ten seconds of game time. Never saved. */
   removal: { at: number; state: GameState; buildingId: string; refund: number; returned: Record<string, number> } | null = null;
   readonly events = new EventBus();
+  /** Dev server only: every timer is over as soon as it starts. */
+  instant = false;
   private commandListeners = new Set<(command: GameCommand, result: CommandResult) => void>();
   private stateListeners = new Set<(state: GameState) => void>();
 
@@ -350,6 +352,13 @@ export class GameController {
 
   dispatch(command: GameCommand): CommandResult {
     const result = this.apply(command);
+    if (this.instant) {
+      const next = finishAllTimers(this.state);
+      if (next !== this.state) {
+        this.state = next;
+        this.notifyState();
+      }
+    }
     for (const listener of this.commandListeners) listener(command, result);
     return result;
   }

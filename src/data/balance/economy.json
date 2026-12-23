@@ -334,5 +334,9 @@
   "pacu": { "rivals": [1500, 4000, 8000], "spread": 0.3, "prizes": [8000, 4000, 1500, 0], "firstKepeng": 15 },
 
 
-  "pacing": { "checkInsPerDay": 6 }
+  "pacing": { "checkInsPerDay": 6 },
+
+  "healthy": { "quietFrom": 21, "quietUntil": 7, "breakAfterMinutes": 90 },
+
+  "buildMode": { "undoDepth": 30 }
 }

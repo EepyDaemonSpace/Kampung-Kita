@@ -1,3 +1,4 @@
+import { moveBuilding, turnBuilding, type LayoutResult } from '@/domain/world/layout';
 import { landmarkLocked, prestigeLocked } from '@/domain/projects/projects';
 import { perkLocked } from '@/domain/world/perks';
 /** Commands for placing, moving and removing buildings, and logging. */
@@ -11,7 +12,7 @@ import { buildPlan, isBuilt, queueStart, extraBuilders } from '@/domain/town/con
 import { needsMet, nextStage, residentsOf } from '@/domain/town/needs';
 import { createFactoryState } from '@/domain/production/production';
 import { populationCap } from '@/domain/town/town';
-import { getFootprintCells, isCellOccupied, validateMove, validatePlacement } from '@/domain/world/placement';
+import { getFootprintCells, isCellOccupied, validatePlacement } from '@/domain/world/placement';
 import type { PlacedBuilding } from '@/domain/world/types';
 import { happiness, mood } from '@/domain/town/happiness';
 import type { Command, CommandResult, GameController } from '../gameController';
@@ -128,65 +129,20 @@ export function onPlaceBuilding(c: GameController, command: Command<'PLACE_BUILD
   return { ok: true, building };
 }
 
-export function onRotateBuilding(c: GameController, command: Command<'ROTATE_BUILDING'>): CommandResult {
-  const bldg = c.state.world.buildings.find(
-    (b) => b.instanceId === command.buildingInstanceId,
-  );
-  const def = bldg && STARTER_BUILDINGS[bldg.definitionId];
-  if (!bldg || !def) return { ok: false, error: 'BUILDING_NOT_FOUND' };
-  // Mirroring a long building turns its footprint too, so that must still fit.
-  const footprint = { width: bldg.footprint.height, height: bldg.footprint.width };
-  const check = validateMove(
-    c.state.world,
-    { ...def, footprint },
-    bldg.instanceId,
-    bldg.originX,
-    bldg.originY,
-  );
-  if (footprint.width !== footprint.height && !check.valid) return { ok: false, error: check.error };
-
-  c.state = {
-    ...c.state,
-    world: {
-      ...c.state.world,
-      buildings: c.state.world.buildings.map((b) =>
-        b.instanceId === bldg.instanceId ? { ...b, footprint, flipped: !b.flipped } : b,
-      ),
-    },
-  };
+/** Queues, herds and crops are keyed by instance, so they travel along. */
+function rearranged(c: GameController, result: LayoutResult): CommandResult {
+  if (!result.ok) return { ok: false, error: result.error };
+  c.state = { ...c.state, world: result.world };
   c.notifyState();
   return { ok: true };
 }
 
-export function onMoveBuilding(c: GameController, command: Command<'MOVE_BUILDING'>): CommandResult {
-  const bldg = c.state.world.buildings.find(
-    (b) => b.instanceId === command.buildingInstanceId,
-  );
-  const def = bldg && STARTER_BUILDINGS[bldg.definitionId];
-  if (!bldg || !def) return { ok: false, error: 'BUILDING_NOT_FOUND' };
-  const check = validateMove(
-    c.state.world,
-    { ...def, footprint: bldg.footprint },
-    bldg.instanceId,
-    command.originX,
-    command.originY,
-  );
-  if (!check.valid) return { ok: false, error: check.error };
+export function onRotateBuilding(c: GameController, command: Command<'ROTATE_BUILDING'>): CommandResult {
+  return rearranged(c, turnBuilding(c.state.world, command.buildingInstanceId));
+}
 
-  // Queues, herds and crops are keyed by instance, so they travel along.
-  c.state = {
-    ...c.state,
-    world: {
-      ...c.state.world,
-      buildings: c.state.world.buildings.map((b) =>
-        b.instanceId === bldg.instanceId
-          ? { ...b, originX: command.originX, originY: command.originY }
-          : b,
-      ),
-    },
-  };
-  c.notifyState();
-  return { ok: true };
+export function onMoveBuilding(c: GameController, command: Command<'MOVE_BUILDING'>): CommandResult {
+  return rearranged(c, moveBuilding(c.state.world, command.buildingInstanceId, command.originX, command.originY));
 }
 
 export function onRemoveBuilding(c: GameController, command: Command<'REMOVE_BUILDING'>): CommandResult {
