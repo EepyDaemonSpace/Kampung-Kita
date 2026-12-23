@@ -1,3 +1,4 @@
+import { ownedBuildings } from '@/domain/world/store';
 import { moveBuilding, turnBuilding, type LayoutResult } from '@/domain/world/layout';
 import { landmarkLocked, prestigeLocked } from '@/domain/projects/projects';
 import { perkLocked } from '@/domain/world/perks';
@@ -21,8 +22,11 @@ export function onPlaceBuilding(c: GameController, command: Command<'PLACE_BUILD
   // a shop decoration is placed only once it has been bought
   if (command.definitionId.startsWith('shop_') && !c.state.owned.includes(command.definitionId)) return { ok: false, error: 'LOCKED' };
   if (landmarkLocked(c.state, command.definitionId) || prestigeLocked(c.state, command.definitionId) || perkLocked(c.state, command.definitionId)) return { ok: false, error: 'LOCKED' };
-  const def = buildingFor(command.definitionId, c.state.world.buildings);
-  const cost = def ? buildCost(def, c.state.world.buildings) : 0;
+  // stored buildings count too, or storing one would let a second be had
+  const owned = ownedBuildings(c.state);
+  const def = buildingFor(command.definitionId, owned);
+  const cost = def ? buildCost(def, owned) : 0;
+  if (def?.maxCount !== undefined && owned.filter((b) => b.definitionId === def.id).length >= def.maxCount) return { ok: false, error: 'MAX_COUNT_REACHED' };
   const validation = validatePlacement(
     c.state.world,
     def && { ...def, cost },
@@ -42,7 +46,7 @@ export function onPlaceBuilding(c: GameController, command: Command<'PLACE_BUILD
   // nobody moves to a town that cannot feed or look after the people it has
   if (def.id === 'rumah' && c.state.level >= ECONOMY.needs.foodLevel && mood(happiness(c.state)) === 'unhappy') return { ok: false, error: 'TOWN_UNHAPPY' };
 
-  const plan = buildPlan(c.state.world.buildings, def, command.timestampMs, extraBuilders(c.state));
+  const plan = buildPlan(owned, def, command.timestampMs, extraBuilders(c.state));
   const owed = Object.entries(plan.materials);
   if (owed.some(([id, amount]) => (c.state.materials[id] ?? 0) < amount)) return { ok: false, error: 'INSUFFICIENT_INPUTS' };
 
@@ -180,7 +184,7 @@ export function onRemoveBuilding(c: GameController, command: Command<'REMOVE_BUI
   // a free field pays nothing back, or placing and removing it would mint koin
   const free =
     bldg.definitionId === 'sawah' &&
-    c.state.world.buildings.filter((b) => b.definitionId === 'sawah').length <= ECONOMY.founding.freeSawah;
+    ownedBuildings(c.state).filter((b) => b.definitionId === 'sawah').length <= ECONOMY.founding.freeSawah;
   const unbuilt = bldg.level === 1 && !isBuilt(bldg, c.state.lastSimAt);
   const refund = unbuilt ? (bldg.spent?.koin ?? 0) : def && !free ? Math.floor(def.cost * 0.5) : 0;
   const returned = unbuilt ? (bldg.spent?.materials ?? {}) : {};

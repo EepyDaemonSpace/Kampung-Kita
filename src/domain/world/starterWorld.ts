@@ -26,6 +26,7 @@ import type { Boosts } from '@/domain/store/boosters';
 import type { Food } from '@/domain/town/happiness';
 import type { Voyage } from '@/domain/pinisi/pinisi';
 import type { Race } from '@/domain/pacu/pacu';
+import type { StoredBuilding } from '@/domain/world/store';
 import type { PlacedBuilding, TerrainType, WorldState } from './types';
 
 export interface GameState {
@@ -114,6 +115,8 @@ export interface GameState {
   known: string[];
   /** Workers a town from before workers mattered was given, so nothing stood idle (GDD v4 §12). */
   grantedWorkers: number;
+  /** The build store (GDD v4 §4.11). */
+  stored: StoredBuilding[];
   lastSimAt: number;
   nextInstanceSeq: number;
 }
@@ -227,6 +230,7 @@ export function createInitialGameState(nowMs = Date.now()): GameState {
     slotsBought: 0,
     known: [],
     grantedWorkers: 0,
+    stored: [],
     lastSimAt: nowMs,
     nextInstanceSeq: 1,
   };

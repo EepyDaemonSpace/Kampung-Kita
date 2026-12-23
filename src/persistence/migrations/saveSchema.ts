@@ -251,6 +251,9 @@ export const SavePayloadSchema = z.object({
       })
       .default({ orders: [], seq: 1, nextAt: 0 }),
     grantedWorkers: z.number().int().nonnegative().default(0),
+    stored: z
+      .array(z.object({ building: PlacedBuildingSchema, storedAt: z.number(), crop: CropPlotSchema.optional(), herd: LivestockSchema.optional(), factory: FactorySchema.optional() }))
+      .default([]),
     lastSimAt: z.number(),
     nextInstanceSeq: z.number().int().positive(),
   }),

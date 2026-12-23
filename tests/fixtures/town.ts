@@ -121,6 +121,7 @@ export function townState(nowMs = Date.now()): GameState {
     slotsBought: 0,
     known: [],
     grantedWorkers: 100,
+    stored: [],
     lastSimAt: nowMs,
     nextInstanceSeq: layout.length + 1,
   };
