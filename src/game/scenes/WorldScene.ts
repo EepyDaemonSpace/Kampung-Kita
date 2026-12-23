@@ -53,6 +53,7 @@ const CRITTER_ART = import.meta.glob<string>('@/assets/gen/critter_*.webp', { ea
 const PROP_ART = import.meta.glob<string>('@/assets/gen/prop_*.webp', { eager: true, import: 'default' });
 import { ITEM_ICONS } from '@/data/assets/itemIcons';
 import { STARTER_LIVESTOCK } from '@/domain/livestock/livestock';
+import { boatPose, LIVING_LANDMARKS, walkerPose, type LivingLandmark } from '@/data/assets/landmarks';
 import { CRITTERS, critterPose, type Critter } from '@/data/assets/critters';
 import { LIGHTS } from '@/data/assets/lights';
 import {
@@ -82,6 +83,10 @@ const DEPTH = { standing: 10, preview: 300, shade: 330, clouds: 340, wash: 350, 
 const CUTTING = { semak: 'deco_bush', bambu: 'deco_tree_bamboo', pohon: 'deco_tree', pohon_tua: 'deco_tree_banana', batu: 'world_rock_a' };
 /** The woodcutter's two-pose swing, cut by tools/asset-pipeline/build_assets.py. */
 const CHOP = { key: 'chop', url: chopUrl, ...chopSize };
+
+/** Build mode: how long a press takes to pick a thing up, and how far it rises. */
+const HOLD_MS = 350;
+const LIFT_PX = 6;
 
 interface NpcAgent {
   sprite: Phaser.GameObjects.Sprite;
@@ -136,6 +141,16 @@ export class WorldScene extends Phaser.Scene {
   private boxing = false;
   private pressed = { x: 0, y: 0 };
   private pinchAt = new Phaser.Math.Vector2();
+  private lively: Array<{
+    life: LivingLandmark;
+    center: { x: number; y: number };
+    flipped: boolean;
+    walkers: Array<{ sprite: Phaser.GameObjects.Sprite; sheet: VillagerSheet }>;
+    boat?: Phaser.GameObjects.Image;
+  }> = [];
+  // a plain timer: the game's clock stretches when frames are slow, a finger does not
+  private holding?: number;
+  private lifted = false;
   /** While set, dragging works fields ('harvest' or a crop id) instead of moving the camera. */
   private paint: string | null = null;
   private pinchStartDist = 0;
@@ -683,6 +698,7 @@ export class WorldScene extends Phaser.Scene {
     }
     this.chop(time);
     this.animateTown(time);
+    this.moveLively(time);
     this.voiceNeed();
     const cloudStep = (delta / 1000) * 14;
     for (const [i, cloud] of this.clouds.entries()) {
@@ -766,6 +782,7 @@ export class WorldScene extends Phaser.Scene {
         this.isDragging = false;
         this.paint = null;
         this.carrying = this.boxing = false;
+        window.clearTimeout(this.holding);
         this.pinchAt.set((p1.x + p2.x) / 2, (p1.y + p2.y) / 2);
         return;
       }
@@ -778,6 +795,19 @@ export class WorldScene extends Phaser.Scene {
         this.carrying = this.isPicked(this.buildingOn(under));
         // moving many, a drag from open ground draws a box instead of moving the camera
         this.boxing = !this.carrying && arranging.buildGroup !== null;
+        this.lifted = false;
+        const below = this.buildingOn(under);
+        // press and hold picks a thing up, ready to be dragged
+        if (below && !this.carrying) {
+          this.holding = window.setTimeout(() => {
+            const now = useGameStore.getState();
+            if (!pointer.isDown || this.dragDistance > 8 || !now.build) return;
+            if (now.buildGroup) now.setBuildGroup([...now.buildGroup, below.instanceId]);
+            else now.pickInBuild(below.instanceId);
+            this.carrying = this.lifted = true;
+            this.isDragging = this.boxing = false;
+          }, HOLD_MS);
+        }
       } else if (this.startPaint(pointer)) return;
 
       this.isDragging = !this.carrying && !this.boxing;
@@ -803,6 +833,9 @@ export class WorldScene extends Phaser.Scene {
         this.pinchAt.set(mid.x, mid.y);
         return;
       }
+
+      // a finger that travels is dragging, not holding
+      if (pointer.isDown && Math.hypot(pointer.x - this.dragStart.x, pointer.y - this.dragStart.y) > 6 * PIXEL_RATIO) window.clearTimeout(this.holding);
 
       if (this.paint && pointer.isDown) {
         if (this.paint === 'haul') this.haulUnder(pointer);
@@ -837,6 +870,7 @@ export class WorldScene extends Phaser.Scene {
       const painted = this.paint !== null;
       const carried = this.carrying;
       const boxed = this.boxing;
+      window.clearTimeout(this.holding);
       this.carrying = this.boxing = false;
       const wasTap = this.dragDistance <= 8;
       this.paint = null;
@@ -849,7 +883,8 @@ export class WorldScene extends Phaser.Scene {
         const to = screenToTile(dropped.x, dropped.y);
         const moved = to.x !== this.pressed.x || to.y !== this.pressed.y;
         if ((carried || boxed) && moved) this.dragInBuild(this.pressed, to, carried);
-        else if (wasTap) this.tapInBuild(dropped);
+        // letting go of what was just picked up leaves it in hand
+        else if (wasTap && !this.lifted) this.tapInBuild(dropped);
         return;
       }
 
@@ -1203,10 +1238,24 @@ export class WorldScene extends Phaser.Scene {
     if (!ui.build || !step) return;
     const res = addStep(this.controller.getState() as GameState, ui.build, step);
     ui.setLastError(res.ok ? null : res.error);
-    if (!res.ok) return;
+    if (!res.ok) {
+      if (!ui.reducedMotion) this.cameras.main.shake(120, 0.004);
+      return;
+    }
     ui.setBuild(res.draft);
+    if (!ui.reducedMotion) this.settleDown(step.type === 'MOVE_GROUP' ? step.buildingInstanceIds : [step.buildingInstanceId]);
     // a group stays selected, to be nudged again
     if (step.type !== 'MOVE_GROUP') ui.pickInBuild(null);
+  }
+
+  /** What was just put down lands with the usual pop and dust. */
+  private settleDown(ids: string[]): void {
+    for (const b of this.state().world.buildings) {
+      if (!ids.includes(b.instanceId)) continue;
+      this.popping.set(b.instanceId, this.time.now);
+      const at = gridToScreen(b.originX + b.footprint.width / 2, b.originY + b.footprint.height / 2);
+      dust(this, at.x, at.y);
+    }
   }
 
   private renderBuildings(): void {
@@ -1222,6 +1271,7 @@ export class WorldScene extends Phaser.Scene {
     this.pictures = [];
     this.wheels = [];
     this.choppers = [];
+    this.lively = [];
     const state = this.state();
     const sorted = [...state.world.buildings].sort(
       (a, b) => a.originX + a.originY - (b.originX + b.originY),
@@ -1530,9 +1580,12 @@ export class WorldScene extends Phaser.Scene {
         this.keep(builder, depth + 2); // in front of whatever stands beside the site
         if (!useGameStore.getState().reducedMotion) this.choppers.push({ sprite: builder, x: center.x, y: center.y });
       }
+      // picked up in build mode: lifted off its plot
+      if (useGameStore.getState().build && this.isPicked(b)) sprite.y -= LIFT_PX;
       if (b.definitionId !== 'sawah') this.pictures.push({ sprite, id: b.instanceId });
       if (b.definitionId === 'penggilingan' && !site && !useGameStore.getState().reducedMotion && this.textures.exists('fx_mill_wheel')) this.addWheel(b.instanceId, sprite, !!b.flipped, depth);
       if (!site) this.drawCritters(b, center, depth);
+      if (!site && LIVING_LANDMARKS[b.definitionId]) this.drawLively(LIVING_LANDMARKS[b.definitionId], center, depth, !!b.flipped, footprintScale(manifest.footprint, b.footprint));
     }
 
     const state = this.state();
@@ -1629,6 +1682,44 @@ export class WorldScene extends Phaser.Scene {
       this.keep(sprite, depth + 0.3 + (at.y - critter.yard.y) / 1000);
       this.critters.push({ sprite, critter, index, x: center.x, y: center.y, moving });
     });
+  }
+
+  /** The people and the boat of a landmark, and the part of its picture that passes in front of them. */
+  private drawLively(life: LivingLandmark, center: { x: number; y: number }, depth: number, flipped: boolean, scale: number): void {
+    const walkers = Array.from({ length: life.walk.people }, (_, index) => {
+      const sheet = VILLAGER_SHEETS[(index * 3 + 1) % VILLAGER_SHEETS.length];
+      const sprite = this.add.sprite(center.x, center.y, sheet.key, 1).setOrigin(0.5, 0.92).setDisplaySize(sheet.width, sheet.height);
+      this.keep(sprite, depth + 0.2);
+      return { sprite, sheet };
+    });
+    let boat: Phaser.GameObjects.Image | undefined;
+    if (this.textures.exists(life.boat.art)) {
+      boat = this.add.image(center.x, center.y, life.boat.art);
+      boat.setScale(life.boat.width / boat.width);
+      this.keep(boat, depth + 0.1);
+    }
+    if (this.textures.exists(life.front)) this.addWorldSprite(life.front, center.x, center.y, depth + 0.4, scale, flipped);
+    this.lively.push({ life, center, flipped, walkers, boat });
+    this.moveLively(this.time.now);
+  }
+
+  private moveLively(time: number): void {
+    const still = useGameStore.getState().reducedMotion;
+    for (const { life, center, flipped, walkers, boat } of this.lively) {
+      // with motion reduced they stand where a moment of the walk would put them
+      const now = still ? 3000 : time;
+      walkers.forEach(({ sprite, sheet }, index) => {
+        const at = walkerPose(life.walk, index, now, flipped);
+        sprite.setPosition(center.x + at.x, center.y + at.y).setFlipX(at.facingLeft);
+        if (!this.textures.exists(sheet.key)) return;
+        if (sprite.texture.key !== sheet.key) sprite.setTexture(sheet.key, 1).setDisplaySize(sheet.width, sheet.height);
+        sprite.setFrame(walkFrame(at.tiles, !still, ECONOMY.villagers.framesPerTile, 4));
+      });
+      if (boat) {
+        const at = boatPose(life.boat, now, flipped);
+        boat.setPosition(center.x + at.x, center.y + at.y).setAlpha(at.alpha).setFlipX(at.facingLeft);
+      }
+    }
   }
 
   private keep(object: Phaser.GameObjects.GameObject & { setDepth(depth: number): unknown }, depth: number): void {

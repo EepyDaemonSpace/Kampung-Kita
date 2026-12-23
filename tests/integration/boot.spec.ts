@@ -485,7 +485,7 @@ test('@boot music starts with the first tap, and stays off once turned off', asy
   await settings.getByRole('button', { name: /^(Senyapkan|Mute)$/ }).first().click();
   await page.reload();
   await page.getByTestId('btn-settings').click();
-  await expect(settings).toContainText(/(Mati|Off)/);
+  await expect(settings).toContainText(/(Mati|Off)/); // the muted music stayed muted
   expect(errors).toEqual([]);
 });
 
@@ -555,12 +555,6 @@ test('the game day turns to night on its own clock, and soil and season show on 
 
   await page.getByRole('button', { name: /^(Ke kampung|Home)$/ }).click();
 
-  await page.getByTestId('btn-settings').click();
-  await page.getByTestId('btn-always-day').click();
-  await expect(page.getByTestId('btn-always-day')).toHaveAttribute('aria-pressed', 'true');
-  await page.getByTestId('settings-modal').getByRole('button', { name: /^(Tutup|Close)$/ }).click();
-  await page.waitForTimeout(1500);
-  await page.screenshot({ path: 'production/qa/evidence/phase6/always-day.png' });
   expect(errors).toEqual([]);
 });
 

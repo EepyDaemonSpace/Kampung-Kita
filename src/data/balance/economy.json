@@ -131,6 +131,7 @@
     "shop_piala_perunggu": { "level": 1, "cost": 0 },
     "shop_piala_perak":    { "level": 1, "cost": 0 },
     "shop_piala_emas":     { "level": 1, "cost": 0 },
+    "landmark_jembatan": { "level": 1, "cost": 0 },
     "landmark_gapura": { "level": 1, "cost": 0 },
     "landmark_alun_alun": { "level": 1, "cost": 0 },
     "landmark_stasiun": { "level": 1, "cost": 0 },

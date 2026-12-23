@@ -11,6 +11,8 @@ import { soundEngine, soundFor } from '@/game/audio/soundEngine';
 import { PIXEL_RATIO } from '@/game/rendering/pixelRatio';
 import { WorldScene } from '@/game/scenes/WorldScene';
 import { IndexedDbSaveAdapter } from '@/persistence/indexeddb/idbSaveAdapter';
+import { cloudSync } from '@/app/cloud';
+import { createSavePayload, type SavePayload } from '@/persistence/migrations/saveSchema';
 import { SaveManager } from '@/persistence/save-manager/saveManager';
 import { MainHud } from '@/ui/hud/MainHud';
 import { fly, rewardsBetween, watchTouches } from '@/ui/fx/rewards';
@@ -172,10 +174,30 @@ export function App(): React.ReactElement {
       triggerSave();
     });
 
+    // a signed-in player's town also goes online; nothing is sent before the stored town has arrived
+    let synced = false;
+    const syncOnline = async (local: SavePayload | null) => {
+      const result = await cloudSync.run(local);
+      if (result.kind === 'download' && !disposed) {
+        controller.dispatch({ type: 'HYDRATE_STATE', state: advanceSimulation(result.cloud.state, Date.now()).state });
+        await cloudSync.accept(result.cloud);
+      }
+      // two towns differ: the account window asks which to keep
+      if (result.kind === 'conflict' && !useGameStore.getState().cloudOpen) useGameStore.getState().toggleCloud();
+    };
+    const saveEverywhere = () => {
+      const now = Date.now();
+      void saveManager.saveGame(controller.getState(), now);
+      if (synced && !useGameStore.getState().cloudOpen) void syncOnline(createSavePayload(controller.getState(), saveManager.getRevision() + 1, now));
+    };
+    const onlineSaveTimer = window.setInterval(saveEverywhere, 60_000);
+
     // Hydrate guest save from IndexedDB & apply bounded offline progression
     let disposed = false;
     void saveManager.loadGame().then((loaded) => {
-      if (!loaded || disposed) return;
+      if (disposed) return;
+      void syncOnline(loaded && createSavePayload(loaded.state, loaded.revision, loaded.savedAt)).finally(() => (synced = true));
+      if (!loaded) return;
       const { state: caughtUp, summary } = advanceSimulation(
         loaded.state,
         Date.now(),
@@ -200,7 +222,7 @@ export function App(): React.ReactElement {
     const onVisibilityChange = () => {
       soundEngine.setHidden(document.visibilityState === 'hidden');
       if (document.visibilityState === 'hidden') {
-        void saveManager.saveGame(controller.getState());
+        saveEverywhere();
       }
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
@@ -232,6 +254,7 @@ export function App(): React.ReactElement {
       document.removeEventListener('visibilitychange', onVisibilityChange);
       window.clearInterval(simTimer);
       window.clearInterval(fallbackSaveTimer);
+      window.clearInterval(onlineSaveTimer);
       unsubEvents();
       unsubLevels();
       unsubFlights();

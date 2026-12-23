@@ -610,5 +610,17 @@
     "height": 90,
     "originX": 0.499,
     "originY": 0.64
+  },
+  "landmark_jembatan": {
+    "width": 288,
+    "height": 177,
+    "originX": 0.5,
+    "originY": 0.591
+  },
+  "landmark_jembatan_front": {
+    "width": 288,
+    "height": 177,
+    "originX": 0.5,
+    "originY": 0.591
   }
 }

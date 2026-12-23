@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GameController } from '@/application/controllers/gameController';
+import { ECONOMY } from '@/data/balance/economy';
 import { STARTER_BUILDINGS } from '@/data/buildings/starterBuildings';
 import { sellBuilding } from '@/domain/world/sell';
 import type { GameState } from '@/domain/world/starterWorld';
@@ -68,6 +69,20 @@ describe('selling and replacing (GDD v4 §4.11)', () => {
       const before = JSON.stringify(c.getState());
       expect(replace(c, id)).toMatchObject({ ok: false, error });
       expect(JSON.stringify(c.getState())).toBe(before);
+    }
+  });
+});
+
+describe('build mode cannot make money (plan task 167)', () => {
+  it('pays back less than a thing costs, for everything that can be bought', () => {
+    expect(ECONOMY.buildMode.sellBack).toBeLessThan(1);
+    expect(ECONOMY.buildMode.tradeIn).toBeLessThan(1);
+    for (const def of Object.values(STARTER_BUILDINGS)) {
+      const s = town();
+      s.world.buildings = [{ instanceId: 'x', definitionId: def.id, originX: 0, originY: 0, footprint: def.footprint, placedAt: 0, readyAt: 0, level: 1 }];
+      s.population = 0;
+      const sold = sellBuilding(s, 'x');
+      if (sold.ok) expect(sold.refund, def.id).toBeLessThanOrEqual(def.cost * ECONOMY.buildMode.sellBack);
     }
   });
 });

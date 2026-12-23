@@ -116,6 +116,7 @@ describe('moving many at once', () => {
     expect(carryStep(state, null, FIELDS, { x: 1, y: 3 })).toEqual({ type: 'MOVE_GROUP', buildingInstanceIds: FIELDS, dx: 0, dy: 2 });
     expect(carryStep(state, MILL, null, { x: 8, y: 7 })).toEqual(move(MILL, 8, 7));
     expect(carryStep(state, null, null, { x: 8, y: 7 })).toBeNull();
+    expect(carryStep(state, 'gone', null, { x: 8, y: 7 })).toBeNull();
   });
 });
 

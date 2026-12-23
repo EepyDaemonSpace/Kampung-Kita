@@ -70,6 +70,9 @@ import decoTreeBananaUrl from '@/assets/gen/deco_tree_banana.webp';
 import npcVillagerUrl from '@/assets/gen/npc_villager.webp';
 import tileRoadUrl from '@/assets/gen/tile_road.webp';
 import groundFertileUrl from '@/assets/gen/ground_fertile.webp';
+import boatJukungUrl from '@/assets/gen/boat_jukung.webp';
+import landmarkJembatanUrl from '@/assets/gen/landmark_jembatan.webp';
+import landmarkJembatanFrontUrl from '@/assets/gen/landmark_jembatan_front.webp';
 import landmarkGapuraUrl from '@/assets/gen/landmark_gapura.webp';
 import landmarkAlunAlunUrl from '@/assets/gen/landmark_alun_alun.webp';
 import landmarkStasiunUrl from '@/assets/gen/landmark_stasiun.webp';
@@ -177,6 +180,9 @@ export const SPRITE_MANIFEST: Record<string, SpriteAssetDefinition> = {
   bldg_kandang_orangutan: sprite('bldg_kandang_orangutan', bldgKandangOrangutanUrl, { width: 2, height: 2 }),
   bldg_kandang_anoa: sprite('bldg_kandang_anoa', bldgKandangAnoaUrl, { width: 2, height: 2 }),
   // landmarks of finished projects, and workshops from level 3
+  landmark_jembatan: sprite('landmark_jembatan', landmarkJembatanUrl, { width: 6, height: 3 }),
+  landmark_jembatan_front: sprite('landmark_jembatan_front', landmarkJembatanFrontUrl, { width: 6, height: 3 }),
+  boat_jukung: sprite('boat_jukung', boatJukungUrl),
   landmark_gapura: sprite('landmark_gapura', landmarkGapuraUrl, { width: 2, height: 2 }),
   landmark_alun_alun: sprite('landmark_alun_alun', landmarkAlunAlunUrl, { width: 2, height: 2 }),
   landmark_stasiun: sprite('landmark_stasiun', landmarkStasiunUrl, { width: 2, height: 2 }),

@@ -158,3 +158,86 @@ test('@boot build mode: a box of fields moves as one, and the keys work', async 
   await expect(page.getByTestId('build-mode')).toBeHidden();
   expect(errors).toEqual([]);
 });
+
+const layoutInSave = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<Record<string, string>>((done) => {
+        const open = indexedDB.open('kampung_kita_db', 1);
+        open.onsuccess = () => {
+          const get = open.result.transaction('saves').objectStore('saves').get('guest_primary');
+          get.onsuccess = () => {
+            open.result.close();
+            const list: Array<{ instanceId: string; originX: number; originY: number }> = get.result.state.world.buildings;
+            done(Object.fromEntries(list.map((b) => [b.instanceId, `${b.originX},${b.originY}`])));
+          };
+        };
+      }),
+  );
+
+test('@boot build mode: eleven things rearranged are where they were left after a reload; replace and sell work', async ({ page }) => {
+  test.setTimeout(300_000);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const errors = await openTown(page);
+  const click = async (x: number, y: number) => {
+    const at = await tile(page, x, y);
+    await page.mouse.click(at.x, at.y);
+  };
+  const move = async (from: [number, number], to: [number, number]) => {
+    await click(...from);
+    await click(...to);
+  };
+  await page.getByTestId('btn-arrange').click();
+
+  // the six fields as one box, one row down
+  await page.getByTestId('btn-many').click();
+  const a = await tile(page, 1, 1);
+  const b = await tile(page, 3, 2);
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  await page.mouse.move(b.x, b.y, { steps: 8 });
+  await page.mouse.up();
+  await expect(page.getByTestId('btn-many')).toContainText('(6)');
+  await click(1, 3);
+  await page.getByTestId('btn-many').click();
+
+  await move([0, 0], [0, 3]);
+  await move([8, 2], [8, 4]);
+  await move([6, 3], [8, 7]);
+  await move([7, 0], [7, 2]);
+  // press and hold, then drag
+  const lamp = await tile(page, 4, 6);
+  const below = await tile(page, 4, 8);
+  await page.mouse.move(lamp.x, lamp.y);
+  await page.mouse.down();
+  await page.waitForTimeout(2000);
+  await page.mouse.move(below.x, below.y, { steps: 8 });
+  await page.mouse.up();
+  await page.screenshot({ path: `${SHOTS}/desktop-rearranged.png` });
+  await page.getByTestId('btn-build-done').click();
+
+  const want = {
+    bldg_2: '1,3', bldg_3: '2,3', bldg_4: '3,3', bldg_5: '1,4', bldg_6: '2,4', bldg_7: '3,4',
+    bldg_11: '0,3', bldg_12: '8,4', bldg_10: '7,2', bldg_1: '8,7', bldg_13: '4,8',
+  };
+  await expect.poll(() => layoutInSave(page), { timeout: 30_000 }).toMatchObject(want);
+  await page.reload();
+  await page.getByTestId('btn-arrange').click();
+  await expect.poll(() => layoutInSave(page)).toMatchObject(want);
+
+  // the rice mill for another workshop, then sell the lamp
+  await click(1, 6);
+  await page.getByTestId('btn-replace').click();
+  await page.locator('[data-testid^="swap-"]').first().click();
+  await click(4, 8);
+  await page.getByTestId('btn-sell').click();
+  await page.getByTestId('btn-sell').click();
+  await page.getByTestId('btn-build-done').click();
+  await expect
+    .poll(async () => {
+      const layout = await layoutInSave(page);
+      return [layout.bldg_9, layout.bldg_13, Object.values(layout).includes('1,6')];
+    }, { timeout: 30_000 })
+    .toEqual([undefined, undefined, true]);
+  expect(errors).toEqual([]);
+});

@@ -62,6 +62,9 @@ export function carryStep(town: GameState, pick: string | null, group: string[] 
     return { type: 'MOVE_GROUP', buildingInstanceIds: group, dx, dy };
   }
   if (!pick) return null;
-  const type = town.stored.some((s) => s.building.instanceId === pick) ? 'PLACE_STORED' : 'MOVE_BUILDING';
+  const kept = town.stored.some((s) => s.building.instanceId === pick);
+  // a pick can outlive its building: sold, or replaced by another
+  if (!kept && !town.world.buildings.some((b) => b.instanceId === pick)) return null;
+  const type = kept ? 'PLACE_STORED' : 'MOVE_BUILDING';
   return { type, buildingInstanceId: pick, originX: tile.x, originY: tile.y };
 }

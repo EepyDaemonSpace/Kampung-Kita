@@ -121,7 +121,7 @@ export const useGameStore = create<GameUiStore>((set, get) => ({
   lastCropId: null,
   useCompost: false,
   toggleCompost: () => set((s) => ({ useCompost: !s.useCompost })),
-  alwaysDay: globalThis.localStorage?.getItem('kk_always_day') === '1',
+  alwaysDay: false,
   toggleAlwaysDay: () =>
     set((s) => {
       globalThis.localStorage?.setItem('kk_always_day', s.alwaysDay ? '0' : '1');
@@ -145,7 +145,7 @@ export const useGameStore = create<GameUiStore>((set, get) => ({
   },
   leaveBuild: () => set({ build: null, buildPick: null, buildGroup: null, buildCursor: null, lastError: null }),
   undoKind: 'remove',
-  reminders: globalThis.localStorage?.getItem('kk_reminders') === '1',
+  reminders: false,
   toggleReminders: async () => {
     // turned on only once the browser allows it
     const on = !get().reminders && (await globalThis.Notification?.requestPermission()) === 'granted';

@@ -67,22 +67,21 @@ export class CloudSaveAdapter {
     return this.client !== null;
   }
 
+  /** Read from the browser's stored session, so it also answers offline. */
   async getSessionUserId(): Promise<string | null> {
     if (!this.client) return null;
-    const { data } = await this.client.auth.getUser();
-    return data.user?.id ?? null;
+    const { data } = await this.client.auth.getSession();
+    return data.session?.user.id ?? null;
   }
 
-  async signInWithEmail(email: string, password: string): Promise<{ ok: boolean; error?: string }> {
-    if (!this.client) return { ok: false, error: 'CLOUD_NOT_CONFIGURED' };
-    const { error } = await this.client.auth.signInWithPassword({ email, password });
-    return error ? { ok: false, error: error.message } : { ok: true };
-  }
-
-  async signUpWithEmail(email: string, password: string): Promise<{ ok: boolean; error?: string }> {
-    if (!this.client) return { ok: false, error: 'CLOUD_NOT_CONFIGURED' };
-    const { error } = await this.client.auth.signUp({ email, password });
-    return error ? { ok: false, error: error.message } : { ok: true };
+  /** Leaves for Google's sign-in page and comes back to the game. */
+  async signInWithGoogle(): Promise<{ ok: boolean }> {
+    if (!this.client) return { ok: false };
+    const { error } = await this.client.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: window.location.origin + window.location.pathname },
+    });
+    return { ok: !error };
   }
 
   async signOut(): Promise<void> {
@@ -98,7 +97,9 @@ export class CloudSaveAdapter {
       .eq('user_id', userId)
       .maybeSingle();
 
-    if (error || !data) return null;
+    // "could not ask" must not look like "nothing saved", or the upload would write over it
+    if (error) throw new Error(error.message);
+    if (!data) return null;
     return data as CloudSaveRecord;
   }
 
