@@ -24,3 +24,6 @@ create policy "Users can update own save"
   for update
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
+
+-- Projects no longer expose new tables by default: signed-in players need the privilege as well as a policy.
+grant select, insert, update on public.game_saves to authenticated;
