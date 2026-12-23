@@ -29,3 +29,20 @@ export function turnBuilding(world: WorldState, instanceId: string): LayoutResul
   const buildings = world.buildings.map((b) => (b === building ? { ...b, footprint, flipped: !b.flipped } : b));
   return { ok: true, world: { ...world, buildings } };
 }
+
+/** Moves several by the same amount: all fit, or none moves. They may take each other's places. */
+export function moveGroup(world: WorldState, instanceIds: string[], dx: number, dy: number): LayoutResult {
+  const group = world.buildings.filter((b) => instanceIds.includes(b.instanceId));
+  if (!group.length) return { ok: false, error: 'BUILDING_NOT_FOUND' };
+  let placed: WorldState = { ...world, buildings: world.buildings.filter((b) => !instanceIds.includes(b.instanceId)) };
+  for (const building of group) {
+    const def = STARTER_BUILDINGS[building.definitionId];
+    const moved = { ...building, originX: building.originX + dx, originY: building.originY + dy };
+    const check = validateMove(placed, { ...def, footprint: building.footprint }, building.instanceId, moved.originX, moved.originY);
+    if (!check.valid) return { ok: false, error: check.error! };
+    placed = { ...placed, buildings: [...placed.buildings, moved] };
+  }
+  // the list keeps its order: the oldest are staffed first
+  const buildings = world.buildings.map((b) => placed.buildings.find((p) => p.instanceId === b.instanceId)!);
+  return { ok: true, world: { ...world, buildings } };
+}

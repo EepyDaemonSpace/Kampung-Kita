@@ -1,6 +1,6 @@
 import { ownedBuildings, storeBuilding } from '@/domain/world/store';
 import { busyReason, removeBuilding, sellBuilding } from '@/domain/world/sell';
-import { moveBuilding, turnBuilding, type LayoutResult } from '@/domain/world/layout';
+import { moveBuilding, moveGroup, turnBuilding, type LayoutResult } from '@/domain/world/layout';
 import { landmarkLocked, prestigeLocked } from '@/domain/projects/projects';
 import { perkLocked } from '@/domain/world/perks';
 /** Commands for placing, moving and removing buildings, and logging. */
@@ -158,6 +158,10 @@ export function onRemoveBuilding(c: GameController, command: Command<'REMOVE_BUI
   c.state = res.state;
   c.notifyState();
   return { ok: true };
+}
+
+export function onMoveGroup(c: GameController, command: Command<'MOVE_GROUP'>): CommandResult {
+  return rearranged(c, moveGroup(c.state.world, command.buildingInstanceIds, command.dx, command.dy));
 }
 
 /** Another building of the same kind and size on the same spot; the old one is traded in or kept (GDD v4 §4.11). */

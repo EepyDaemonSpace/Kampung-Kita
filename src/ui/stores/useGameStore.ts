@@ -1,3 +1,4 @@
+import { openDraft, type Draft } from '@/application/layoutDraft';
 import { create } from 'zustand';
 import type { GameState } from '@/domain/world/starterWorld';
 import type { GridCoord } from '@/shared/math/isometric';
@@ -20,6 +21,21 @@ export interface GameUiStore {
   reducedMotion: boolean;
   /** Opt-in notices while the game is in the background. */
   reminders: boolean;
+  /** Build mode's draft while it is open, and the building picked up in it. */
+  build: Draft | null;
+  buildPick: string | null;
+  /** The selection while moving many; null when moving one at a time. */
+  buildGroup: string[] | null;
+  /** The tile under the finger or the keyboard's cursor in build mode. */
+  buildCursor: { x: number; y: number } | null;
+  setBuildGroup: (group: string[] | null) => void;
+  setBuildCursor: (cursor: { x: number; y: number } | null) => void;
+  enterBuild: () => void;
+  setBuild: (build: Draft) => void;
+  pickInBuild: (instanceId: string | null) => void;
+  leaveBuild: () => void;
+  /** What the undo toast takes back. */
+  undoKind: 'remove' | 'layout';
   toggleReminders: () => Promise<void>;
   lastError: string | null;
   setLastCrop: (cropId: string) => void;
@@ -58,7 +74,7 @@ export interface GameUiStore {
   toggleLocale: () => void;
   /** Game time of the last removal, while it can still be undone. */
   removedAt: number | null;
-  setRemovedAt: (at: number | null) => void;
+  setRemovedAt: (at: number | null, kind?: 'remove' | 'layout') => void;
   /** Counts presses of the Home button; the scene moves the camera on each. */
   homeRequests: number;
   goHome: () => void;
@@ -74,7 +90,7 @@ export interface GameUiStore {
 export const useGameStore = create<GameUiStore>((set, get) => ({
   snapshot: null,
   removedAt: null,
-  setRemovedAt: (removedAt) => set({ removedAt }),
+  setRemovedAt: (removedAt, undoKind = 'remove') => set({ removedAt, undoKind }),
   homeRequests: 0,
   needsView: false,
   toggleNeedsView: () => set((s) => ({ needsView: !s.needsView })),
@@ -111,6 +127,24 @@ export const useGameStore = create<GameUiStore>((set, get) => ({
       globalThis.localStorage?.setItem('kk_always_day', s.alwaysDay ? '0' : '1');
       return { alwaysDay: !s.alwaysDay };
     }),
+  build: null,
+  buildPick: null,
+  enterBuild: () => {
+    get().cancelPlacing();
+    get().closePanels();
+    set({ build: openDraft(), buildPick: null, buildGroup: null, buildCursor: null, removedAt: null });
+  },
+  setBuild: (build) => set({ build }),
+  pickInBuild: (buildPick) => set({ buildPick, lastError: null }),
+  buildGroup: null,
+  buildCursor: null,
+  setBuildGroup: (buildGroup) => set({ buildGroup, buildPick: null, lastError: null }),
+  setBuildCursor: (cursor) => {
+    const now = get().buildCursor;
+    if (now?.x !== cursor?.x || now?.y !== cursor?.y) set({ buildCursor: cursor });
+  },
+  leaveBuild: () => set({ build: null, buildPick: null, buildGroup: null, buildCursor: null, lastError: null }),
+  undoKind: 'remove',
   reminders: globalThis.localStorage?.getItem('kk_reminders') === '1',
   toggleReminders: async () => {
     // turned on only once the browser allows it

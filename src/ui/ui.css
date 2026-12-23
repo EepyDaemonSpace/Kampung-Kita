@@ -1828,3 +1828,38 @@
   background: #eef7e2;
   border-color: rgba(47, 107, 48, 0.5);
 }
+
+/* build mode: what is picked at the top, the tools at the foot, the map in between */
+#ui-overlay > .kk-hud.kk-build-mode {
+  justify-content: space-between;
+}
+.kk-build-hint,
+.kk-build-bar {
+  pointer-events: auto;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: rgba(61, 42, 24, 0.92);
+  color: #fff9ea;
+}
+#ui-overlay .kk-build-hint,
+#ui-overlay .kk-build-bar span {
+  color: #fff9ea;
+}
+.kk-build-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  max-height: 30vh;
+  overflow-y: auto;
+}
+.kk-build-row .kk-btn {
+  min-height: 44px;
+}

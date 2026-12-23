@@ -52,6 +52,8 @@ export function MainHud(): React.ReactElement {
     setLastError,
     goHome,
     news,
+    undoKind,
+    enterBuild,
   } = useGameStore();
   const [clockOpen, setClockOpen] = useState(false);
   const undoable = removedAt !== null && snapshot !== null && snapshot.lastSimAt - removedAt <= 10_000;
@@ -230,7 +232,7 @@ export function MainHud(): React.ReactElement {
 
           {undoable && !lastError && (
             <div role="status" data-testid="undo-remove" className="kk-toast">
-              {t(locale, 'removed.toast')}
+              {t(locale, undoKind === 'layout' ? 'build.saved' : 'removed.toast')}
               <button
                 type="button"
                 className="kk-btn"
@@ -287,6 +289,12 @@ export function MainHud(): React.ReactElement {
             <Icon name="build" size={30} />
             {t(locale, 'hud.build')}
           </button>
+          {level >= ECONOMY.buildMode.level && (
+            <button type="button" data-testid="btn-arrange" onClick={enterBuild}>
+              <Icon name="upgrade" size={30} />
+              {t(locale, 'build.arrange')}
+            </button>
+          )}
           <button type="button" className={nearlyFull ? 'full' : undefined} data-testid="btn-inventory" aria-expanded={inventoryOpen} onClick={toggleInventory} aria-label={`${t(locale, 'hud.inventory')} ${stored}/${snapshot?.inventory.capacity ?? 0}`}>
             <Icon name="inventory" size={30} />
             {t(locale, 'hud.inventory')}

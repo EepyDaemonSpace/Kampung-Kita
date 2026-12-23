@@ -30,6 +30,7 @@ import { OrdersPanel } from '@/ui/panels/OrdersPanel';
 import { TownPanel } from '@/ui/panels/TownPanel';
 import { SettingsModal } from '@/ui/panels/SettingsModal';
 import { useGameStore } from '@/ui/stores/useGameStore';
+import { BuildModeBar } from '@/ui/hud/BuildModeBar';
 import { healthyPlay } from '@/app/reminders';
 import { readyThings } from '@/domain/town/ready';
 
@@ -40,6 +41,7 @@ export function App(): React.ReactElement {
     null,
   );
 
+  const arranging = useGameStore((s) => s.build !== null);
   const [levelUp, setLevelUp] = useState<LevelUp | null>(null);
   const [festival, setFestival] = useState<'balai' | 'candi' | 'finale' | null>(null);
 
@@ -249,7 +251,7 @@ export function App(): React.ReactElement {
     <>
       <div id="phaser-container" ref={containerRef} />
       <div id="ui-overlay">
-        <MainHud />
+        {arranging ? <BuildModeBar /> : <MainHud />}
         <BuildMenu />
         <InventoryPanel />
         <OrdersPanel />

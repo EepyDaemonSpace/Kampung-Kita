@@ -65,6 +65,7 @@ export type GameCommand =
       buildingInstanceId: string;
     }
   | { type: 'REPLACE_BUILDING'; buildingInstanceId: string; definitionId: string; keep: boolean; timestampMs: number }
+  | { type: 'MOVE_GROUP'; buildingInstanceIds: string[]; dx: number; dy: number }
   | { type: 'STORE_BUILDING'; buildingInstanceId: string }
   | { type: 'PLACE_STORED'; buildingInstanceId: string; originX: number; originY: number }
   | { type: 'SELL_BUILDING'; buildingInstanceId: string }
@@ -322,8 +323,9 @@ export class GameController {
     let result: CommandResult = { ok: true };
     for (const step of steps) {
       // a site can be cancelled from its sheet, but not rearranged
-      const target = this.state.world.buildings.find((b) => b.instanceId === step.buildingInstanceId);
-      result = target && !isBuilt(target, this.state.lastSimAt) ? { ok: false, error: 'UNDER_CONSTRUCTION' } : this.apply(step);
+      const ids: string[] = step.type === 'MOVE_GROUP' ? step.buildingInstanceIds : [step.buildingInstanceId];
+      const unbuilt = this.state.world.buildings.some((b) => ids.includes(b.instanceId) && !isBuilt(b, this.state.lastSimAt));
+      result = unbuilt ? { ok: false, error: 'UNDER_CONSTRUCTION' } : this.apply(step);
       if (!result.ok) break;
     }
     this.held = false;
@@ -411,6 +413,8 @@ export class GameController {
         return world.onMoveBuilding(this, command);
       case 'REMOVE_BUILDING':
         return world.onRemoveBuilding(this, command);
+      case 'MOVE_GROUP':
+        return world.onMoveGroup(this, command);
       case 'STORE_BUILDING':
         return this.settle(storeBuilding(this.state, command.buildingInstanceId));
       case 'PLACE_STORED':

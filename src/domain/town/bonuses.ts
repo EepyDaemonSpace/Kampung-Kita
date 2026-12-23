@@ -29,3 +29,14 @@ export function warungBonus(world: WorldState, now: number): number {
 /** A field beside a well sometimes gives one more. */
 export const isWatered = (world: WorldState, field: PlacedBuilding): boolean =>
   world.buildings.some((b) => b.definitionId === 'sumur' && distance(field, b) <= T.wateredField.reach);
+
+/** What the layout's nearness is worth now, for build mode to show as things are moved. */
+export function nearness(world: WorldState, now: number): { warungHomes: number; residents: number; watered: number } {
+  const warung = world.buildings.find((b) => b.definitionId === 'warung' && isBuilt(b, now));
+  const homes = world.buildings.filter((b) => b.definitionId === 'rumah' && isBuilt(b, now));
+  return {
+    warungHomes: warung ? homes.filter((b) => distance(warung, b) <= T.reach.warung).length : 0,
+    residents: homes.reduce((sum, b) => sum + houseBonus(world, b, now), 0),
+    watered: world.buildings.filter((b) => b.definitionId === 'sawah' && isWatered(world, b)).length,
+  };
+}

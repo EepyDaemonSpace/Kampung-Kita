@@ -8,7 +8,7 @@ import type { GameState } from '@/domain/world/starterWorld';
 
 export type LayoutStep = Extract<
   GameCommand,
-  { type: 'MOVE_BUILDING' | 'ROTATE_BUILDING' | 'STORE_BUILDING' | 'PLACE_STORED' | 'SELL_BUILDING' | 'REPLACE_BUILDING' }
+  { type: 'MOVE_BUILDING' | 'MOVE_GROUP' | 'ROTATE_BUILDING' | 'STORE_BUILDING' | 'PLACE_STORED' | 'SELL_BUILDING' | 'REPLACE_BUILDING' }
 >;
 
 export interface Draft {
@@ -20,11 +20,15 @@ export interface Draft {
 
 export const openDraft = (): Draft => ({ steps: [], future: [], fixed: 0 });
 
+let last: { state: GameState; draft: Draft; town: GameState } | null = null;
+
 /** The town as it would be. */
 export function preview(state: GameState, draft: Draft): GameState {
+  if (last?.state === state && last.draft === draft) return last.town;
   const scratch = new GameController(state);
   scratch.state = state;
   scratch.arrange(draft.steps);
+  last = { state, draft, town: scratch.state };
   return scratch.state;
 }
 
@@ -45,4 +49,19 @@ export function undo(draft: Draft): Draft {
 export function redo(draft: Draft): Draft {
   const [step, ...future] = draft.future;
   return step ? { ...draft, steps: [...draft.steps, step], future } : draft;
+}
+
+/** The step that putting down on `tile` would be, for whatever is being carried. */
+export function carryStep(town: GameState, pick: string | null, group: string[] | null, tile: { x: number; y: number }): LayoutStep | null {
+  if (group) {
+    const members = town.world.buildings.filter((b) => group.includes(b.instanceId));
+    if (!members.length) return null;
+    // the group's top corner goes to the tile
+    const dx = tile.x - Math.min(...members.map((b) => b.originX));
+    const dy = tile.y - Math.min(...members.map((b) => b.originY));
+    return { type: 'MOVE_GROUP', buildingInstanceIds: group, dx, dy };
+  }
+  if (!pick) return null;
+  const type = town.stored.some((s) => s.building.instanceId === pick) ? 'PLACE_STORED' : 'MOVE_BUILDING';
+  return { type, buildingInstanceId: pick, originX: tile.x, originY: tile.y };
 }
