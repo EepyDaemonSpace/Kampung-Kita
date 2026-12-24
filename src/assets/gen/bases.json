@@ -175,10 +175,10 @@
   "over": 0.0
  },
  "bldg_sekolah": {
-  "texW": 704,
-  "baseTex": 703.0,
-  "cx": 351.5,
-  "cy": 213.2,
+  "texW": 700,
+  "baseTex": 699.0,
+  "cx": 349.5,
+  "cy": 175.2,
   "over": 0.0
  },
  "bldg_snack_workshop": {

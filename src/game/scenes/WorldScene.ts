@@ -18,8 +18,15 @@ import { swingFrame } from '@/game/rendering/swing';
 import { leagueOpen } from '@/domain/league/league';
 import { birds, confetti, drive, dust, fireworks, makeFxTextures, smoke } from '@/game/fx/ambient';
 import { breathe, POP_MS, popScale, sway } from '@/game/fx/motion';
-import { WHEEL, wheelSpeed } from '@/game/fx/wheel';
-import fxMillWheel from '@/assets/gen/fx_mill_wheel.webp';
+import { FX_STYLE, fxPiece, type PieceKind } from '@/game/fx/buildingFx';
+import { EFFECTS } from '@/data/assets/effects';
+import { MILL_WHEELS, WATER_FRAMES, wheelSpeed } from '@/game/fx/wheel';
+import wheelMill from '@/assets/gen/fx_wheel_bldg_rice_mill.webp';
+import wheelMillFront from '@/assets/gen/fx_wheel_bldg_rice_mill_front.webp';
+import waterMill from '@/assets/gen/fx_water_bldg_rice_mill.webp';
+import waterGrown from '@/assets/gen/fx_water_up_penggilingan.webp';
+import wheelGrown from '@/assets/gen/fx_wheel_up_penggilingan.webp';
+import wheelGrownFront from '@/assets/gen/fx_wheel_up_penggilingan_front.webp';
 import fxEgretStand from '@/assets/gen/fx_egret_stand.webp';
 import fxEgretFly from '@/assets/gen/fx_egret_fly.webp';
 import worldVolcano from '@/assets/gen/world_volcano.webp';
@@ -78,6 +85,8 @@ const SIGN_FONT = "ui-rounded, 'Segoe UI Variable Display', 'Trebuchet MS', syst
 
 /** Draw order: the ground is 0; things standing on it sort by how far down the screen they are. */
 // the night wash lies over the world and clouds, never over the labels
+/** The painted flag is redrawn in this many strips, each a little later than the one before. */
+const FLAG_STRIPS = 5;
 const DEPTH = { standing: 10, preview: 300, shade: 330, clouds: 340, wash: 350, glow: 360, badges: 400 };
 /** What stands where a patch of each kind is being cut. */
 const CUTTING = { semak: 'deco_bush', bambu: 'deco_tree_bamboo', pohon: 'deco_tree', pohon_tua: 'deco_tree_banana', batu: 'world_rock_a' };
@@ -119,13 +128,15 @@ export class WorldScene extends Phaser.Scene {
   private clouds: Phaser.GameObjects.Image[] = [];
   /** The patch of shade each cloud throws on the ground, moving with it. */
   private cloudShadows: Phaser.GameObjects.Image[] = [];
-  /** The rice mills' wheels, each drawn over the picture's baked one and turned every frame. */
+  /** The rice mills' wheels, each laid over its own picture and turned every frame. */
   /** Egrets that stand on the fields and now and then fly to another: they outlast a redraw, so they never jump. */
   private egrets: Array<{ sprite: Phaser.GameObjects.Image; perch: number; nextFlight: number; flight?: { from: { x: number; y: number }; to: { x: number; y: number }; toPerch: number; start: number; ms: number } }> = [];
   private fieldSpots: Array<{ x: number; y: number }> = [];
   /** The volcano on the horizon, once Kaki Gunung is claimed. */
   private volcano?: Phaser.GameObjects.Image;
-  private wheels: Array<{ box: Phaser.GameObjects.Container; picture: Phaser.GameObjects.Image; id: string }> = [];
+  private wheels: Array<{ box: Phaser.GameObjects.Container; picture: Phaser.GameObjects.Image; front: Phaser.GameObjects.Image; water: Phaser.GameObjects.Image; lean: number; dir: number; id: string }> = [];
+  private pieces: { image: Phaser.GameObjects.Image; kind: PieceKind; x: number; y: number; width: number; i: number; seed: number; id: string }[] = [];
+  private flags: { slice: Phaser.GameObjects.Image; y: number; amp: number; k: number; id: string }[] = [];
   private wash!: Phaser.GameObjects.Rectangle;
   private glowing = false;
   private lightAt = -Infinity;
@@ -233,6 +244,17 @@ export class WorldScene extends Phaser.Scene {
       gradient.addColorStop(1, 'rgba(255, 190, 90, 0)');
       canvas.context.fillStyle = gradient;
       canvas.context.fillRect(0, 0, 128, 128);
+      canvas.refresh();
+    }
+    if (!this.textures.exists('kk_window')) {
+      // a small ball of light: bright in the middle, gone at the rim
+      const canvas = this.textures.createCanvas('kk_window', 64, 64)!;
+      const gradient = canvas.context.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gradient.addColorStop(0, 'rgba(255, 236, 170, 0.95)');
+      gradient.addColorStop(0.35, 'rgba(255, 200, 100, 0.6)');
+      gradient.addColorStop(1, 'rgba(255, 180, 80, 0)');
+      canvas.context.fillStyle = gradient;
+      canvas.context.fillRect(0, 0, 64, 64);
       canvas.refresh();
     }
 
@@ -343,7 +365,7 @@ export class WorldScene extends Phaser.Scene {
       if (result.ok && command.type === 'SEND_TRUCK') this.sendOff('veh_ojek', 90);
     });
     // the two vehicles the map drives are interface art, so they are loaded here
-    for (const [key, url] of [['veh_ojek', vehOjek], ['veh_kereta', vehKereta], ['ui_build', hudBuild], ['ui_people', hudPeople], ['ui_sprout', hudSprout], ['fx_mill_wheel', fxMillWheel], ['fx_egret_stand', fxEgretStand], ['fx_egret_fly', fxEgretFly], ['world_volcano', worldVolcano], ['veh_vendor_bakso', vendorBakso], ['veh_vendor_cendol', vendorCendol], ['veh_vendor_sayur', vendorSayur], ...Object.entries(ITEM_ICONS).map(([id, url]) => [`item_${id}`, url]),
+    for (const [key, url] of [['veh_ojek', vehOjek], ['veh_kereta', vehKereta], ['ui_build', hudBuild], ['ui_people', hudPeople], ['ui_sprout', hudSprout], ['fx_wheel_bldg_rice_mill', wheelMill], ['fx_wheel_bldg_rice_mill_front', wheelMillFront], ['fx_wheel_up_penggilingan', wheelGrown], ['fx_wheel_up_penggilingan_front', wheelGrownFront], ['fx_water_bldg_rice_mill', waterMill], ['fx_water_up_penggilingan', waterGrown], ['fx_egret_stand', fxEgretStand], ['fx_egret_fly', fxEgretFly], ['world_volcano', worldVolcano], ['veh_vendor_bakso', vendorBakso], ['veh_vendor_cendol', vendorCendol], ['veh_vendor_sayur', vendorSayur], ...Object.entries(ITEM_ICONS).map(([id, url]) => [`item_${id}`, url]),
       ...Object.entries({ ...CRITTER_ART, ...PROP_ART }).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -'.webp'.length), url])]) {
       if (this.textures.exists(key)) continue;
       const img = new Image();
@@ -400,10 +422,13 @@ export class WorldScene extends Phaser.Scene {
     }
     for (const [i, picture] of this.pictures.entries()) {
       if ((!this.chimneys.has(picture.id) && !this.busyPens.has(picture.id)) || this.popping.has(picture.id)) continue;
+      // a mill shows its work by its wheel: swelling would slide the picture out from under it
+      if (this.wheels.some((w) => w.id === picture.id)) continue;
       const { width, height } = this.baseSize(picture.sprite);
       picture.sprite.setDisplaySize(width, height * breathe(time, i));
     }
     this.turnWheels(time, view);
+    this.moveEffects(time, view);
     this.flyEgrets(time);
     if (time > this.birdsAt) {
       this.birdsAt = time + 14_000 + Math.random() * 10_000;
@@ -484,25 +509,90 @@ export class WorldScene extends Phaser.Scene {
     this.volcano = this.add.image(-100, -30, 'world_volcano').setOrigin(0.5, m.originY).setDisplaySize(width, (width * m.height) / m.width).setDepth(8);
   }
 
-  /** Lays a turning wheel over the mill picture's baked one. */
+  /** Lays the mill's own wheel over its picture, and what stands before the wheel over that. */
   private addWheel(id: string, sprite: Phaser.GameObjects.Sprite, flipped: boolean, depth: number): void {
+    const key = sprite.texture.key;
+    const wheel = MILL_WHEELS[key];
     const { width, height } = this.baseSize(sprite);
-    const dx = (WHEEL.x - sprite.originX) * width * (flipped ? -1 : 1);
-    const dy = (WHEEL.y - sprite.originY) * height;
-    const radius = WHEEL.rx * width;
-    // a dark disc hides the baked wheel between the spokes; the picture turns on it, squashed and tilted to match the mill's view
-    const disc = this.add.graphics().fillStyle(0x7a4a26, 1).fillCircle(0, 0, radius * 0.92);
-    const picture = this.add.image(0, 0, 'fx_mill_wheel').setDisplaySize(radius * 2, radius * 2);
-    const box = this.add.container(sprite.x + dx, sprite.y + dy, [disc, picture]).setScale(1, (WHEEL.ry * height) / radius).setRotation(WHEEL.tilt * (flipped ? -1 : 1));
-    this.keep(box, depth + 0.5);
-    this.wheels.push({ box, picture, id });
+    const dir = flipped ? -1 : 1;
+    const x = sprite.x + ((flipped ? 1 - wheel.x : wheel.x) - sprite.originX) * width;
+    const y = sprite.y + (wheel.y - sprite.originY) * height;
+    const radius = wheel.long * width;
+    const picture = this.add.image(0, 0, `fx_wheel_${key}`).setDisplaySize(radius * 2, radius * 2).setFlipX(flipped);
+    // the round picture is squashed and leant back into the slant the wheel is seen at
+    const box = this.add.container(x, y, [picture]).setScale(1, wheel.short / wheel.long).setRotation(wheel.lean * dir);
+    const front = this.add.image(sprite.x, sprite.y, `fx_wheel_${key}_front`).setOrigin(sprite.originX, sprite.originY).setDisplaySize(width, height).setFlipX(flipped);
+    const sheet = this.textures.get(`fx_water_${key}`);
+    if (!sheet.has('0')) {
+      const { width: strip, height: tall } = sheet.getSourceImage();
+      for (let i = 0; i < WATER_FRAMES; i++) sheet.add(String(i), 0, (i * strip) / WATER_FRAMES, 0, strip / WATER_FRAMES, tall);
+    }
+    const w = wheel.water;
+    const left = sprite.x + ((flipped ? 1 - w.x - w.w : w.x) - sprite.originX) * width;
+    const water = this.add.image(left, sprite.y + (w.y - sprite.originY) * height, `fx_water_${key}`, '0').setOrigin(0, 0).setDisplaySize(w.w * width, w.h * height).setFlipX(flipped);
+    this.keep(box, depth + 0.4);
+    this.keep(front, depth + 0.5);
+    this.keep(water, depth + 0.6);
+    this.wheels.push({ box, picture, front, water, lean: wheel.lean, dir, id });
   }
 
   /** Turns each wheel in view: slowly while its mill idles, faster while it works. */
   private turnWheels(time: number, view: Phaser.Geom.Rectangle): void {
     for (const wheel of this.wheels) {
+      // while the building pops into place its own painted wheel shows
+      const settled = !this.popping.has(wheel.id);
+      wheel.box.setVisible(settled);
+      wheel.front.setVisible(settled);
+      wheel.water.setVisible(settled);
       if (!view.contains(wheel.box.x, wheel.box.y)) continue;
-      wheel.picture.setRotation((time * wheelSpeed(this.chimneys.has(wheel.id))) % (Math.PI * 2));
+      const spin = (time * wheelSpeed(this.chimneys.has(wheel.id))) % (Math.PI * 2);
+      wheel.picture.setRotation((spin - wheel.lean) * wheel.dir);
+      // the water keeps running, faster with the wheel
+      wheel.water.setFrame(String(Math.floor(time / (this.chimneys.has(wheel.id) ? 70 : 130)) % WATER_FRAMES));
+    }
+  }
+
+  /** What moves on a building's own picture: smoke, ripples, its flag (effects.ts). */
+  private addEffects(id: string, sprite: Phaser.GameObjects.Sprite, flipped: boolean, depth: number): void {
+    const { width, height } = this.baseSize(sprite);
+    for (const [n, fx] of (EFFECTS[sprite.texture.key] ?? []).entries()) {
+      const x = sprite.x + ((flipped ? 1 - fx.x : fx.x) - sprite.originX) * width;
+      const y = sprite.y + (fx.y - sprite.originY) * height;
+      if (fx.kind === 'flag') {
+        // shortcut: a turned building's flag stays still, because a crop does not mirror with the picture
+        if (flipped) continue;
+        const { width: texW, height: texH } = sprite.frame;
+        const strip = (fx.w! * texW) / FLAG_STRIPS;
+        for (let k = 0; k < FLAG_STRIPS; k++) {
+          const slice = this.add.image(sprite.x, sprite.y, sprite.texture.key).setOrigin(sprite.originX, sprite.originY).setDisplaySize(width, height);
+          slice.setCrop(fx.x * texW + k * strip, fx.y * texH, strip + 1, fx.h! * texH);
+          this.keep(slice, depth + 0.3);
+          this.flags.push({ slice, y: sprite.y, amp: (width * 0.012 * k) / (FLAG_STRIPS - 1), k, id });
+        }
+        continue;
+      }
+      const style = FX_STYLE[fx.kind];
+      for (let i = 0; i < style.pieces; i++) {
+        const image = this.add.image(x, y, style.texture).setTint(style.tint).setVisible(false);
+        if (style.add) image.setBlendMode(Phaser.BlendModes.ADD);
+        this.keep(image, depth + 0.7);
+        this.pieces.push({ image, kind: fx.kind, x, y, width, i, seed: n + sprite.x * 0.01, id });
+      }
+    }
+  }
+
+  private moveEffects(time: number, view: Phaser.Geom.Rectangle): void {
+    for (const p of this.pieces) {
+      const shown = !this.popping.has(p.id) && view.contains(p.x, p.y);
+      p.image.setVisible(shown);
+      if (!shown) continue;
+      const pose = fxPiece(p.kind, time, p.i, p.seed);
+      const size = pose.size * p.width;
+      p.image.setPosition(p.x + pose.dx * p.width, p.y + pose.dy * p.width).setDisplaySize(size, size * pose.squash).setAlpha(pose.alpha).setAngle(pose.angle);
+    }
+    for (const f of this.flags) {
+      f.slice.setVisible(!this.popping.has(f.id));
+      f.slice.y = f.y + Math.sin(time / 170 - f.k * 0.9) * f.amp;
     }
   }
 
@@ -1282,6 +1372,8 @@ export class WorldScene extends Phaser.Scene {
     this.signs = [];
     this.pictures = [];
     this.wheels = [];
+    this.pieces = [];
+    this.flags = [];
     this.choppers = [];
     this.lively = [];
     const state = this.state();
@@ -1414,12 +1506,11 @@ export class WorldScene extends Phaser.Scene {
         // a building or a tree standing in front hides the light behind it
         const inFront = (other: Phaser.GameObjects.GameObject) => other instanceof Phaser.GameObjects.Image && other.depth > sprite.depth && this.covers(other, x, y);
         if (this.pictures.some((p) => inFront(p.sprite)) || this.forest.some(inFront)) continue;
-        const halo = light.kind === 'lamp' ? Math.max(30, sprite.displayWidth * light.spread) : sprite.displayWidth * 0.14;
-        this.keep(this.add.image(x, y, 'kk_glow').setDisplaySize(halo, halo).setBlendMode(Phaser.BlendModes.ADD), DEPTH.glow);
-        if (light.kind === 'window') {
-          const w = Math.max(3, sprite.displayWidth * 0.035);
-          this.keep(this.add.rectangle(x, y, w, w * 1.3, 0xffd98a, 0.85).setStrokeStyle(1, 0x7a4a1e, 0.8), DEPTH.glow);
-        } else {
+        // a window is only a glow over the painted one; no shape of its own
+        const window = light.kind === 'window';
+        const halo = window ? sprite.displayWidth * 0.11 : Math.max(30, sprite.displayWidth * light.spread);
+        this.keep(this.add.image(x, y, window ? 'kk_window' : 'kk_glow').setDisplaySize(halo, halo).setBlendMode(Phaser.BlendModes.ADD), DEPTH.glow);
+        if (!window) {
           // a small bright core: larger reads as a floating ball
           this.keep(this.add.circle(x, y, Math.min(3, Math.max(1.5, sprite.displayWidth * 0.06)), 0xfff1b8, 0.85), DEPTH.glow);
         }
@@ -1595,7 +1686,8 @@ export class WorldScene extends Phaser.Scene {
       // picked up in build mode: lifted off its plot
       if (useGameStore.getState().build && this.isPicked(b)) sprite.y -= LIFT_PX;
       if (b.definitionId !== 'sawah') this.pictures.push({ sprite, id: b.instanceId });
-      if (b.definitionId === 'penggilingan' && !site && !useGameStore.getState().reducedMotion && this.textures.exists('fx_mill_wheel')) this.addWheel(b.instanceId, sprite, !!b.flipped, depth);
+      if (MILL_WHEELS[sprite.texture.key] && !site && !useGameStore.getState().reducedMotion && this.textures.exists(`fx_wheel_${sprite.texture.key}_front`)) this.addWheel(b.instanceId, sprite, !!b.flipped, depth);
+      if (!site && !useGameStore.getState().reducedMotion) this.addEffects(b.instanceId, sprite, !!b.flipped, depth);
       if (!site) this.drawCritters(b, center, depth);
       if (!site && LIVING_LANDMARKS[b.definitionId]) this.drawLively(LIVING_LANDMARKS[b.definitionId], center, depth, !!b.flipped, footprintScale(manifest.footprint, b.footprint));
     }

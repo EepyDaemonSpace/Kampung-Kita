@@ -151,9 +151,9 @@
   },
   "bldg_sekolah": {
     "width": 128,
-    "height": 71,
+    "height": 64,
     "originX": 0.499,
-    "originY": 0.547
+    "originY": 0.499
   },
   "bldg_snack_workshop": {
     "width": 128,

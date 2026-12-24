@@ -10,6 +10,13 @@ export function makeFxTextures(scene: Phaser.Scene): void {
   g.clear().fillStyle(0xffffff, 1).fillRect(0, 0, 7, 10).generateTexture('kk_bit', 7, 10);
   g.clear().lineStyle(2.5, 0x2e1e14, 0.8);
   g.beginPath().moveTo(0, 2).lineTo(6, 6).lineTo(12, 2).strokePath().generateTexture('kk_bird', 12, 8);
+  // the pieces of the building effects (buildingFx.ts)
+  g.clear().lineStyle(3, 0xffffff, 1).strokeCircle(16, 16, 14).generateTexture('kk_ring', 32, 32);
+  g.clear().fillStyle(0xffffff, 1);
+  g.fillPoints([[16, 0], [19, 13], [32, 16], [19, 19], [16, 32], [13, 19], [0, 16], [13, 13]].map(([x, y]) => new Phaser.Math.Vector2(x, y)), true).generateTexture('kk_star', 32, 32);
+  g.clear().fillStyle(0xffffff, 1).fillEllipse(8, 5, 16, 9).generateTexture('kk_leaf', 16, 10);
+  g.clear().fillStyle(0xffd34d, 1).fillEllipse(5, 5, 10, 9).fillEllipse(15, 5, 10, 9).fillStyle(0xf08a24, 1).fillEllipse(6, 11, 7, 7).fillEllipse(14, 11, 7, 7);
+  g.fillStyle(0x3a2412, 1).fillRect(9, 2, 2, 12).generateTexture('kk_butterfly', 20, 16);
   g.destroy();
 }
 
