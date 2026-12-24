@@ -44,7 +44,7 @@ export function upgradeBuilding(state: GameState, instanceId: string): { ok: boo
     if ((materials[id] ?? 0) < amount) return fail('INSUFFICIENT_INPUTS');
     materials[id] -= amount;
   }
-  const grown = { ...building, level: building.level + 1, readyAt: queueStart(state.world.buildings, state.lastSimAt, extraBuilders(state)) + cost.minutes * 60_000 };
+  const grown = { ...building, spent: undefined, level: building.level + 1, readyAt: queueStart(state.world.buildings, state.lastSimAt, extraBuilders(state)) + cost.minutes * 60_000 };
   return {
     ok: true,
     state: {

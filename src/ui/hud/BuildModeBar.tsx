@@ -15,6 +15,8 @@ export function BuildModeBar(): React.ReactElement | null {
   const { build, buildPick, buildGroup, buildCursor, setBuildGroup, setBuildCursor, snapshot, locale, dispatch, lastError, setLastError, setBuild, pickInBuild, leaveBuild, setRemovedAt } = useGameStore();
   // selling and replacing each ask once before they happen
   const [asking, setAsking] = useState<'sell' | 'replace' | null>(null);
+  // keeping loses nothing, so selling has to be chosen
+  const [keepOld, setKeepOld] = useState(true);
   const keys = React.useRef<(e: KeyboardEvent) => void>(() => undefined);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => keys.current(e);
@@ -129,15 +131,24 @@ export function BuildModeBar(): React.ReactElement | null {
         )}
         {picked && asking === 'replace' && (
           <div className="kk-build-row">
+            {[true, false].map((keep) => (
+              <button key={String(keep)} type="button" className="kk-btn" aria-pressed={keepOld === keep} data-testid={keep ? 'swap-keep' : 'swap-sell'} onClick={() => setKeepOld(keep)}>
+                {t(locale, keep ? 'build.swap_keep' : 'build.swap_sell')}
+              </button>
+            ))}
+          </div>
+        )}
+        {picked && asking === 'replace' && (
+          <div className="kk-build-row">
             {swaps.map((d) => (
               <button
                 key={d.id}
                 type="button"
                 className="kk-btn"
-                data-testid={`swap-${d.id}`}
-                onClick={() => run({ type: 'REPLACE_BUILDING', buildingInstanceId: picked.instanceId, definitionId: d.id, keep: false, timestampMs: snapshot.lastSimAt }) && pickInBuild(null)}
+                data-testid={`swap-to-${d.id}`}
+                onClick={() => run({ type: 'REPLACE_BUILDING', buildingInstanceId: picked.instanceId, definitionId: d.id, keep: keepOld, timestampMs: snapshot.lastSimAt }) && pickInBuild(null)}
               >
-                {name(d.id)} <Icon name="coin" /> {Math.max(0, d.cost - Math.floor(STARTER_BUILDINGS[picked.definitionId].cost * ECONOMY.buildMode.tradeIn))}
+                {name(d.id)} <Icon name="coin" /> {keepOld ? d.cost : Math.max(0, d.cost - Math.floor(STARTER_BUILDINGS[picked.definitionId].cost * ECONOMY.buildMode.tradeIn))}
               </button>
             ))}
           </div>

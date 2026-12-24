@@ -17,6 +17,7 @@ import { populationCap } from '@/domain/town/town';
 import { getFootprintCells, isCellOccupied, validatePlacement } from '@/domain/world/placement';
 import type { PlacedBuilding } from '@/domain/world/types';
 import { happiness, mood } from '@/domain/town/happiness';
+import { canUpgrade } from '@/domain/production/upgrade';
 import type { Command, CommandResult, GameController } from '../gameController';
 
 export function onPlaceBuilding(c: GameController, command: Command<'PLACE_BUILDING'>): CommandResult {
@@ -182,9 +183,17 @@ export function onReplaceBuilding(c: GameController, command: Command<'REPLACE_B
   // the new one is bought and built like any other; refused, the old one stays
   c.state = gone.state;
   const placed = onPlaceBuilding(c, { type: 'PLACE_BUILDING', definitionId: def.id, originX: old.originX, originY: old.originY, timestampMs: command.timestampMs });
-  if (!placed.ok) c.state = before;
-  else c.removal = null;
-  return placed;
+  if (!placed.ok || !placed.building) {
+    c.state = before;
+    return placed;
+  }
+  c.removal = null;
+  // a traded-in building's level moves to the new one; a stored building keeps its own
+  if (command.keep || old.level === 1 || !canUpgrade(placed.building)) return placed;
+  const building = { ...placed.building, level: old.level };
+  c.state = { ...c.state, world: { ...c.state.world, buildings: c.state.world.buildings.map((b) => (b.instanceId === building.instanceId ? building : b)) } };
+  c.notifyState();
+  return { ok: true, building };
 }
 
 export function onUpgradeHouse(c: GameController, command: Command<'UPGRADE_HOUSE'>): CommandResult {

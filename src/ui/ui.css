@@ -1863,7 +1863,11 @@
 .kk-build-row .kk-btn {
   min-height: 44px;
 }
+.kk-build-row .kk-btn[aria-pressed='true'] {
+  outline: 3px solid #4fa3f0;
+  outline-offset: -3px;
+}
 
 /* the legal pages: a quiet footer line, still a full touch target */
 .kk-legal { display: flex; justify-content: center; align-items: center; gap: 8px; }
-.kk-legal a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; color: inherit; font-size: 0.85rem; opacity: 0.8; text-underline-offset: 3px; }
+.kk-legal a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; color: inherit; font-size: 0.875rem; opacity: 0.8; text-underline-offset: 3px; }

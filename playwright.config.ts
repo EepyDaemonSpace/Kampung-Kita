@@ -23,8 +23,10 @@ function bash(): string {
 
 export default defineConfig({
   testDir: 'tests/integration',
-  // software WebGL is slow, and slower still while the GPU is rendering art
-  timeout: 60_000,
+  // software WebGL is slow: a town test takes 45-55 s even on its own, and longer beside another or while art renders
+  timeout: 120_000,
+  // every test draws WebGL on the CPU: the default of one worker per two cores starves them all into timeouts
+  workers: 2,
   forbidOnly: !!process.env.CI,
   use: {
     viewport: { width: 1280, height: 720 },
