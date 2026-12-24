@@ -4,7 +4,7 @@ import { SPRITE_MANIFEST } from '@/data/assets/spriteManifest';
 import { WORLD_TEXTURES } from '@/data/assets/worldTextures';
 import { ECONOMY } from '@/data/balance/economy';
 import SCENERY_SIZES from '@/assets/gen/world/world.json';
-import { drawIsland, SEA_COLOR } from '@/game/rendering/island';
+import { drawIsland, SKY_COLOR } from '@/game/rendering/island';
 import { isBuilt } from '@/domain/town/construction';
 import { daylightAt } from '@/domain/daylight/daylight';
 import { gameMinuteOfDay } from '@/domain/daylight/cycle';
@@ -45,9 +45,12 @@ import vehOjek from '@/assets/gen/veh_ojek.webp';
 import vehKereta from '@/assets/gen/veh_kereta.webp';
 import isoLoco from '@/assets/gen/veh_iso_loco.webp';
 import isoWagon from '@/assets/gen/veh_iso_wagon.webp';
-import tunnelIn from '@/assets/gen/tunnel_in.webp';
-import tunnelOut from '@/assets/gen/tunnel_out.webp';
-import { TrainStation } from '@/game/rendering/trainStation';
+import railway from '@/assets/gen/railway.webp';
+import railwayFront from '@/assets/gen/railway_front.webp';
+import station from '@/assets/gen/station.webp';
+import trackArt from '@/assets/gen/track.webp';
+import platformArt from '@/assets/gen/platform.webp';
+import { hidesTunnel, TrainStation } from '@/game/rendering/trainStation';
 import { VILLAGER_SHEETS, type VillagerSheet } from '@/data/assets/villagerSheets';
 import { isWalkable, nearestWalkable, stepVillager, walkFrame, type Villager } from '@/domain/npc/villagers';
 import { waiting } from '@/domain/town/waiting';
@@ -269,7 +272,7 @@ export class WorldScene extends Phaser.Scene {
     }
 
     const cam = this.cameras.main;
-    cam.setBackgroundColor(SEA_COLOR);
+    cam.setBackgroundColor(SKY_COLOR);
     const { world: map } = this.state();
     const island = drawIsland(this, map.width, map.height, useGameStore.getState().reducedMotion, () => {
       this.growForest();
@@ -377,14 +380,14 @@ export class WorldScene extends Phaser.Scene {
       if (result.ok && command.type === 'SEND_TRUCK') this.sendOff('veh_ojek', 90);
     });
     // the two vehicles the map drives are interface art, so they are loaded here
-    for (const [key, url] of [['veh_ojek', vehOjek], ['veh_kereta', vehKereta], ['veh_iso_loco', isoLoco], ['veh_iso_wagon', isoWagon], ['tunnel_in', tunnelIn], ['tunnel_out', tunnelOut], ['ui_build', hudBuild], ['ui_people', hudPeople], ['ui_sprout', hudSprout], ['fx_wheel_bldg_rice_mill', wheelMill], ['fx_wheel_bldg_rice_mill_front', wheelMillFront], ['fx_wheel_up_penggilingan', wheelGrown], ['fx_wheel_up_penggilingan_front', wheelGrownFront], ['fx_water_bldg_rice_mill', waterMill], ['fx_water_up_penggilingan', waterGrown], ['fx_egret_stand', fxEgretStand], ['fx_egret_fly', fxEgretFly], ['world_volcano', worldVolcano], ['veh_vendor_bakso', vendorBakso], ['veh_vendor_cendol', vendorCendol], ['veh_vendor_sayur', vendorSayur], ...Object.entries(ITEM_ICONS).map(([id, url]) => [`item_${id}`, url]),
+    for (const [key, url] of [['veh_ojek', vehOjek], ['veh_kereta', vehKereta], ['veh_iso_loco', isoLoco], ['veh_iso_wagon', isoWagon], ['railway', railway], ['railway_front', railwayFront], ['station', station], ['track', trackArt], ['platform', platformArt], ['ui_build', hudBuild], ['ui_people', hudPeople], ['ui_sprout', hudSprout], ['fx_wheel_bldg_rice_mill', wheelMill], ['fx_wheel_bldg_rice_mill_front', wheelMillFront], ['fx_wheel_up_penggilingan', wheelGrown], ['fx_wheel_up_penggilingan_front', wheelGrownFront], ['fx_water_bldg_rice_mill', waterMill], ['fx_water_up_penggilingan', waterGrown], ['fx_egret_stand', fxEgretStand], ['fx_egret_fly', fxEgretFly], ['world_volcano', worldVolcano], ['veh_vendor_bakso', vendorBakso], ['veh_vendor_cendol', vendorCendol], ['veh_vendor_sayur', vendorSayur], ...Object.entries(ITEM_ICONS).map(([id, url]) => [`item_${id}`, url]),
       ...Object.entries({ ...CRITTER_ART, ...PROP_ART }).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -'.webp'.length), url])]) {
       if (this.textures.exists(key)) continue;
       const img = new Image();
       img.onload = () => {
         if (!this.sys?.isActive() || this.textures.exists(key)) return;
         this.textures.addImage(key, img);
-        if (key.startsWith('veh_iso') || key.startsWith('tunnel_') || key.startsWith('item_')) this.station.render();
+        if (key.startsWith('veh_iso') || key.startsWith('railway') || key === 'track' || key === 'platform' || key === 'station' || key.startsWith('item_')) this.station.render();
       };
       img.src = url;
     }
@@ -1317,7 +1320,7 @@ export class WorldScene extends Phaser.Scene {
     // a patch being logged shows its woodcutter and stumps instead of trees
     const busy = new Set(logging.map((job) => job.patch));
     this.forest = forestSpots(world, orderSeed)
-      .filter((spot) => loaded.includes(spot.tree) && !busy.has(patchKey(spot.x >> 1, spot.y >> 1)))
+      .filter((spot) => loaded.includes(spot.tree) && !hidesTunnel(spot.x, spot.y) && !busy.has(patchKey(spot.x >> 1, spot.y >> 1)))
       .map((spot) => {
         const pos = gridToScreen(spot.x + 0.5 + spot.dx, spot.y + 0.5 + spot.dy);
         const clump = spot.tree.startsWith('world_');
@@ -1329,7 +1332,7 @@ export class WorldScene extends Phaser.Scene {
           .setOrigin(0.5, originY)
           .setDisplaySize(width * spot.scale, height * spot.scale)
           // two greens so the canopy has depth
-          .setTint(noise(spot.x, spot.y, 16) > 0.5 ? 0xc4d9b4 : 0x9fbd93)
+          .setTint(noise(spot.x, spot.y, 16) > 0.5 ? 0xffffff : 0xe4efd8)
           .setDepth(DEPTH.standing + spot.x + spot.y + 1);
       });
   }

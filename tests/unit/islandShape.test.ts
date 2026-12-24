@@ -15,7 +15,7 @@ describe('island shape', () => {
     for (let i = 0; i < landY; i++) for (const x of [-1, world.width]) expect(shape.kindAt(x, i)).not.toBeNull();
   });
 
-  it('is the same every time and ends in open sea', () => {
+  it('is the same every time and ends in open sky', () => {
     expect(islandShape(world.width, world.height).cells).toEqual(shape.cells);
     expect(shape.kindAt(-20, -20)).toBeNull();
   });
@@ -39,15 +39,20 @@ describe('island shape', () => {
     }
   });
 
-  it('has highland behind, beach in front, and a row of mountains along both top sides', () => {
-    expect(shape.kindAt(-3, 20)).toBe('wild');
-    expect(shape.kindAt(20, -3)).toBe('wild');
-    expect(shape.kindAt(world.width, 20)).toBe('beach');
-    expect(shape.kindAt(20, world.height)).toBe('beach');
-    const peaks = scenery(shape).filter((p) => p.art.startsWith('world_peak'));
-    expect(peaks.filter((p) => p.x < 0 && p.y > 0).length).toBeGreaterThanOrEqual(10); // top left
-    expect(peaks.filter((p) => p.y < 0 && p.x > 0).length).toBeGreaterThanOrEqual(10); // top right
-    expect(scenery(shape).some((p) => p.art.startsWith('world_cliff'))).toBe(false);
+  it('lines both back edges with mountains, none of them twice', () => {
+    const peaks = scenery(shape).filter((p) => /peak|hill|volcano/.test(p.art));
+    expect(new Set(peaks.map((p) => p.art)).size).toBe(peaks.length);
+    expect(peaks.map((p) => p.art)).not.toContain('world_peak_b');
+    expect(peaks.filter((p) => p.y < 0 && p.x > 0).length).toBeGreaterThanOrEqual(5);
+    expect(peaks.filter((p) => p.x < 0 && p.y > 0).length).toBeGreaterThanOrEqual(5);
+    for (const p of peaks) expect(shape.kindAt(Math.floor(p.x), Math.floor(p.y))).not.toBeNull();
+    expect(scenery(shape)).toEqual(scenery(shape));
+  });
+
+  it('keeps trees off the station, and boulders on the sand or the river bank', () => {
+    const pieces = scenery(shape);
+    expect(pieces.filter((p) => /oak|pine/.test(p.art) && p.y < 0 && p.y > -4.5 && p.x > 1 && p.x < 13)).toHaveLength(0);
+    for (const rock of pieces.filter((p) => p.art === 'world_boulders')) expect(rock.x < 0 || rock.y > world.height - 3).toBe(true);
   });
 
   it('grows forest only on locked ground', () => {
@@ -58,21 +63,6 @@ describe('island shape', () => {
       expect(world.terrain[s.y][s.x]).not.toBe('water');
     }
     expect(forestSpots(world)).toEqual(spots);
-  });
-
-  it('stands one volcano, rocks and palms on the shore, and boats out at sea', () => {
-    const pieces = scenery(shape);
-    expect(pieces.filter((p) => p.art === 'world_volcano')).toHaveLength(1);
-    expect(pieces.filter((p) => p.art === 'world_jukung')).toHaveLength(2);
-    expect(pieces.filter((p) => p.art.startsWith('world_rock')).length).toBeGreaterThan(10);
-    expect(pieces.filter((p) => p.art === 'world_palm_beach').length).toBeGreaterThan(10);
-    for (const p of pieces) {
-      const under = shape.kindAt(Math.floor(p.x), Math.floor(p.y));
-      if (p.art === 'world_jukung') expect(under).toBeNull();
-      // sea rocks stand in the water; everything else is on the land around the map
-      else if (p.art !== 'world_volcano' && !p.art.startsWith('world_rock')) expect(under === 'beach' || under === 'wild').toBe(true);
-    }
-    expect(scenery(shape)).toEqual(pieces);
   });
 
   it('fills the deep forest with big jungle clumps, keeping open land clear of them', () => {

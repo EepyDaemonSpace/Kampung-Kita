@@ -17,7 +17,7 @@ export interface IslandShape {
 export interface ForestSpot {
   x: number;
   y: number;
-  tree: 'deco_tree' | 'deco_tree_banana' | 'deco_tree_bamboo' | 'deco_bush' | 'world_rock_a' | 'world_jungle_a' | 'world_jungle_b' | 'world_jungle_c';
+  tree: 'deco_tree' | 'deco_tree_banana' | 'deco_tree_bamboo' | 'deco_bush' | 'world_rock_a' | 'world_jungle_a' | 'world_jungle_b' | 'world_jungle_c' | 'world_oak' | 'world_pine' | 'world_boulders';
   /** Offset within the tile, in tiles. */
   dx: number;
   dy: number;
@@ -37,9 +37,9 @@ function ripple(along: number, salt: number): number {
   return noise(i, salt) * (1 - f) + noise(i + 1, salt) * f;
 }
 
-/** Cells of scenery around the map: highland behind (west, north), shore in front (east, south). */
-const WEST = 8;
-const NORTH = 8;
+/** Cells of land around the map: a margin behind (west, north) and in front (east, south). */
+const WEST = 10;
+const NORTH = 10;
 const EAST = 4;
 const SOUTH = 7;
 
@@ -152,43 +152,84 @@ export interface Scenery {
   flip: boolean;
 }
 
-// neighbours are never the same picture, and the two edges start at different ones
-const NEAR_PEAKS = ['world_peak_c', 'world_peak_b', 'world_peak_d', 'world_peak_a', 'world_peak_e'];
+/**
+ * The mountains stand shoulder to shoulder along the two back edges, each picture once.
+ * world_peak_b is not used: it read as a flat triangle beside the line.
+ */
+const TOP_RIGHT = ['world_peak_g', 'world_peak_f', 'world_peak_k', 'world_peak_a', 'world_peak_m', 'world_peak_n'];
+// from the corner down: the waterfall first, the river starts at its pool
+const TOP_LEFT = ['world_peak_h', 'world_peak_i', 'world_peak_j', 'world_peak_l', 'world_peak_c', 'world_hill'];
 
-/** The big pieces around the map: mountains, volcano, shore rocks and palms, a hut and two boats. */
+/** The big pieces around the map: the volcano in the back corner, the mountains, their trees and the shore. */
 export function scenery(shape: IslandShape): Scenery[] {
   const pieces: Scenery[] = [];
   const add = (art: string, x: number, y: number, scale = 1, flip = false) => pieces.push({ art, x, y, scale, flip });
   const lastX = Math.max(...shape.cells.filter((c) => c.kind === 'ground').map((c) => c.x));
   const lastY = Math.max(...shape.cells.filter((c) => c.kind === 'ground').map((c) => c.y));
 
-  // the far sides: two ranges behind each top edge, a distant one and a nearer one of different mountains
-  for (const [length, place, start] of [
-    [lastX, (at: number, back: number) => [at, back], 0],
-    [lastY, (at: number, back: number) => [back, at], 3],
-  ] as const) {
-    for (let at = 1, i = 0; at <= length; at += 6, i++) {
-      const [x, y] = place(at + 2, -6);
-      add(i % 2 ? 'world_peak_f' : 'world_peak_a', x, y, 1.25 + noise(x, y, 30) * 0.3, noise(x, y, 31) > 0.5);
+  add('world_volcano', -8.5, -2.5, 0.9); // far back and off the line: nobody lays a railway into a volcano
+  // the line and its station have the top right edge as far as x = 14
+  const spread = (names: string[], from: number, to: number, place: (at: number) => [number, number]) => {
+    names.forEach((art, i) => {
+      const [x, y] = place(from + ((to - from) * i) / (names.length - 1));
+      add(art, x, y, art === 'world_hill' ? 1 : 0.95);
+    });
+  };
+  spread(TOP_RIGHT, 19, lastX - 5, (at) => [at, -4.5]);
+  // all but the waterfall stand further back, so their feet stay out of the river
+  spread(TOP_LEFT, 9, lastY - 5, (at) => [at === 9 ? -5 : -6.2, at]);
+
+  // a solid belt of pines and round trees, the mountains standing in it
+  const peaks = pieces.filter((p) => /peak|hill/.test(p.art));
+  const tree = (x: number, y: number, scale: number) => {
+    // nothing stands where the waterfall's pool runs out into the river
+    if (x > -4.8 && x < 0 && y > 8.8 && y < 12.8) return;
+    // or on the railway on its way out of the village
+    if (x > 11 && x < 22 && y > -2.8 && y < 0) return;
+    add(noise(x, y, 46) > 0.5 ? 'world_pine' : 'world_oak', x, y, scale * (0.85 + noise(x, y, 44) * 0.35), noise(x, y, 48) > 0.5);
+  };
+  const belt = (from: number, to: number, rows: number[], place: (at: number, out: number) => [number, number], along: (p: Scenery) => number, side: (p: Scenery) => boolean) => {
+    const here = peaks.filter(side).map(along);
+    for (let at = from; at <= to; at += 1.1) {
+      const hides = here.some((peak) => Math.abs(peak - at) < 3);
+      rows.forEach((out, row) => {
+        const [x, y] = place(at + noise(at, out, 42) - 0.5, out + noise(at, out, 43) * 0.6);
+        // in front of a mountain only low trees stand: they hide its foot and leave the rest to be seen
+        if (hides && row < 2) {
+          if (row === 0 || noise(at, out, 45) > 0.6) tree(x, y, 0.55);
+        } else tree(x, y, 0.85);
+      });
     }
-    for (let at = 3, i = start; at <= length + 2; i++) {
-      const [x, y] = place(at, -2.5 - noise(at, start, 37));
-      add(NEAR_PEAKS[i % NEAR_PEAKS.length], x, y, 0.85 + noise(x, y, 30) * 0.3, noise(x, y, 31) > 0.5);
-      at += 4 + noise(at, start, 38) * 2;
+  };
+  // the station has the first stretch of the top right edge; its hillside starts behind it
+  belt(14, lastX, [1.3, 2.5, 4, 5.4, 7, 8.4], (at, out) => [at, -out], (p) => p.x, (p) => p.y < 0);
+  belt(1, 14, [4.9, 5.8, 7, 8.4], (at, out) => [at, -out], (p) => p.x, () => false);
+  // on the left the river runs between the trees and the village
+  belt(1, lastY, [3.8, 4.7, 5.6, 6.5, 7.6], (at, out) => [-out, at], (p) => p.y, (p) => p.x < 0);
+  // above the river's start the forest comes right up to the village, or that corner is bare grass
+  belt(0.8, 8.2, [0.9, 1.9, 2.8], (at, out) => [-out, at], (p) => p.y, () => false);
+
+  // trees round the volcano's foot, so it rises out of the forest
+  for (let drop = -40; drop <= 56; drop += 24) {
+    for (let across = -330; across <= 330; across += 40) {
+      const sum = (-176 + drop + (noise(across, drop, 62) - 0.5) * 18) / 16;
+      const diff = (-192 + across + (noise(across, drop, 61) - 0.5) * 24) / 32;
+      const [x, y] = [(sum + diff) / 2, (sum - diff) / 2];
+      // only where there is land to stand on
+      if (x > -9.8 && y > -9.8) tree(x, y, 0.75);
     }
+  }
+  // stones along the river's banks
+  for (let at = 13; at <= lastY; at += 3 + noise(at, 1, 66) * 4) {
+    // on one bank or the other, following the river's bends (island.ts)
+    add('world_boulders', Math.min(-0.1, -1.6 + Math.sin(at * 0.45) * 0.35 + (noise(at, 2, 66) > 0.5 ? 1.4 : -1.4)), at, 0.25 + noise(at, 3, 66) * 0.15, noise(at, 4, 66) > 0.5);
   }
 
-  add('world_volcano', -4.5, -4.5);
-  // the near side: palms and rocks on the sand, rocks in the surf, a fisher's hut and two boats
-  for (const c of shape.cells.filter((cell) => cell.kind === 'beach')) {
-    const roll = noise(c.x, c.y, 32);
-    const flip = noise(c.x, c.y, 33) > 0.5;
-    if (roll > 0.95) add(flip ? 'world_rock_a' : 'world_rock_b', c.x + 0.5, c.y + 0.5, 0.6 + noise(c.x, c.y, 34) * 0.6, flip);
-    else if (roll < 0.05) add('world_palm_beach', c.x + 0.5, c.y + 0.5, 0.8 + noise(c.x, c.y, 34) * 0.4, flip);
+  // trees along the lower right edge
+  for (let at = 0; at <= lastY; at += 1.3) add('world_oak', lastX + 1.5 + noise(at, 2, 49) * 1.5, at, 0.7 + noise(at, 3, 49) * 0.35);
+  // boulders here and there on the sand
+  for (let at = -3; at <= lastX + 2; at += 4 + noise(at, 5, 50) * 4) {
+    add('world_boulders', at, lastY + 2.5 + noise(at, 6, 50) * 3, 0.35 + noise(at, 7, 50) * 0.3, noise(at, 8, 50) > 0.5);
   }
-  for (let at = 4; at <= lastY; at += 9) add('world_rock_b', lastX + EAST + 2.5, at, 0.9 + noise(at, 3, 35) * 0.5, noise(at, 4, 36) > 0.5);
-  add('world_hut', lastX + 2.5, Math.round(lastY * 0.4));
-  add('world_jukung', lastX + EAST + 10, Math.round(lastY * 0.25));
-  add('world_jukung', Math.round(lastX * 0.3), lastY + SOUTH + 9, 0.85, true);
   return pieces;
 }

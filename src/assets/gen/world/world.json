@@ -1,4 +1,8 @@
 {
+  "world_boulders": {
+    "width": 100,
+    "height": 79
+  },
   "world_hill": {
     "width": 260,
     "height": 224
@@ -23,6 +27,10 @@
     "width": 108,
     "height": 122
   },
+  "world_oak": {
+    "width": 110,
+    "height": 128
+  },
   "world_palm_beach": {
     "width": 62,
     "height": 76
@@ -39,17 +47,45 @@
     "width": 460,
     "height": 252
   },
-  "world_peak_d": {
-    "width": 400,
-    "height": 289
-  },
-  "world_peak_e": {
-    "width": 340,
-    "height": 287
-  },
   "world_peak_f": {
     "width": 500,
     "height": 259
+  },
+  "world_peak_g": {
+    "width": 420,
+    "height": 373
+  },
+  "world_peak_h": {
+    "width": 380,
+    "height": 321
+  },
+  "world_peak_i": {
+    "width": 420,
+    "height": 329
+  },
+  "world_peak_j": {
+    "width": 400,
+    "height": 360
+  },
+  "world_peak_k": {
+    "width": 440,
+    "height": 298
+  },
+  "world_peak_l": {
+    "width": 440,
+    "height": 310
+  },
+  "world_peak_m": {
+    "width": 420,
+    "height": 350
+  },
+  "world_peak_n": {
+    "width": 420,
+    "height": 374
+  },
+  "world_pine": {
+    "width": 92,
+    "height": 144
   },
   "world_rock_a": {
     "width": 62,
@@ -60,7 +96,7 @@
     "height": 44
   },
   "world_volcano": {
-    "width": 680,
-    "height": 471
+    "width": 820,
+    "height": 512
   }
 }

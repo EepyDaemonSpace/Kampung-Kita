@@ -1,5 +1,6 @@
 /** What the eras and districts add to how the village looks (GDD v4 §4.3, §4.7; plan rows 124 and 126). */
 import { describe, expect, it } from 'vitest';
+import { GameController } from '@/application/controllers/gameController';
 import { ECONOMY } from '@/data/balance/economy';
 import { STARTER_BUILDINGS } from '@/data/buildings/starterBuildings';
 import { prestigeLocked } from '@/domain/projects/projects';
@@ -8,16 +9,16 @@ import { vendors } from '@/domain/town/vendors';
 import { hasPerk } from '@/domain/world/perks';
 import { pickPerch, flightAt } from '@/game/fx/egrets';
 import type { GameState } from '@/domain/world/starterWorld';
-import type { PlacedBuilding } from '@/domain/world/types';
+import { isRoad } from '@/domain/world/surfaces';
 import { townState } from '../fixtures/town';
 
 const NOW = new Date(2026, 2, 4, 9).getTime();
 const done = { koin: 1, goods: {}, materials: {}, done: true };
-const road = (x: number, y: number): PlacedBuilding => ({ instanceId: `road_${x}_${y}`, definitionId: 'road', originX: x, originY: y, footprint: { width: 1, height: 1 }, placedAt: 0, readyAt: 0, level: 1 });
+/** The fixture town with its own roads taken up, then `n` road tiles along row 12. */
 const withRoads = (n: number, projects: GameState['projects'] = {}): GameState => {
   const base = townState(NOW);
-  const roads = Array.from({ length: n }, (_, i) => road(i, 12));
-  return { ...base, projects, world: { ...base.world, buildings: [...base.world.buildings.filter((b) => b.definitionId !== 'road'), ...roads] } };
+  const terrain = base.world.terrain.map((row, y) => row.map((t, x) => (y === 12 && x < n ? 'road' : isRoad(t) ? 'grass' : t)));
+  return { ...base, projects, world: { ...base.world, terrain } };
 };
 
 describe('house looks', () => {
@@ -41,10 +42,16 @@ describe('street vendors', () => {
   it('stand on road tiles, spread along them, the same way every time', () => {
     const state = withRoads(30, { alun_alun: done });
     const spots = vendors(state);
-    for (const v of spots) expect(state.world.buildings.some((b) => b.definitionId === 'road' && b.originX === v.x && b.originY === v.y)).toBe(true);
+    for (const v of spots) expect(state.world.terrain[v.y][v.x]).toBe('road');
     expect(new Set(spots.map((v) => v.x)).size).toBe(spots.length);
     expect(spots[2].x - spots[0].x).toBeGreaterThan(10);
     expect(vendors(state)).toEqual(spots);
+  });
+
+  it('turn up on a road the player lays', () => {
+    const controller = new GameController(withRoads(0, { alun_alun: done }));
+    expect(controller.dispatch({ type: 'PLACE_BUILDING', definitionId: 'road', originX: 8, originY: 8, timestampMs: NOW }).ok).toBe(true);
+    expect(vendors(controller.getState())).toEqual([{ kind: 'bakso', x: 8, y: 8 }]);
   });
 
   it('are fewer on a short road, and none without one', () => {

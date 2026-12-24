@@ -720,7 +720,7 @@ test('the town stays in view when the screen changes shape, and the cloud panel 
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.waitForTimeout(1500);
   const house = await tile(page, 6, 3);
-  await page.mouse.click(house.x, house.y - 40);
+  await page.mouse.click(house.x, house.y); // on the house's own ground, so a redrawn roof cannot move it
   await expect(page.getByTestId('house-status')).toBeVisible();
   await page.getByTestId('contextual-panel').getByRole('button', { name: /^(Tutup|Close)$/ }).click();
 

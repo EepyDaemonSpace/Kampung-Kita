@@ -10,17 +10,5 @@
     "height": 56.5,
     "originX": 0.501,
     "originY": 0.731
-  },
-  "tunnel_in": {
-    "width": 145.2,
-    "height": 145.5,
-    "originX": 0.726,
-    "originY": 0.859
-  },
-  "tunnel_out": {
-    "width": 141.8,
-    "height": 158.2,
-    "originX": 0.252,
-    "originY": 0.678
   }
 }
