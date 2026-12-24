@@ -3,6 +3,7 @@
  * directly (a field, a workshop) or by what it lets the town do (a well, a lumbung, a decoration) (GDD v4 §4.2, §8).
  * The effects themselves live in their own rules; this only reads them. Pure.
  */
+import { isSurface } from '@/domain/world/surfaces';
 import { ECONOMY } from '@/data/balance/economy';
 import { getUsedCapacity } from '@/domain/inventory/inventory';
 import { warungBonus } from '@/domain/town/bonuses';
@@ -27,7 +28,7 @@ const PENS = [...Object.values(ECONOMY.animals), ...Object.values(ECONOMY.park)]
 
 /** Fields, houses, the woodcutter's hut, workshops, pens and roads have sheets of their own. */
 export const hasOwnSheet = (definitionId: string): boolean =>
-  ['sawah', 'rumah', 'rumah_penebang', 'road'].includes(definitionId) || definitionId in ECONOMY.workshops || PENS.includes(definitionId);
+  ['sawah', 'rumah', 'rumah_penebang'].includes(definitionId) || isSurface(definitionId) || definitionId in ECONOMY.workshops || PENS.includes(definitionId);
 
 const homesNear = (state: GameState, at: PlacedBuilding, reach: number): PlacedBuilding[] =>
   state.world.buildings.filter((h) => h.definitionId === 'rumah' && isBuilt(h, state.lastSimAt) && distance(h, at) <= reach);

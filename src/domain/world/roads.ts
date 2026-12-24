@@ -1,3 +1,4 @@
+import { isRoad } from '@/domain/world/surfaces';
 import type { PlacedBuilding, WorldState } from './types';
 
 /** Tiles beside a footprint, sides only. */
@@ -12,7 +13,7 @@ const around = (b: PlacedBuilding): Array<[number, number]> => {
 export function connectedToWarung(world: WorldState, building: PlacedBuilding): boolean {
   const warung = world.buildings.find((b) => b.definitionId === 'warung');
   if (!warung) return false;
-  const road = (x: number, y: number) => world.terrain[y]?.[x] === 'road';
+  const road = (x: number, y: number) => isRoad(world.terrain[y]?.[x]);
   const goal = new Set(around(warung).map(([x, y]) => `${x},${y}`));
   const queue = around(building).filter(([x, y]) => road(x, y));
   const seen = new Set(queue.map(([x, y]) => `${x},${y}`));

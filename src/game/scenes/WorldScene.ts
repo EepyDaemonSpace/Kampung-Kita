@@ -1,3 +1,4 @@
+import { isRoad, isSurface } from '@/domain/world/surfaces';
 import * as Phaser from 'phaser';
 import { SPRITE_MANIFEST } from '@/data/assets/spriteManifest';
 import { WORLD_TEXTURES } from '@/data/assets/worldTextures';
@@ -18,8 +19,10 @@ import { swingFrame } from '@/game/rendering/swing';
 import { leagueOpen } from '@/domain/league/league';
 import { birds, confetti, drive, dust, fireworks, makeFxTextures, smoke } from '@/game/fx/ambient';
 import { breathe, POP_MS, popScale, sway } from '@/game/fx/motion';
-import { FX_STYLE, fxPiece, type PieceKind } from '@/game/fx/buildingFx';
-import { EFFECTS } from '@/data/assets/effects';
+import { flagShift, FX_STYLE, fxPiece, type PieceKind } from '@/game/fx/buildingFx';
+import { EFFECTS, type Fx } from '@/data/assets/effects';
+import { drawBanks, drawBridge, waterShape } from '@/game/rendering/water';
+import type { WorldState } from '@/domain/world/types';
 import { MILL_WHEELS, WATER_FRAMES, wheelSpeed } from '@/game/fx/wheel';
 import wheelMill from '@/assets/gen/fx_wheel_bldg_rice_mill.webp';
 import wheelMillFront from '@/assets/gen/fx_wheel_bldg_rice_mill_front.webp';
@@ -40,6 +43,11 @@ import { hasPerk } from '@/domain/world/perks';
 import { flightAt, pickPerch } from '@/game/fx/egrets';
 import vehOjek from '@/assets/gen/veh_ojek.webp';
 import vehKereta from '@/assets/gen/veh_kereta.webp';
+import isoLoco from '@/assets/gen/veh_iso_loco.webp';
+import isoWagon from '@/assets/gen/veh_iso_wagon.webp';
+import tunnelIn from '@/assets/gen/tunnel_in.webp';
+import tunnelOut from '@/assets/gen/tunnel_out.webp';
+import { TrainStation } from '@/game/rendering/trainStation';
 import { VILLAGER_SHEETS, type VillagerSheet } from '@/data/assets/villagerSheets';
 import { isWalkable, nearestWalkable, stepVillager, walkFrame, type Villager } from '@/domain/npc/villagers';
 import { waiting } from '@/domain/town/waiting';
@@ -85,8 +93,6 @@ const SIGN_FONT = "ui-rounded, 'Segoe UI Variable Display', 'Trebuchet MS', syst
 
 /** Draw order: the ground is 0; things standing on it sort by how far down the screen they are. */
 // the night wash lies over the world and clouds, never over the labels
-/** The painted flag is redrawn in this many strips, each a little later than the one before. */
-const FLAG_STRIPS = 5;
 const DEPTH = { standing: 10, preview: 300, shade: 330, clouds: 340, wash: 350, glow: 360, badges: 400 };
 /** What stands where a patch of each kind is being cut. */
 const CUTTING = { semak: 'deco_bush', bambu: 'deco_tree_bamboo', pohon: 'deco_tree', pohon_tua: 'deco_tree_banana', batu: 'world_rock_a' };
@@ -116,6 +122,8 @@ export class WorldScene extends Phaser.Scene {
   private controller: GameController;
   private terrainLayer!: Phaser.GameObjects.Container;
   private tiles: Phaser.GameObjects.Image[] = [];
+  private waterArt: Phaser.GameObjects.Graphics[] = [];
+  private station!: TrainStation;
   /** Trees over locked land, and what they were last grown from. */
   private forest: Phaser.GameObjects.Image[] = [];
   private grownFrom: readonly unknown[] = [];
@@ -136,7 +144,8 @@ export class WorldScene extends Phaser.Scene {
   private volcano?: Phaser.GameObjects.Image;
   private wheels: Array<{ box: Phaser.GameObjects.Container; picture: Phaser.GameObjects.Image; front: Phaser.GameObjects.Image; water: Phaser.GameObjects.Image; lean: number; dir: number; id: string }> = [];
   private pieces: { image: Phaser.GameObjects.Image; kind: PieceKind; x: number; y: number; width: number; i: number; seed: number; id: string }[] = [];
-  private flags: { slice: Phaser.GameObjects.Image; y: number; amp: number; k: number; id: string }[] = [];
+  private flags: { image: Phaser.GameObjects.Image; key: string; id: string }[] = [];
+  private flagArt = new Map<string, { canvas: Phaser.Textures.CanvasTexture; source: HTMLImageElement; sx: number; sy: number }>();
   private wash!: Phaser.GameObjects.Rectangle;
   private glowing = false;
   private lightAt = -Infinity;
@@ -226,6 +235,7 @@ export class WorldScene extends Phaser.Scene {
 
     this.tiles = [];
     this.drawnTerrain = [];
+    this.waterArt = [];
     this.forest = [];
     this.grownFrom = [];
     this.clouds = [];
@@ -270,6 +280,7 @@ export class WorldScene extends Phaser.Scene {
     const center = gridToScreen(5, 5);
     cam.centerOn(center.x, center.y);
     cam.setZoom(1.2 * PIXEL_RATIO);
+    this.station = new TrainStation(this, this.controller);
     // a resized or rotated screen keeps the same spot in the middle
     this.viewSize = { width: this.scale.width, height: this.scale.height };
     this.scale.on('resize', this.keepMiddle, this);
@@ -299,6 +310,7 @@ export class WorldScene extends Phaser.Scene {
 
     this.unsubHome = useGameStore.subscribe((ui, before) => {
       if (ui.needsView !== before.needsView) this.renderBuildings();
+      if (ui.build !== before.build || ui.locale !== before.locale) this.station.render();
       if (ui.build !== before.build || ui.buildPick !== before.buildPick || ui.buildGroup !== before.buildGroup) {
         this.renderBuildings();
         this.syncVillagers();
@@ -322,11 +334,11 @@ export class WorldScene extends Phaser.Scene {
       this.renderBuildings();
       this.renderPreview();
       this.syncVillagers();
+      this.station.render();
     });
 
     this.unsubEvents = this.controller.events.subscribe((ev) => {
       if (ev.type === 'ORDER_COMPLETED') this.sendOff('veh_ojek', 46);
-      if (ev.type === 'TRAIN_SENT') this.sendOff('veh_kereta', 130);
       if (ev.type === 'BUILDING_PLACED') {
         this.popping.set(ev.building.instanceId, this.time.now);
         const c = gridToScreen(
@@ -365,12 +377,14 @@ export class WorldScene extends Phaser.Scene {
       if (result.ok && command.type === 'SEND_TRUCK') this.sendOff('veh_ojek', 90);
     });
     // the two vehicles the map drives are interface art, so they are loaded here
-    for (const [key, url] of [['veh_ojek', vehOjek], ['veh_kereta', vehKereta], ['ui_build', hudBuild], ['ui_people', hudPeople], ['ui_sprout', hudSprout], ['fx_wheel_bldg_rice_mill', wheelMill], ['fx_wheel_bldg_rice_mill_front', wheelMillFront], ['fx_wheel_up_penggilingan', wheelGrown], ['fx_wheel_up_penggilingan_front', wheelGrownFront], ['fx_water_bldg_rice_mill', waterMill], ['fx_water_up_penggilingan', waterGrown], ['fx_egret_stand', fxEgretStand], ['fx_egret_fly', fxEgretFly], ['world_volcano', worldVolcano], ['veh_vendor_bakso', vendorBakso], ['veh_vendor_cendol', vendorCendol], ['veh_vendor_sayur', vendorSayur], ...Object.entries(ITEM_ICONS).map(([id, url]) => [`item_${id}`, url]),
+    for (const [key, url] of [['veh_ojek', vehOjek], ['veh_kereta', vehKereta], ['veh_iso_loco', isoLoco], ['veh_iso_wagon', isoWagon], ['tunnel_in', tunnelIn], ['tunnel_out', tunnelOut], ['ui_build', hudBuild], ['ui_people', hudPeople], ['ui_sprout', hudSprout], ['fx_wheel_bldg_rice_mill', wheelMill], ['fx_wheel_bldg_rice_mill_front', wheelMillFront], ['fx_wheel_up_penggilingan', wheelGrown], ['fx_wheel_up_penggilingan_front', wheelGrownFront], ['fx_water_bldg_rice_mill', waterMill], ['fx_water_up_penggilingan', waterGrown], ['fx_egret_stand', fxEgretStand], ['fx_egret_fly', fxEgretFly], ['world_volcano', worldVolcano], ['veh_vendor_bakso', vendorBakso], ['veh_vendor_cendol', vendorCendol], ['veh_vendor_sayur', vendorSayur], ...Object.entries(ITEM_ICONS).map(([id, url]) => [`item_${id}`, url]),
       ...Object.entries({ ...CRITTER_ART, ...PROP_ART }).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -'.webp'.length), url])]) {
       if (this.textures.exists(key)) continue;
       const img = new Image();
       img.onload = () => {
-        if (this.sys?.isActive() && !this.textures.exists(key)) this.textures.addImage(key, img);
+        if (!this.sys?.isActive() || this.textures.exists(key)) return;
+        this.textures.addImage(key, img);
+        if (key.startsWith('veh_iso') || key.startsWith('tunnel_') || key.startsWith('item_')) this.station.render();
       };
       img.src = url;
     }
@@ -559,16 +573,12 @@ export class WorldScene extends Phaser.Scene {
       const x = sprite.x + ((flipped ? 1 - fx.x : fx.x) - sprite.originX) * width;
       const y = sprite.y + (fx.y - sprite.originY) * height;
       if (fx.kind === 'flag') {
-        // shortcut: a turned building's flag stays still, because a crop does not mirror with the picture
-        if (flipped) continue;
-        const { width: texW, height: texH } = sprite.frame;
-        const strip = (fx.w! * texW) / FLAG_STRIPS;
-        for (let k = 0; k < FLAG_STRIPS; k++) {
-          const slice = this.add.image(sprite.x, sprite.y, sprite.texture.key).setOrigin(sprite.originX, sprite.originY).setDisplaySize(width, height);
-          slice.setCrop(fx.x * texW + k * strip, fx.y * texH, strip + 1, fx.h! * texH);
-          this.keep(slice, depth + 0.3);
-          this.flags.push({ slice, y: sprite.y, amp: (width * 0.012 * k) / (FLAG_STRIPS - 1), k, id });
-        }
+        const key = this.flagCanvas(sprite.texture.key, fx);
+        const art = this.flagArt.get(key)!;
+        const left = sprite.x + ((flipped ? 1 - fx.x - fx.w! : fx.x) - sprite.originX) * width;
+        const image = this.add.image(left, y, key).setOrigin(0, 0).setDisplaySize(fx.w! * width, (art.canvas.height / sprite.frame.height) * height).setFlipX(flipped);
+        this.keep(image, depth + 0.3);
+        this.flags.push({ image, key, id });
         continue;
       }
       const style = FX_STYLE[fx.kind];
@@ -590,10 +600,40 @@ export class WorldScene extends Phaser.Scene {
       const size = pose.size * p.width;
       p.image.setPosition(p.x + pose.dx * p.width, p.y + pose.dy * p.width).setDisplaySize(size, size * pose.squash).setAlpha(pose.alpha).setAngle(pose.angle);
     }
+    const waved = new Set<string>();
     for (const f of this.flags) {
-      f.slice.setVisible(!this.popping.has(f.id));
-      f.slice.y = f.y + Math.sin(time / 170 - f.k * 0.9) * f.amp;
+      const shown = !this.popping.has(f.id) && view.contains(f.image.x, f.image.y);
+      f.image.setVisible(shown);
+      // buildings of one kind share a canvas: draw it once a frame
+      if (!shown || waved.has(f.key)) continue;
+      waved.add(f.key);
+      this.waveFlag(f.key, time);
     }
+  }
+
+  /** The canvas a picture's painted flag is redrawn on, made once per picture. */
+  private flagCanvas(picture: string, fx: Fx): string {
+    const key = `flag_${picture}`;
+    if (!this.flagArt.has(key)) {
+      const source = this.textures.get(picture).getSourceImage() as HTMLImageElement;
+      const sx = Math.round(fx.x * source.width);
+      const sy = Math.round(fx.y * source.height);
+      const canvas = this.textures.createCanvas(key, Math.round(fx.w! * source.width), Math.round(fx.h! * source.height))!;
+      this.flagArt.set(key, { canvas, source, sx, sy });
+      this.waveFlag(key, 0);
+    }
+    return key;
+  }
+
+  /** Redraws the flag a column at a time, so the wave is one smooth curve with no steps in it. */
+  private waveFlag(key: string, time: number): void {
+    const { canvas, source, sx, sy } = this.flagArt.get(key)!;
+    const { width, height, context } = canvas;
+    context.clearRect(0, 0, width, height);
+    for (let x = 0; x < width; x++) {
+      context.drawImage(source, sx + x, sy + flagShift(time, x / width) * width, 1, height, x, 0, 1, height);
+    }
+    canvas.refresh();
   }
 
   /** A building picture's resting size, remembered the first time it is touched. */
@@ -995,6 +1035,7 @@ export class WorldScene extends Phaser.Scene {
       const worldPoint = cam.getWorldPoint(pointer.x, pointer.y);
       const ui = useGameStore.getState();
       const busy = Boolean(ui.movingInstanceId || ui.placingBuildingId);
+      if (!busy && this.station.tap(worldPoint)) return;
       if (!busy) {
         // the middle of a field is the field's own, even where a bubble of the field in front hangs over it
         const centred = this.state().world.buildings.find((b) => {
@@ -1123,8 +1164,8 @@ export class WorldScene extends Phaser.Scene {
   /** A press on a ripe field harvests; on an empty one it plants the chosen crop. */
   private startPaint(pointer: Phaser.Input.Pointer): boolean {
     const ui = useGameStore.getState();
-    if (ui.placingBuildingId === 'road' && !ui.movingInstanceId) {
-      // a road is drawn: every tile the finger crosses is laid
+    if (ui.placingBuildingId && isSurface(ui.placingBuildingId) && !ui.movingInstanceId) {
+      // a road or a river is drawn: every tile the finger crosses is laid
       this.paint = 'road';
       this.dragDistance = 0;
       this.layRoad(pointer);
@@ -1162,8 +1203,10 @@ export class WorldScene extends Phaser.Scene {
     const at = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
     const tile = screenToTile(at.x, at.y);
     const terrain = this.state().world.terrain[tile.y]?.[tile.x];
-    if (terrain === undefined || terrain === 'road') return;
-    const placed = this.controller.dispatch({ type: 'PLACE_BUILDING', definitionId: 'road', originX: tile.x, originY: tile.y, timestampMs: Date.now() });
+    const kind = useGameStore.getState().placingBuildingId;
+    // tiles already laid are passed over quietly
+    if (!kind || terrain === undefined || isRoad(terrain) || (kind === 'river' && terrain === 'river')) return;
+    const placed = this.controller.dispatch({ type: 'PLACE_BUILDING', definitionId: kind, originX: tile.x, originY: tile.y, timestampMs: Date.now() });
     useGameStore.getState().setLastError(placed.ok ? null : (placed.error ?? null));
   }
 
@@ -1215,7 +1258,8 @@ export class WorldScene extends Phaser.Scene {
         const key =
           terrain === 'grass'
             ? `ground_grass_${(x + y) % 2 === 0 ? 'b' : 'a'}`
-            : `ground_${terrain}`;
+            : // a bridge stands over the river it crosses
+              `ground_${terrain === 'bridge' ? 'river' : terrain}`;
         // the map's water rows are the island's beach, drawn with the island
         if (terrain === 'water' || !this.textures.exists(key)) continue;
 
@@ -1232,6 +1276,27 @@ export class WorldScene extends Phaser.Scene {
           .setTexture(key)
           .setDisplaySize(DEFAULT_TILE_WIDTH + 2, DEFAULT_TILE_HEIGHT + 1)
           .setTint(world.unlockedCells[y][x] ? 0xffffff : 0x8aa978);
+      }
+    }
+    this.drawWater(world);
+  }
+
+  /** The river's banks and its bridges, drawn over the flat tiles to give them height. */
+  private drawWater(world: WorldState): void {
+    for (const art of this.waterArt) art.destroy();
+    const ground = this.add.graphics();
+    this.terrainLayer.add(ground);
+    this.waterArt = [ground];
+    for (let y = 0; y < world.height; y++) {
+      for (let x = 0; x < world.width; x++) {
+        const terrain = world.terrain[y][x];
+        if (terrain !== 'river' && terrain !== 'bridge') continue;
+        const shape = waterShape(world.terrain, x, y);
+        drawBanks(ground, x, y, shape);
+        if (!shape.bridge) continue;
+        const rail = this.add.graphics().setDepth(DEPTH.standing + x + y + 1.9);
+        this.waterArt.push(rail);
+        drawBridge(ground, rail, x, y, shape.bridge);
       }
     }
   }
@@ -1671,7 +1736,7 @@ export class WorldScene extends Phaser.Scene {
 
     // Roads lie flat under everything; anything else sorts by the middle of its footprint.
     const depth =
-      b.definitionId === 'road'
+      isSurface(b.definitionId)
         ? 1
         : DEPTH.standing + b.originX + b.originY + (b.footprint.width + b.footprint.height) / 2;
     if (manifest && this.textures.exists(manifest.textureKey)) {

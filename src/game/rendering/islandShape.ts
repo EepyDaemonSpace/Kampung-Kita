@@ -2,6 +2,7 @@
  * The island's outline and forest, worked out from the map size alone. Presentation only:
  * placement and save data still use the flat grid. Pure and deterministic.
  */
+import { isRoad } from '@/domain/world/surfaces';
 import { patchType, type PatchType } from '@/domain/forest/logging';
 import type { WorldState } from '@/domain/world/types';
 
@@ -119,7 +120,7 @@ export function forestSpots(world: WorldState, seed?: number): ForestSpot[] {
   for (let y = 0; y < world.height; y++) {
     for (let x = 0; x < world.width; x++) {
       const terrain = world.terrain[y][x];
-      if (world.unlockedCells[y][x] || terrain === 'water' || terrain === 'road') continue;
+      if (world.unlockedCells[y][x] || terrain === 'water' || terrain === 'river' || isRoad(terrain)) continue;
       // beside the town every patch shows its kind, so the player can choose what to log
       if (seed !== undefined && near(x >> 1, y >> 1)) {
         const shown = patchSpot(patchType(seed, x >> 1, y >> 1), x, y);
@@ -151,6 +152,9 @@ export interface Scenery {
   flip: boolean;
 }
 
+// neighbours are never the same picture, and the two edges start at different ones
+const NEAR_PEAKS = ['world_peak_c', 'world_peak_b', 'world_peak_d', 'world_peak_a', 'world_peak_e'];
+
 /** The big pieces around the map: mountains, volcano, shore rocks and palms, a hut and two boats. */
 export function scenery(shape: IslandShape): Scenery[] {
   const pieces: Scenery[] = [];
@@ -158,14 +162,19 @@ export function scenery(shape: IslandShape): Scenery[] {
   const lastX = Math.max(...shape.cells.filter((c) => c.kind === 'ground').map((c) => c.x));
   const lastY = Math.max(...shape.cells.filter((c) => c.kind === 'ground').map((c) => c.y));
 
-  // the far sides: one unbroken row of mountains behind each top edge, overlapping like a range
-  for (const [length, place] of [
-    [lastX, (at: number) => [at, -3]],
-    [lastY, (at: number) => [-3, at]],
+  // the far sides: two ranges behind each top edge, a distant one and a nearer one of different mountains
+  for (const [length, place, start] of [
+    [lastX, (at: number, back: number) => [at, back], 0],
+    [lastY, (at: number, back: number) => [back, at], 3],
   ] as const) {
-    for (let at = 3, i = 0; at <= length + 2; at += 5, i++) {
-      const [x, y] = place(at);
-      add(i % 2 ? 'world_peak_b' : 'world_peak_a', x, y, 1.15 + noise(x, y, 30) * 0.35, noise(x, y, 31) > 0.5);
+    for (let at = 1, i = 0; at <= length; at += 6, i++) {
+      const [x, y] = place(at + 2, -6);
+      add(i % 2 ? 'world_peak_f' : 'world_peak_a', x, y, 1.25 + noise(x, y, 30) * 0.3, noise(x, y, 31) > 0.5);
+    }
+    for (let at = 3, i = start; at <= length + 2; i++) {
+      const [x, y] = place(at, -2.5 - noise(at, start, 37));
+      add(NEAR_PEAKS[i % NEAR_PEAKS.length], x, y, 0.85 + noise(x, y, 30) * 0.3, noise(x, y, 31) > 0.5);
+      at += 4 + noise(at, start, 38) * 2;
     }
   }
 

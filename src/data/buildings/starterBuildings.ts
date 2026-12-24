@@ -1,5 +1,6 @@
 import { ECONOMY, houseCost } from '@/data/balance/economy';
 import type { BuildingCategory, BuildingDefinition, PlacedBuilding } from '@/domain/world/types';
+import { SURFACE_KINDS } from '@/domain/world/surfaces';
 
 /** Art per building. */
 const ASSET: Record<string, string> = {
@@ -37,6 +38,12 @@ const ASSET: Record<string, string> = {
   kandang_orangutan: 'bldg_kandang_orangutan',
   kandang_anoa: 'bldg_kandang_anoa',
   road: 'tile_road',
+  road_dirt: 'tile_road_dirt',
+  road_plank: 'tile_road_plank',
+  road_stone: 'tile_road_stone',
+  road_paving: 'tile_road_paving',
+  road_asphalt: 'tile_road_asphalt',
+  river: 'tile_river',
   penggilingan: 'bldg_rice_mill',
   pabrik_pakan: 'bldg_feed_mill',
   dapur_keripik: 'bldg_snack_workshop',
@@ -117,10 +124,13 @@ export const STARTER_BUILDINGS: Record<string, BuildingDefinition> = Object.from
     define(id, 'civic', c.cost, c.level, { maxCount: 1, ...((c as { tiles?: number }).tiles ? { footprint: { width: (c as { tiles: number }).tiles, height: (c as { tiles: number }).tiles } } : {}) }),
   ),
   ...Object.values(ECONOMY.park).map((a) => define(a.building, 'livestock', a.cost, a.level, { maxCount: 1 })),
-  define('road', 'infrastructure', b.road.cost, b.road.level, {
-    footprint: tile,
-    validTerrains: ['grass', 'fertile'],
-  }),
+  // a road may also be laid over a river, where it becomes a bridge
+  ...SURFACE_KINDS.map((id) =>
+    define(id, 'infrastructure', b[id].cost, b[id].level, {
+      footprint: tile,
+      validTerrains: id === 'river' ? ['grass', 'fertile'] : ['grass', 'fertile', 'river'],
+    }),
+  ),
   ...(['deco_tree', 'deco_lamp', 'deco_bush', 'deco_tree_banana', 'deco_tree_bamboo'] as const).map((id) =>
     define(id, 'decoration', b[id].cost, b[id].level, { footprint: tile }),
   ),

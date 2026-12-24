@@ -1,3 +1,4 @@
+import { isRoad } from '@/domain/world/surfaces';
 import { hasRank } from '@/domain/town/rank';
 import { ECONOMY } from '@/data/balance/economy';
 import { populationCap } from '@/domain/town/town';
@@ -59,7 +60,7 @@ export function hasAdjacentRoad(
         const nx = cx + d.dx;
         const ny = cy + d.dy;
         if (nx >= 0 && nx < world.width && ny >= 0 && ny < world.height) {
-          if (world.terrain[ny][nx] === 'road') {
+          if (isRoad(world.terrain[ny][nx])) {
             return true;
           }
         }
@@ -141,7 +142,7 @@ export function validatePlacement(
     if (isCellOccupied(world.buildings, cell.x, cell.y)) {
       return { valid: false, error: 'COLLISION' };
     }
-    if (def.category !== 'infrastructure' && world.terrain[cell.y][cell.x] === 'road') {
+    if (def.category !== 'infrastructure' && isRoad(world.terrain[cell.y][cell.x])) {
       return { valid: false, error: 'COLLISION' };
     }
   }

@@ -69,6 +69,12 @@ import decoTreeBambooUrl from '@/assets/gen/deco_tree_bamboo.webp';
 import decoTreeBananaUrl from '@/assets/gen/deco_tree_banana.webp';
 import npcVillagerUrl from '@/assets/gen/npc_villager.webp';
 import tileRoadUrl from '@/assets/gen/tile_road.webp';
+import tileRoadDirtUrl from '@/assets/gen/tile_road_dirt.webp';
+import tileRoadPlankUrl from '@/assets/gen/tile_road_plank.webp';
+import tileRoadStoneUrl from '@/assets/gen/tile_road_stone.webp';
+import tileRoadPavingUrl from '@/assets/gen/tile_road_paving.webp';
+import tileRoadAsphaltUrl from '@/assets/gen/tile_road_asphalt.webp';
+import tileRiverUrl from '@/assets/gen/tile_river.webp';
 import groundFertileUrl from '@/assets/gen/ground_fertile.webp';
 import boatJukungUrl from '@/assets/gen/boat_jukung.webp';
 import landmarkJembatanUrl from '@/assets/gen/landmark_jembatan.webp';
@@ -163,6 +169,12 @@ export const SPRITE_MANIFEST: Record<string, SpriteAssetDefinition> = {
   deco_piala_emas: sprite('deco_piala_emas', decoPialaEmasUrl, { width: 1, height: 1 }),
   deco_gazebo: sprite('deco_gazebo', shopGazeboUrl, { width: 1, height: 1 }),
   tile_road: sprite('tile_road', tileRoadUrl, { width: 1, height: 1 }),
+  tile_road_dirt: sprite('tile_road_dirt', tileRoadDirtUrl, { width: 1, height: 1 }),
+  tile_road_plank: sprite('tile_road_plank', tileRoadPlankUrl, { width: 1, height: 1 }),
+  tile_road_stone: sprite('tile_road_stone', tileRoadStoneUrl, { width: 1, height: 1 }),
+  tile_road_paving: sprite('tile_road_paving', tileRoadPavingUrl, { width: 1, height: 1 }),
+  tile_road_asphalt: sprite('tile_road_asphalt', tileRoadAsphaltUrl, { width: 1, height: 1 }),
+  tile_river: sprite('tile_river', tileRiverUrl, { width: 1, height: 1 }),
   deco_tree: sprite('deco_tree', decoTreeUrl, { width: 1, height: 1 }),
   deco_lamp: sprite('deco_lamp', decoLampUrl, { width: 1, height: 1 }),
   deco_lantern: sprite('deco_lantern', decoLanternUrl, { width: 1, height: 1 }),

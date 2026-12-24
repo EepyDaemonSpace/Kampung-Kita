@@ -1,3 +1,4 @@
+import { isRoad } from '@/domain/world/surfaces';
 import { ECONOMY } from '@/data/balance/economy';
 import type { GameState } from '@/domain/world/starterWorld';
 
@@ -14,7 +15,7 @@ export function tipsDone(state: GameState): Record<TipId, boolean> {
     log: state.logging.length > 0 || open > ECONOMY.founding.camp ** 2,
     field: has('sawah') && state.cropPlots.some((p) => p.status !== 'EMPTY' || p.lastCrop !== undefined),
     house: has('rumah'),
-    road: world.terrain.some((row) => row.includes('road')),
+    road: world.terrain.some((row) => row.some(isRoad)),
     mill: has('penggilingan'),
     order: state.ordersSent > 0,
   };

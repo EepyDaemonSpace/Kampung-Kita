@@ -35,6 +35,22 @@
     "width": 440,
     "height": 374
   },
+  "world_peak_c": {
+    "width": 460,
+    "height": 252
+  },
+  "world_peak_d": {
+    "width": 400,
+    "height": 289
+  },
+  "world_peak_e": {
+    "width": 340,
+    "height": 287
+  },
+  "world_peak_f": {
+    "width": 500,
+    "height": 259
+  },
   "world_rock_a": {
     "width": 62,
     "height": 56

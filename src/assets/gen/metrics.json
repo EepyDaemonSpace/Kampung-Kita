@@ -622,5 +622,35 @@
     "height": 177,
     "originX": 0.5,
     "originY": 0.591
+  },
+  "tile_road_dirt": {
+    "width": 64,
+    "height": 40,
+    "originY": 0.4
+  },
+  "tile_road_plank": {
+    "width": 64,
+    "height": 40,
+    "originY": 0.4
+  },
+  "tile_road_stone": {
+    "width": 64,
+    "height": 40,
+    "originY": 0.4
+  },
+  "tile_road_paving": {
+    "width": 64,
+    "height": 40,
+    "originY": 0.4
+  },
+  "tile_road_asphalt": {
+    "width": 64,
+    "height": 40,
+    "originY": 0.4
+  },
+  "tile_river": {
+    "width": 64,
+    "height": 40,
+    "originY": 0.4
   }
 }

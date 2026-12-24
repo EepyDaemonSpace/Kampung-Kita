@@ -52,3 +52,7 @@ export function fxPiece(kind: PieceKind, time: number, i: number, seed: number):
   // a leaf falls from the tree, rocking, and fades before it lands
   return { ...piece, dx: 0.025 * Math.sin(turn * 2) + 0.03 * t, dy: 0.17 * t, size: 0.03, squash: 0.6, alpha: Math.min(1, 4 * Math.sin(Math.PI * t)), angle: 60 * Math.sin(turn * 2) };
 }
+
+/** How far the flag is lifted `along` its width (0 at the pole, 1 at the tip), as a share of that width. */
+// only ever lifted: dipping would uncover the top edge of the flag painted underneath
+export const flagShift = (time: number, along: number): number => 0.05 * along * (1 + Math.sin(time / 260 - along * 5));

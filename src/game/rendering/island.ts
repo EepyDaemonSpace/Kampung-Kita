@@ -163,6 +163,8 @@ export function drawIsland(
       .setFlipX(piece.flip)
       // the range stands behind everything, nearer peaks in front of farther ones
       .setDepth(piece.art === 'world_volcano' ? -9 : piece.art.startsWith('world_peak') ? -8 + (piece.x + piece.y) / 1000 : boat ? -5 : depthOf(piece.x, piece.y));
+    // the distant range is washed toward the sky so it reads as far away
+    if (piece.art.startsWith('world_peak') && Math.min(piece.x, piece.y) < -5) image.setTint(0x8fb4bd);
     if (boat) image.setScale((size.width * piece.scale) / image.width); // keeps the picture's own shape
     if (boat && !still) {
       scene.tweens.add({ targets: image, y: image.y + 6, angle: 2, duration: 2200, yoyo: true, repeat: -1 });

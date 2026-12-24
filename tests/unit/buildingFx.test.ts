@@ -2,7 +2,7 @@
 import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { EFFECTS } from '@/data/assets/effects';
-import { FX_STYLE, fxPiece, type PieceKind } from '@/game/fx/buildingFx';
+import { flagShift, FX_STYLE, fxPiece, type PieceKind } from '@/game/fx/buildingFx';
 
 describe('building effects', () => {
   it('covers every building picture', () => {
@@ -18,6 +18,15 @@ describe('building effects', () => {
         expect(fx.x > 0 && fx.x < 1 && fx.y > 0 && fx.y < 1, id).toBe(true);
         if (fx.kind === 'flag') expect(fx.w! > 0 && fx.h! > 0, id).toBe(true);
       }
+    }
+  });
+
+  it('waves a flag smoothly, still at the pole', () => {
+    for (let time = 0; time < 5000; time += 16) {
+      expect(Math.abs(flagShift(time, 0))).toBe(0);
+      // neither along the flag nor from one frame to the next does it jump
+      expect(Math.abs(flagShift(time, 0.52) - flagShift(time, 0.5))).toBeLessThan(0.012);
+      expect(Math.abs(flagShift(time + 16, 1) - flagShift(time, 1))).toBeLessThan(0.008);
     }
   });
 
