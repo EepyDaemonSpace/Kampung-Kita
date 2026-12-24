@@ -219,6 +219,15 @@ export function scenery(shape: IslandShape): Scenery[] {
       if (x > -9.8 && y > -9.8) tree(x, y, 0.75);
     }
   }
+  // the rows above stop short of the land's two back edges: close them up, out to the edge
+  for (let at = -9.4; at <= 14; at += 1.1) {
+    for (const out of [-9.4, -8.3, -7.2]) {
+      const [along, back] = [at + noise(at, out, 52) * 0.5 - 0.25, out + noise(at, out, 53) * 0.5 - 0.25];
+      tree(along, back, 0.85);
+      // down the left edge only as far as the waterfall
+      if (at <= 8) tree(back, along, 0.85);
+    }
+  }
   // stones along the river's banks
   for (let at = 13; at <= lastY; at += 3 + noise(at, 1, 66) * 4) {
     // on one bank or the other, following the river's bends (island.ts)
