@@ -20,7 +20,7 @@ describe('island shape', () => {
     expect(shape.kindAt(-20, -20)).toBeNull();
   });
 
-  it('is a clean rectangle, wider than deep: every side of the land runs straight', () => {
+  it('is a clean rectangle, wider than deep, except for the extra land behind the waterfall', () => {
     const reach = (step: [number, number], from: [number, number]) => {
       let n = 0;
       while (shape.kindAt(from[0] + step[0] * n, from[1] + step[1] * n)) n++;
@@ -30,13 +30,14 @@ describe('island shape', () => {
     const lastY = world.height - 3;
     expect(lastX).toBeGreaterThan(lastY);
     for (const [length, side] of [
-      [lastY, (i: number) => reach([-1, 0], [0, i])],
+      [lastY - 17, (i: number) => reach([-1, 0], [0, i + 17])], // the back-left edge, past the waterfall's land
       [lastX, (i: number) => reach([0, -1], [i, 0])],
       [lastY, (i: number) => reach([1, 0], [lastX, i])],
       [lastX, (i: number) => reach([0, 1], [i, lastY])],
     ] as const) {
       expect(new Set(Array.from({ length: length + 1 }, (_, i) => side(i))).size).toBe(1);
     }
+    expect(reach([-1, 0], [0, 6])).toBe(reach([-1, 0], [0, 17]) + 6);
   });
 
   it('lines both back edges with mountains, none of them twice', () => {

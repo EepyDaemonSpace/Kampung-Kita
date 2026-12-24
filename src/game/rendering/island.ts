@@ -276,7 +276,7 @@ export function drawIsland(
     outlet();
     // clouds behind the mountains along both back edges, and two drifting past the summit
     for (let at = 4; at < width - 3; at += 11) {
-      for (const p of at < height - 3 ? [gridToScreen(at, -6), gridToScreen(-6, at)] : [gridToScreen(at, -6)]) {
+      for (const p of at < height - 3 ? [gridToScreen(at, -6), gridToScreen(-13, at)] : [gridToScreen(at, -6)]) {
         cloud(p.x + (noise(at, 1, 80) - 0.5) * 200, p.y - 150 - noise(at, p.x > 0 ? 2 : 3, 80) * 170, 130 + noise(at, 4, 80) * 130, -12);
       }
     }

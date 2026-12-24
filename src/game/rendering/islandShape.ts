@@ -42,22 +42,25 @@ const WEST = 10;
 const NORTH = 10;
 const EAST = 4;
 const SOUTH = 7;
+/** Extra land behind the waterfall, for its forest: this many tiles more, tapering away before this row ends. */
+const [BEHIND_FALL, BEHIND_FALL_END] = [6, 17];
+const westAt = (y: number) => WEST + Math.min(BEHIND_FALL, Math.max(0, BEHIND_FALL_END - y));
 
 export function islandShape(width: number, height: number): IslandShape {
   // the two outer rows of the map are water in the rules; visually they are beach
   const lastX = width - 3;
   const lastY = height - 3;
 
-  // a plain rectangle of land: in the isometric view, a square with straight edges
+  // a plain rectangle of land (in the isometric view, a square with straight edges), wider behind the waterfall
   const kindAt = (x: number, y: number): CellKind | null => {
-    if (x < -WEST || y < -NORTH || x > lastX + EAST || y > lastY + SOUTH) return null;
+    if (x < -westAt(y) || y < -NORTH || x > lastX + EAST || y > lastY + SOUTH) return null;
     if (x > lastX || y > lastY) return 'beach';
     return x < 0 || y < 0 ? 'wild' : 'ground';
   };
 
   const cells: IslandShape['cells'] = [];
   for (let y = -NORTH; y <= lastY + SOUTH; y++) {
-    for (let x = -WEST; x <= lastX + EAST; x++) cells.push({ x, y, kind: kindAt(x, y) as CellKind });
+    for (let x = -westAt(y); x <= lastX + EAST; x++) cells.push({ x, y, kind: kindAt(x, y) as CellKind });
   }
   return { cells, kindAt };
 }
@@ -226,6 +229,13 @@ export function scenery(shape: IslandShape): Scenery[] {
       tree(along, back, 0.85);
       // down the left edge only as far as the waterfall
       if (at <= 8) tree(back, along, 0.85);
+    }
+  }
+  // the forest behind the waterfall, on the extra land there
+  for (let x = -WEST - BEHIND_FALL + 0.6; x < -WEST + 0.4; x += 1.1) {
+    for (let y = -9.4; y < BEHIND_FALL_END - 1; y += 1.1) {
+      const [bx, by] = [x + noise(x, y, 54) * 0.5 - 0.25, y + noise(x, y, 55) * 0.5 - 0.25];
+      if (shape.kindAt(Math.floor(bx), Math.floor(by))) tree(bx, by, 0.85);
     }
   }
   // stones along the river's banks
