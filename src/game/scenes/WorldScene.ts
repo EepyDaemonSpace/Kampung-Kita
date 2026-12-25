@@ -1,4 +1,4 @@
-import { isRoad, isSurface } from '@/domain/world/surfaces';
+import { isRoad, isSurface, roadRun } from '@/domain/world/surfaces';
 import * as Phaser from 'phaser';
 import { SPRITE_MANIFEST } from '@/data/assets/spriteManifest';
 import { WORLD_TEXTURES } from '@/data/assets/worldTextures';
@@ -342,7 +342,7 @@ export class WorldScene extends Phaser.Scene {
     });
 
     this.unsubEvents = this.controller.events.subscribe((ev) => {
-      if (ev.type === 'ORDER_COMPLETED') this.sendOff('veh_ojek', 46);
+      if (ev.type === 'ORDER_COMPLETED') this.sendOff('veh_ojek', 60);
       if (ev.type === 'BUILDING_PLACED') {
         this.popping.set(ev.building.instanceId, this.time.now);
         const c = gridToScreen(
@@ -401,7 +401,9 @@ export class WorldScene extends Phaser.Scene {
     if (useGameStore.getState().reducedMotion) return;
     const { world } = this.state();
     const warung = world.buildings.find((b) => b.definitionId === 'warung') ?? world.buildings[0];
-    if (warung) drive(this, key, gridToScreen(warung.originX + 1, warung.originY + 2), width);
+    const run = warung && roadRun(world.terrain, { x: warung.originX + 1, y: warung.originY + 2 });
+    // no road long enough yet: nothing rides over the roofs
+    if (run) drive(this, key, gridToScreen(run.from.x + 0.5, run.from.y + 0.5), gridToScreen(run.to.x + 0.5, run.to.y + 0.5), width);
   }
 
   /** Moves what moves: new buildings settle, leaves sway, busy kitchens breathe, birds pass. */

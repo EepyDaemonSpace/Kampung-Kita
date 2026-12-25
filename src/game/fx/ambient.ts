@@ -59,12 +59,52 @@ export function birds(scene: Phaser.Scene, around: { x: number; y: number }): vo
   }
 }
 
-/** A vehicle sets off down the road and fades out past the town. */
-export function drive(scene: Phaser.Scene, key: string, from: { x: number; y: number }, width: number): void {
+/**
+ * A delivery sets off: it pops up, revs, and rides from one point of the road to the other, leaving
+ * exhaust behind it. The picture faces down and left; it is mirrored for a ride down and right.
+ */
+export function drive(scene: Phaser.Scene, key: string, from: { x: number; y: number }, to: { x: number; y: number }, width: number): void {
   if (!scene.textures.exists(key)) return;
-  const car = scene.add.image(from.x, from.y, key).setDepth(330);
-  car.setDisplaySize(width, (width * car.height) / car.width);
-  scene.tweens.add({ targets: car, y: from.y + 6, duration: 110, yoyo: true, repeat: 14 });
-  scene.tweens.add({ targets: car, x: from.x + 460, duration: 3200, ease: 'Sine.easeIn' });
-  scene.tweens.add({ targets: car, alpha: 0, delay: 2600, duration: 600, onComplete: () => car.destroy() });
+  const car = scene.add.image(0, 0, key).setOrigin(0.5, 0.9);
+  const height = (width * car.height) / car.width;
+  const back = to.x > from.x ? -1 : 1;
+  car.setFlipX(back < 0);
+  car.setDisplaySize(width, height);
+  const size = { x: car.scaleX, y: car.scaleY };
+  const shadow = scene.add.ellipse(0, -2, width * 0.8, width * 0.28, 0x1f140c, 0.28);
+  const rig = scene.add.container(from.x, from.y, [shadow, car]).setDepth(330);
+  // the exhaust pipe is at the back: up and to the right of where the wheels stand
+  const exhaust = scene.add
+    .particles(0, 0, 'kk_puff', { speedX: { min: 10, max: 45 }, speedY: { min: -28, max: -6 }, scale: { start: 0.45, end: 1.5 }, alpha: { start: 0.75, end: 0 }, lifespan: 700, frequency: 70, tint: 0xf4f1ea })
+    .setDepth(329);
+  exhaust.startFollow(rig, back * width * 0.35, -height * 0.18);
+
+  car.setScale(0);
+  scene.tweens.add({ targets: car, scaleX: size.x, scaleY: size.y, duration: 260, ease: 'Back.easeOut' });
+  // the engine shakes while it waits and while it rides
+  scene.tweens.add({ targets: car, y: -2.5, delay: 260, duration: 70, yoyo: true, repeat: -1 });
+  // a short road is ridden slower rather than in a blink
+  const ride = Math.max(2000, Math.min(2600, Math.abs(to.x - from.x) * 7));
+  scene.tweens.add({
+    targets: rig,
+    x: to.x,
+    y: to.y,
+    delay: 450,
+    duration: ride,
+    ease: 'Quad.easeIn',
+    onStart: () => dust(scene, from.x + back * width * 0.3, from.y),
+  });
+  scene.tweens.add({
+    targets: rig,
+    alpha: 0,
+    delay: ride - 100,
+    duration: 550,
+    onComplete: () => {
+      exhaust.stop();
+      scene.tweens.killTweensOf(car);
+      rig.destroy();
+      // the last puffs drift off before their emitter goes
+      scene.time.delayedCall(700, () => exhaust.destroy());
+    },
+  });
 }
