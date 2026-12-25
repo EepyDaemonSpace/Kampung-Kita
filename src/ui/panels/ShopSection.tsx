@@ -13,7 +13,7 @@ const ART: Record<string, string> = { house_bali: 'bldg_house_bali', house_minan
 
 /** Looks and small conveniences for Kepeng, which only playing earns (GDD v3 §17). */
 export function ShopSection(): React.ReactElement | null {
-  const { snapshot, locale, dispatch, setLastError } = useGameStore();
+  const { snapshot, locale, dispatch, setLastError, guest, toggleCloud } = useGameStore();
   // the purchase waiting for a second tap
   const [asking, setAsking] = useState<string | null>(null);
   if (!snapshot || !dispatch) return null;
@@ -48,8 +48,13 @@ export function ShopSection(): React.ReactElement | null {
   return (
     <>
       <div className="kk-card kk-bottom" data-testid="shop-purse" title={t(locale, 'shop.earn')}>
-        <Reward kepeng={snapshot.kepeng} />
-        <span>{t(locale, 'shop.earn')}</span>
+        <Reward kepeng={snapshot.kepeng} purse />
+        <span>{t(locale, guest ? 'shop.guest' : 'shop.earn')}</span>
+        {guest && (
+          <button type="button" className="kk-btn gold" data-testid="btn-shop-signin" onClick={toggleCloud}>
+            {t(locale, 'cloud.google')}
+          </button>
+        )}
       </div>
 
       <div className="kk-card" data-testid="shop-jamu">

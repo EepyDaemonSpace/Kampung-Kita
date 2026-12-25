@@ -3,6 +3,7 @@ import { Stars } from '@/ui/Stars';
 import React, { useState } from 'react';
 import { goodName, Slot } from '@/ui/game';
 import koinArt from '@/assets/gen/hud_coin.webp';
+import { SPRITE_MANIFEST } from '@/data/assets/spriteManifest';
 import { ECONOMY } from '@/data/balance/economy';
 import { t } from '@/data/localization/strings';
 import { danaBonus, danaId, danaStars, nextTier } from '@/domain/projects/dana';
@@ -19,6 +20,8 @@ export function ProjectsSection(): React.ReactElement | null {
 
   const card = (id: string, name: string, effect: string) => {
         const project = projectDef(id)!;
+        // what the village gets to put up: shown from the start, as the thing to work towards
+        const reward = SPRITE_MANIFEST[`landmark_${id}`];
         const given = progressOf(snapshot, id);
         const parts: Array<[ContributionKind, string, number]> = [
           ['koin', '', project.koin],
@@ -31,6 +34,14 @@ export function ProjectsSection(): React.ReactElement | null {
               {given.done && <Icon name="check" size={16} />} {name}
             </strong>
             <span>{effect}</span>
+            {reward && (
+              <figure className="kk-reward-art" data-testid={`reward-${id}`}>
+                <img src={reward.url} alt={t(locale, `building.landmark_${id}`)} loading="lazy" />
+                <figcaption>
+                  {t(locale, 'projects.reward')} · {t(locale, `building.landmark_${id}`)}
+                </figcaption>
+              </figure>
+            )}
             {snapshot.level < project.level ? (
               <span className="kk-need">
                 <Icon name="lock" size={14} /> Lv {project.level}

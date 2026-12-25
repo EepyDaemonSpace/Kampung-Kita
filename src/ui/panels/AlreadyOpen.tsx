@@ -17,3 +17,20 @@ export function AlreadyOpen(): React.ReactElement {
     </main>
   );
 }
+
+/** Over the game when another device has taken the account (ADR-0006). Opening it here again takes it back. */
+export function PlayingElsewhere(): React.ReactElement | null {
+  const { elsewhere, locale } = useGameStore();
+  if (!elsewhere) return null;
+  return (
+    <div className="kk-gate" data-testid="playing-elsewhere" role="alertdialog" aria-modal="true" style={{ position: 'fixed', inset: 0, zIndex: 1000 }}>
+      <div className="kk-card column">
+        <strong>{t(locale, 'device.other.title')}</strong>
+        <p>{t(locale, 'device.other.body')}</p>
+        <button type="button" className="kk-btn leaf" data-testid="btn-play-here" autoFocus onClick={() => location.reload()}>
+          {t(locale, 'device.other.here')}
+        </button>
+      </div>
+    </div>
+  );
+}

@@ -1,4 +1,5 @@
 {
+  "firstUpload": { "base": 500, "perLevel": 60 },
   "maxLevel": 50,
   "endless": {"growth": 1.06},
   "waitingBubbles": {"fieldsUpTo": 3},
@@ -138,7 +139,7 @@
     "shop_piala_perak":    { "level": 1, "cost": 0 },
     "shop_piala_emas":     { "level": 1, "cost": 0 },
     "landmark_jembatan": { "level": 1, "cost": 0 },
-    "landmark_gapura": { "level": 1, "cost": 0 },
+    "landmark_irigasi": {"level": 1, "cost": 0}, "landmark_pasar_besar": {"level": 1, "cost": 0}, "landmark_balai_desa": {"level": 1, "cost": 0}, "landmark_gapura": {"level": 1, "cost": 0},
     "landmark_alun_alun": { "level": 1, "cost": 0 },
     "landmark_stasiun": { "level": 1, "cost": 0 },
     "landmark_candi": { "level": 1, "cost": 0 },

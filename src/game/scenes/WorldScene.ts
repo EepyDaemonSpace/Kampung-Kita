@@ -1908,12 +1908,12 @@ export class WorldScene extends Phaser.Scene {
       return { sprite, sheet };
     });
     let boat: Phaser.GameObjects.Image | undefined;
-    if (this.textures.exists(life.boat.art)) {
+    if (life.boat && this.textures.exists(life.boat.art)) {
       boat = this.add.image(center.x, center.y, life.boat.art);
       boat.setScale(life.boat.width / boat.width);
       this.keep(boat, depth + 0.1);
     }
-    if (this.textures.exists(life.front)) this.addWorldSprite(life.front, center.x, center.y, depth + 0.4, scale, flipped);
+    if (life.front && this.textures.exists(life.front)) this.addWorldSprite(life.front, center.x, center.y, depth + 0.4, scale, flipped);
     this.lively.push({ life, center, flipped, walkers, boat });
     this.moveLively(this.time.now);
   }
@@ -1930,7 +1930,7 @@ export class WorldScene extends Phaser.Scene {
         if (sprite.texture.key !== sheet.key) sprite.setTexture(sheet.key, 1).setDisplaySize(sheet.width, sheet.height);
         sprite.setFrame(walkFrame(at.tiles, !still, ECONOMY.villagers.framesPerTile, 4));
       });
-      if (boat) {
+      if (boat && life.boat) {
         const at = boatPose(life.boat, now, flipped);
         boat.setPosition(center.x + at.x, center.y + at.y).setAlpha(at.alpha).setFlipX(at.facingLeft);
       }

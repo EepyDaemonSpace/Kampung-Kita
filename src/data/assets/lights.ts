@@ -14,6 +14,13 @@ const win = (x: number, y: number): Light => ({ x, y, kind: 'window', spread: 0 
 const lamp = (x: number, y: number, spread: number): Light => ({ x, y, kind: 'lamp', spread });
 
 export const LIGHTS: Record<string, Light[]> = {
+  landmark_irigasi: [win(0.51, 0.29), win(0.17, 0.55)],
+  landmark_pasar_besar: [win(0.47, 0.2), win(0.39, 0.58), win(0.63, 0.58)],
+  landmark_balai_desa: [win(0.41, 0.53), win(0.64, 0.55), lamp(0.255, 0.63, 0.12)],
+  landmark_gapura: [lamp(0.51, 0.54, 0.14), win(0.22, 0.63), win(0.53, 0.82)],
+  landmark_alun_alun: [lamp(0.13, 0.45, 0.1), lamp(0.38, 0.43, 0.1), lamp(0.89, 0.45, 0.1), lamp(0.54, 0.68, 0.1)],
+  landmark_stasiun: [win(0.51, 0.27), win(0.43, 0.52), win(0.62, 0.66), lamp(0.07, 0.57, 0.1), lamp(0.89, 0.69, 0.1)],
+  landmark_candi: [win(0.5, 0.5), lamp(0.29, 0.73, 0.12), lamp(0.7, 0.73, 0.12)],
   bldg_bakery: [win(0.605, 0.349), win(0.429, 0.508)],
   bldg_bengkel_bangunan: [win(0.513, 0.430), win(0.664, 0.336)],
   bldg_chicken_coop: [win(0.583, 0.362)],
@@ -55,8 +62,6 @@ export const LIGHTS: Record<string, Light[]> = {
   bldg_storage: [win(0.596, 0.337), win(0.650, 0.309)],
   bldg_tambang: [win(0.549, 0.318), win(0.599, 0.345)],
   bldg_warung_lvl1: [win(0.421, 0.490), win(0.526, 0.510), win(0.697, 0.521)],
-  landmark_candi: [win(0.371, 0.567), win(0.623, 0.558)],
-  landmark_stasiun: [win(0.513, 0.221), win(0.352, 0.554), win(0.444, 0.606), win(0.545, 0.673), win(0.685, 0.683)],
   up_dapur_jajanan: [win(0.355, 0.543), win(0.421, 0.573), win(0.625, 0.528)],
   up_dapur_keripik: [win(0.355, 0.474), win(0.592, 0.474), win(0.678, 0.402)],
   up_kedai_minum: [win(0.390, 0.535), win(0.604, 0.538)],

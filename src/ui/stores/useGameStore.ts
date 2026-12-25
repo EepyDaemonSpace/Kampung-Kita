@@ -20,6 +20,12 @@ export interface GameUiStore {
   inventoryOpen: boolean;
   ordersOpen: boolean;
   cloudOpen: boolean;
+  /** Not signed in: no Kepeng is earned from playing. */
+  guest: boolean;
+  setGuest: (guest: boolean) => void;
+  /** Another device is playing this account; only a reload takes it back. */
+  elsewhere: boolean;
+  setElsewhere: () => void;
   settingsOpen: boolean;
   reducedMotion: boolean;
   /** Opt-in notices while the game is in the background. */
@@ -175,6 +181,10 @@ export const useGameStore = create<GameUiStore>((set, get) => ({
   dispatch: null,
   setDispatch: (dispatch) => set({ dispatch }),
   setSnapshot: (snapshot) => set({ snapshot }),
+  guest: false,
+  setGuest: (guest) => set({ guest }),
+  elsewhere: false,
+  setElsewhere: () => set({ elsewhere: true }),
   setSelectedTile: (selectedTile, selectedBuildingInstanceId) =>
     set({
       selectedTile,

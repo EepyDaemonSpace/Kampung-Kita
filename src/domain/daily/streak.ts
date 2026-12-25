@@ -1,4 +1,5 @@
 /** Semangat: a flame for every day all missions are done, one lost per day missed (GDD v4 §4.5). Pure. */
+import { wallClock, zoneAt } from '@/shared/calendar';
 import { ECONOMY } from '@/data/balance/economy';
 import type { GameState } from '@/domain/world/starterWorld';
 
@@ -10,7 +11,7 @@ export interface Streak {
   lastFull: number;
 }
 
-const midnight = (ms: number) => new Date(ms).setHours(0, 0, 0, 0);
+const midnight = (ms: number) => wallClock(ms).setUTCHours(0, 0, 0, 0) - zoneAt(ms) * 60_000;
 /** Whole calendar days from one midnight to another; rounding absorbs a clock change. */
 const daysBetween = (from: number, to: number) => Math.round((to - from) / 86_400_000);
 

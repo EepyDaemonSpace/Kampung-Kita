@@ -11,6 +11,8 @@ export function CloudSyncModal(): React.ReactElement | null {
   const [view, setView] = useState<'wait' | 'guest' | 'synced' | 'error' | SavePayload>('wait');
 
   const check = async (keepLocal = false) => {
+    // with the server's town real there is nothing to choose between (ADR-0006)
+    if (import.meta.env.VITE_SERVER_TOWN === 'on') return setView((await cloudAdapter.getSessionUserId()) ? 'synced' : 'guest');
     const now = useGameStore.getState().snapshot;
     if (!now) return;
     const result = await cloudSync.run(createSavePayload(now, 1, Date.now()), keepLocal);

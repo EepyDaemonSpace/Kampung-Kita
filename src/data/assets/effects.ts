@@ -18,6 +18,13 @@ const [smoke, steam, fire, ripple, glint, butterfly, leaf] = (['smoke', 'steam',
 const flag = (x: number, y: number, w: number, h: number): Fx => ({ kind: 'flag', x, y, w, h });
 
 export const EFFECTS: Record<string, Fx[]> = {
+  landmark_irigasi: [glint(0.51, 0.01), ripple(0.5, 0.84), steam(0.63, 0.66), butterfly(0.72, 0.8)],
+  landmark_pasar_besar: [glint(0.515, 0.01), smoke(0.34, 0.74), butterfly(0.76, 0.72)],
+  landmark_balai_desa: [glint(0.52, 0.01), butterfly(0.79, 0.74), leaf(0.16, 0.55)],
+  landmark_gapura: [glint(0.51, 0.03), glint(0.61, 0.075), butterfly(0.1, 0.66), butterfly(0.72, 0.71)],
+  landmark_alun_alun: [ripple(0.66, 0.68), glint(0.66, 0.53), leaf(0.5, 0.09), butterfly(0.3, 0.72)],
+  landmark_stasiun: [glint(0.52, 0.01), smoke(0.18, 0.72), butterfly(0.8, 0.76)],
+  landmark_candi: [glint(0.5, 0.01), glint(0.19, 0.45), glint(0.73, 0.43), butterfly(0.65, 0.85)],
   bldg_bakery: [smoke(0.632, 0.038), smoke(0.318, 0.277), fire(0.243, 0.500)],
   bldg_bengkel_bangunan: [leaf(0.263, 0.112), glint(0.388, 0.481)],
   bldg_chicken_coop: [leaf(0.270, 0.132), butterfly(0.645, 0.636)],
@@ -59,8 +66,6 @@ export const EFFECTS: Record<string, Fx[]> = {
   bldg_storage: [leaf(0.316, 0.128), butterfly(0.224, 0.512)],
   bldg_tambang: [fire(0.428, 0.477), glint(0.434, 0.618), leaf(0.493, 0.068)],
   bldg_warung_lvl1: [leaf(0.276, 0.125), butterfly(0.750, 0.521)],
-  landmark_candi: [glint(0.487, 0.029), butterfly(0.074, 0.538)],
-  landmark_stasiun: [glint(0.524, 0.019), smoke(0.210, 0.304), butterfly(0.081, 0.519)],
   up_dapur_jajanan: [fire(0.349, 0.549), fire(0.434, 0.559), smoke(0.441, 0.443), glint(0.504, 0.061)],
   up_dapur_keripik: [steam(0.441, 0.573), fire(0.447, 0.639), glint(0.507, 0.052)],
   up_kedai_minum: [glint(0.510, 0.048), steam(0.600, 0.573)],

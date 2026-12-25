@@ -34,7 +34,10 @@ export function onBuyCrew(c: GameController, _command: Command<'BUY_CREW'>): Com
 
 export function onTopUp(c: GameController, command: Command<'TOP_UP'>): CommandResult {
   // nothing is paid for, so only the dev server (instant timers) grants it
-  return c.instant ? c.settle(topUp(c.state, command.pack)) : { ok: false, error: 'TOP_UP_CLOSED' };
+  if (!c.instant) return { ok: false, error: 'TOP_UP_CLOSED' };
+  const bought = topUp(c.state, command.pack);
+  if (bought.ok) c.purse = bought.state.kepeng; // bought, not earned: a guest keeps it
+  return c.settle(bought);
 }
 
 export function onChooseSpeciality(c: GameController, command: Command<'CHOOSE_SPECIALITY'>): CommandResult {

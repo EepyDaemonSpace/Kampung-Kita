@@ -1,4 +1,5 @@
 /** Village celebrations on fixed calendar days (GDD v3 §19.2). Pure. */
+import { wallClock } from '@/shared/calendar';
 import { ECONOMY } from '@/data/balance/economy';
 import { addJamu } from '@/domain/daily/rewardBox';
 import { removeItems } from '@/domain/inventory/inventory';
@@ -22,14 +23,14 @@ export type EventError = 'NO_EVENT' | 'LOCKED' | 'ALREADY_DONE' | 'INSUFFICIENT_
 
 /** The celebration on at this moment by the device's calendar, if any. */
 export function activeEvent(nowMs: number): SeasonalEvent | null {
-  const date = new Date(nowMs);
-  const month = date.getMonth() + 1;
-  const day = date.getDate();
+  const date = wallClock(nowMs);
+  const month = date.getUTCMonth() + 1;
+  const day = date.getUTCDate();
   return (ECONOMY.events.list as unknown as SeasonalEvent[]).find((e) => e.month === month && day >= e.from && day <= e.to) ?? null;
 }
 
 /** The mark that a step was paid this year. */
-export const stepKey = (event: SeasonalEvent, step: number, nowMs: number): string => `${event.id}-${new Date(nowMs).getFullYear()}:${step}`;
+export const stepKey = (event: SeasonalEvent, step: number, nowMs: number): string => `${event.id}-${wallClock(nowMs).getUTCFullYear()}:${step}`;
 
 /** Gives one step's goods and takes its reward, once a year. */
 export function celebrate(state: GameState, step: number): { ok: boolean; state: GameState; error?: EventError } {

@@ -18,7 +18,7 @@ export function TopUpSection(): React.ReactElement | null {
   return (
     <>
       <div className="kk-card kk-bottom" data-testid="topup-purse">
-        <Reward kepeng={snapshot.kepeng} />
+        <Reward kepeng={snapshot.kepeng} purse />
         <span>{t(locale, 'shop.topup.test')}</span>
       </div>
       {ECONOMY.store.packs.map((pack, i) => (

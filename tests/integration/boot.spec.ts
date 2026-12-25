@@ -814,6 +814,10 @@ test('the Kepeng shop asks twice, changes looks only, and caps the jamu', async 
   const koin = await page.getByTestId('hud-currency').textContent();
   await page.getByTestId('btn-town').click();
   await openSection(page, 'shop');
+  // no one is signed in: the shop says how Kepeng is earned (the 600 already held can still be spent)
+  await expect(page.getByTestId('shop-purse')).toContainText('Masuk untuk mendapat Kepeng');
+  await expect(page.getByTestId('btn-shop-signin')).toBeVisible();
+  await page.screenshot({ path: 'production/qa/evidence/guest-kepeng-shop.png' });
   const bali = page.getByTestId('btn-buy-house_bali');
   await bali.click(); // the first tap only asks
   await expect(bali).toContainText('Yakin');

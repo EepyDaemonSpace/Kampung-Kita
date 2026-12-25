@@ -83,6 +83,9 @@ import landmarkGapuraUrl from '@/assets/gen/landmark_gapura.webp';
 import landmarkAlunAlunUrl from '@/assets/gen/landmark_alun_alun.webp';
 import landmarkStasiunUrl from '@/assets/gen/landmark_stasiun.webp';
 import landmarkCandiUrl from '@/assets/gen/landmark_candi.webp';
+import landmarkIrigasiUrl from '@/assets/gen/landmark_irigasi.webp';
+import landmarkPasarBesarUrl from '@/assets/gen/landmark_pasar_besar.webp';
+import landmarkBalaiDesaUrl from '@/assets/gen/landmark_balai_desa.webp';
 import upPenggilinganUrl from '@/assets/gen/up_penggilingan.webp';
 import upPabrikPakanUrl from '@/assets/gen/up_pabrik_pakan.webp';
 import upDapurKeripikUrl from '@/assets/gen/up_dapur_keripik.webp';
@@ -195,10 +198,13 @@ export const SPRITE_MANIFEST: Record<string, SpriteAssetDefinition> = {
   landmark_jembatan: sprite('landmark_jembatan', landmarkJembatanUrl, { width: 6, height: 3 }),
   landmark_jembatan_front: sprite('landmark_jembatan_front', landmarkJembatanFrontUrl, { width: 6, height: 3 }),
   boat_jukung: sprite('boat_jukung', boatJukungUrl),
-  landmark_gapura: sprite('landmark_gapura', landmarkGapuraUrl, { width: 2, height: 2 }),
-  landmark_alun_alun: sprite('landmark_alun_alun', landmarkAlunAlunUrl, { width: 2, height: 2 }),
-  landmark_stasiun: sprite('landmark_stasiun', landmarkStasiunUrl, { width: 2, height: 2 }),
-  landmark_candi: sprite('landmark_candi', landmarkCandiUrl, { width: 2, height: 2 }),
+  landmark_gapura: sprite('landmark_gapura', landmarkGapuraUrl, { width: 8, height: 8 }),
+  landmark_alun_alun: sprite('landmark_alun_alun', landmarkAlunAlunUrl, { width: 9, height: 9 }),
+  landmark_stasiun: sprite('landmark_stasiun', landmarkStasiunUrl, { width: 8, height: 8 }),
+  landmark_candi: sprite('landmark_candi', landmarkCandiUrl, { width: 9, height: 9 }),
+  landmark_irigasi: sprite('landmark_irigasi', landmarkIrigasiUrl, { width: 9, height: 9 }),
+  landmark_pasar_besar: sprite('landmark_pasar_besar', landmarkPasarBesarUrl, { width: 8, height: 8 }),
+  landmark_balai_desa: sprite('landmark_balai_desa', landmarkBalaiDesaUrl, { width: 9, height: 9 }),
   up_penggilingan: sprite('up_penggilingan', upPenggilinganUrl, { width: 2, height: 2 }),
   up_pabrik_pakan: sprite('up_pabrik_pakan', upPabrikPakanUrl, { width: 2, height: 2 }),
   up_dapur_keripik: sprite('up_dapur_keripik', upDapurKeripikUrl, { width: 2, height: 2 }),

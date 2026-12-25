@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { SyncReply, SyncRequest } from '@/application/serverTown';
 import {
   CURRENT_SAVE_SCHEMA_VERSION,
   parseAndMigrateSave,
@@ -74,6 +75,12 @@ export class CloudSaveAdapter {
     return data.session?.user.id ?? null;
   }
 
+  /** Tells of signing in and out. */
+  onSessionChange(listener: (userId: string | null) => void): () => void {
+    const sub = this.client?.auth.onAuthStateChange((_event, session) => listener(session?.user.id ?? null));
+    return () => sub?.data.subscription.unsubscribe();
+  }
+
   /** Leaves for Google's sign-in page and comes back to the game. */
   async signInWithGoogle(): Promise<{ ok: boolean }> {
     if (!this.client) return { ok: false };
@@ -87,6 +94,13 @@ export class CloudSaveAdapter {
   async signOut(): Promise<void> {
     if (!this.client) return;
     await this.client.auth.signOut();
+  }
+
+  /** Asks the server's town (ADR-0006); null when it could not be reached. */
+  async callTown(request: SyncRequest): Promise<SyncReply | null> {
+    if (!this.client) return null;
+    const { data, error } = await this.client.functions.invoke('town', { body: request });
+    return error ? null : (data as SyncReply);
   }
 
   async fetchCloudSave(userId: string): Promise<CloudSaveRecord | null> {

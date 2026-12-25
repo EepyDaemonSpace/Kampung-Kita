@@ -332,24 +332,28 @@
     "originY": 0.579
   },
   "landmark_gapura": {
-    "width": 130,
-    "height": 111,
-    "originY": 0.707
+    "width": 512,
+    "height": 396,
+    "originX": 0.5,
+    "originY": 0.6761
   },
   "landmark_alun_alun": {
-    "width": 150,
-    "height": 124,
-    "originY": 0.698
+    "width": 576,
+    "height": 334,
+    "originX": 0.5,
+    "originY": 0.5681
   },
   "landmark_stasiun": {
-    "width": 160,
-    "height": 134,
-    "originY": 0.701
+    "width": 512,
+    "height": 404,
+    "originX": 0.5,
+    "originY": 0.6822
   },
   "landmark_candi": {
-    "width": 140,
-    "height": 108,
-    "originY": 0.676
+    "width": 576,
+    "height": 470,
+    "originX": 0.5,
+    "originY": 0.6928
   },
   "up_penggilingan": {
     "width": 129,
@@ -652,5 +656,23 @@
     "width": 64,
     "height": 40,
     "originY": 0.4
+  },
+  "landmark_irigasi": {
+    "width": 576,
+    "height": 457,
+    "originX": 0.5,
+    "originY": 0.6844
+  },
+  "landmark_pasar_besar": {
+    "width": 512,
+    "height": 403,
+    "originX": 0.5,
+    "originY": 0.6818
+  },
+  "landmark_balai_desa": {
+    "width": 576,
+    "height": 457,
+    "originX": 0.5,
+    "originY": 0.6844
   }
 }
