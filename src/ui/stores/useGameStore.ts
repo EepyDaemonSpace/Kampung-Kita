@@ -10,6 +10,9 @@ export interface GameUiStore {
   selectedTile: GridCoord | null;
   selectedBuildingInstanceId: string | null;
   placingBuildingId: string | null;
+  /** The crop being sown by dragging over fields; null outside that mode. */
+  sowing: string | null;
+  startSowing: (cropId: string) => void;
   /** Set while relocating an existing building; placingBuildingId then names its type. */
   movingInstanceId: string | null;
   startMoving: (instanceId: string, definitionId: string) => void;
@@ -103,11 +106,18 @@ export const useGameStore = create<GameUiStore>((set, get) => ({
   selectedTile: null,
   selectedBuildingInstanceId: null,
   placingBuildingId: null,
+  sowing: null,
+  startSowing: (sowing) => {
+    get().cancelPlacing();
+    get().closePanels();
+    set({ sowing });
+  },
   movingInstanceId: null,
   startMoving: (movingInstanceId, placingBuildingId) =>
     set({
       movingInstanceId,
       placingBuildingId,
+      sowing: null,
       selectedBuildingInstanceId: null,
       lastError: null,
     }),
@@ -177,6 +187,7 @@ export const useGameStore = create<GameUiStore>((set, get) => ({
   startPlacing: (definitionId) =>
     set({
       placingBuildingId: definitionId,
+      sowing: null,
       movingInstanceId: null,
       townOpen: false,
       buildMenuOpen: false,
@@ -187,7 +198,7 @@ export const useGameStore = create<GameUiStore>((set, get) => ({
       selectedBuildingInstanceId: null,
       lastError: null,
     }),
-  cancelPlacing: () => set({ placingBuildingId: null, movingInstanceId: null, lastError: null }),
+  cancelPlacing: () => set({ sowing: null, placingBuildingId: null, movingInstanceId: null, lastError: null }),
   toggleBuildMenu: () =>
     set((s) => ({
       buildMenuOpen: !s.buildMenuOpen,

@@ -82,9 +82,15 @@ test('@boot founding: place everything yourself, farm, log, and keep it after a 
   await expect(page.getByTestId('hud-currency')).toContainText('300'); // the first fields are free
   const field = await tile(page, 1, 1);
   await page.mouse.click(field.x, field.y);
+  // sowing by drag: the crop picked here is drawn over the next field
+  await page.getByTestId('btn-sow-drag').click();
   await page.getByTestId('btn-plant-padi').click();
-  await page.getByTestId('contextual-panel').getByRole('button', { name: /^(Tutup|Close)$/ }).click();
   await drag(page, [[2, 1]]);
+  await page.getByTestId('btn-cancel-place').click();
+  await page.mouse.click(field.x, field.y);
+  await expect(page.getByTestId('field-crop')).toBeVisible();
+  await expect(page.getByTestId('btn-sow-drag')).toHaveCount(0); // no empty field is left
+  await page.getByTestId('contextual-panel').getByRole('button', { name: /^(Tutup|Close)$/ }).click();
 
   await build(page, 'penggilingan', 3, 3);
   await build(page, 'warung', 0, 3);

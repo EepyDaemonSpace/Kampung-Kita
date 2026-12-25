@@ -988,6 +988,7 @@ export class WorldScene extends Phaser.Scene {
       if (this.paint && pointer.isDown) {
         if (this.paint === 'haul') this.haulUnder(pointer);
         else if (this.paint === 'road') this.layRoad(pointer);
+        else if (this.paint === 'sow') this.sowField(pointer);
         else this.paintField(pointer);
       }
 
@@ -1178,6 +1179,13 @@ export class WorldScene extends Phaser.Scene {
       return true;
     }
     if (ui.placingBuildingId) return false;
+    if (ui.sowing) {
+      // sown like a road is laid: every empty field the finger crosses
+      this.paint = 'sow';
+      this.dragDistance = 0;
+      this.sowField(pointer);
+      return true;
+    }
     // a press on felled logs hauls them, and every other pile the finger then crosses
     if (!ui.movingInstanceId && this.haulUnder(pointer)) {
       this.paint = 'haul';
@@ -1215,6 +1223,14 @@ export class WorldScene extends Phaser.Scene {
     if (kind === 'sawah' && this.buildingOn(tile)) return;
     const placed = this.controller.dispatch({ type: 'PLACE_BUILDING', definitionId: kind, originX: tile.x, originY: tile.y, timestampMs: Date.now() });
     useGameStore.getState().setLastError(placed.ok ? null : (placed.error ?? null));
+  }
+
+  private sowField(pointer: Phaser.Input.Pointer): void {
+    const plot = this.fieldUnder(pointer);
+    const ui = useGameStore.getState();
+    if (plot?.status !== 'EMPTY' || !ui.sowing) return;
+    const sown = this.controller.dispatch({ type: 'PLANT_CROP', buildingInstanceId: plot.buildingInstanceId, cropId: ui.sowing, timestampMs: Date.now(), compost: ui.useCompost });
+    ui.setLastError(sown.ok ? null : (sown.error ?? null));
   }
 
   private paintField(pointer: Phaser.Input.Pointer): void {

@@ -31,6 +31,7 @@ export function MainHud(): React.ReactElement {
   const {
     snapshot,
     placingBuildingId,
+    sowing,
     lastError,
     locale,
     buildMenuOpen,
@@ -316,7 +317,7 @@ export function MainHud(): React.ReactElement {
               {claimable(snapshot) > 0 && <span className="kk-badge">{claimable(snapshot)}</span>}
             </button>
           )}
-          {placingBuildingId && (
+          {(placingBuildingId || sowing) && (
             <button type="button" className="brick" data-testid="btn-cancel-place" onClick={cancelPlacing}>
               <Icon name="close" size={30} />
               {t(locale, 'hud.cancel')}

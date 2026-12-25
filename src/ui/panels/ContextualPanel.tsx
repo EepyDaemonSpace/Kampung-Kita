@@ -30,6 +30,8 @@ export function ContextualPanel(): React.ReactElement | null {
     useGameStore();
   /** Removing takes a second tap on the same building. */
   const [armed, setArmed] = useState<string | null>(null);
+  /** With this on, the crop picked next is also drawn over other fields by dragging. */
+  const [byDrag, setByDrag] = useState(false);
 
   if (!snapshot || !dispatch) return null;
   const run = (cmd: Parameters<typeof dispatch>[0]) => {
@@ -246,6 +248,10 @@ export function ContextualPanel(): React.ReactElement | null {
                         run({ type: 'PLANT_CROP', buildingInstanceId: building.instanceId, cropId: crop.id, timestampMs: Date.now(), compost: useCompost });
                         // remembered for "plant all"; the next field still asks what to sow
                         setLastCrop(crop.id);
+                        if (byDrag && emptyFields.length > 1) {
+                          setByDrag(false);
+                          useGameStore.getState().startSowing(crop.id);
+                        }
                       }}
                     >
                       <img src={ITEM_ICONS[crop.id]} alt="" width={40} height={40} />
@@ -272,6 +278,11 @@ export function ContextualPanel(): React.ReactElement | null {
                   );
                 })}
             </div>
+          )}
+          {plot.status === 'EMPTY' && emptyFields.length > 1 && (
+            <button type="button" className="kk-btn" data-testid="btn-sow-drag" aria-pressed={byDrag} onClick={() => setByDrag(!byDrag)}>
+              {t(locale, 'action.sow_drag')}: {t(locale, byDrag ? 'settings.on' : 'settings.off')}
+            </button>
           )}
           {plot.status === 'EMPTY' && emptyFields.length > 1 && lastCrop && repeatCount > 0 && (
             <button
