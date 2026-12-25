@@ -41,6 +41,8 @@ const DEPTH = { railway: RAIL_DEPTH - 0.5, station: RAIL_DEPTH - 0.4, track: RAI
 /** Forest tiles that would stand in front of the right-hand tunnel; the forest leaves them bare. */
 export const hidesTunnel = (x: number, y: number): boolean => x >= 11 && x <= TO + 2 && y <= 1;
 const BUBBLE_DEPTH = 1_000_000;
+/** The bubbles' own colours: warm cream and wood, with leaf green for "go". */
+const UI = { cream: 0xfff9ea, wood: 0x6b4226, leaf: 0x4c8c3a, mint: 0xe9f6d9, shade: 0x1f140c, short: '#A4452F', ink: '#4A2C17', white: '#FFF9EA', leafText: '#3F7A3A' };
 
 interface Hit {
   x: number;
@@ -195,13 +197,16 @@ export class TrainStation {
     const ui = useGameStore.getState();
     // state changes often; the signs are only redrawn when something on them would differ
     const shown = JSON.stringify([
-      this.phase, Boolean(this.moving), Boolean(ui.build), ui.locale, train,
+      this.phase, Boolean(this.moving), Boolean(ui.build), ui.locale, ui.reducedMotion, train,
       train?.wagons.map((w) => [getItemCount(state.inventory, w.itemId), this.scene.textures.exists(`item_${w.itemId}`)]),
       this.phase === 'away' ? formatTime(train!.returnsAt! - state.lastSimAt) : '',
     ]);
     if (shown === this.shown) return;
     this.shown = shown;
-    for (const label of this.labels) label.destroy();
+    for (const label of this.labels) {
+      this.scene.tweens.killTweensOf(label);
+      label.destroy();
+    }
     this.labels = [];
     this.hits = [];
     // nothing to tap while it is rolling, or while the village is being rearranged
@@ -213,47 +218,78 @@ export class TrainStation {
     const home = at(STOP - wagonAt(1), TRACK, 56);
 
     if (this.phase === 'away') {
-      this.sign(home.x, home.y + 20, `${t(ui.locale, 'feature.kereta')}  ${formatTime(train.returnsAt! - state.lastSimAt)}`);
+      this.pill(home.x, home.y + 20, `${t(ui.locale, 'feature.kereta')}  ${formatTime(train.returnsAt! - state.lastSimAt)}`);
     } else if (this.phase === 'back') {
       const p = at(STOP, TRACK, 72);
-      this.sign(p.x, p.y, t(ui.locale, 'action.unload'), '#3F7A3A', '#FFF9EA');
+      this.pill(p.x, p.y, t(ui.locale, 'action.unload'), UI.leaf, UI.white, 14);
       this.hits.push({ x: p.x, y: p.y, radius: 34, run: send(() => ({ type: 'UNLOAD_TRAIN' })) });
     } else if (this.phase === 'loading') {
       train.wagons.forEach((wagon, index) => {
-        const p = at(STOP - wagonAt(index), TRACK, 46);
+        const p = at(STOP - wagonAt(index), TRACK, 52);
         const have = getItemCount(state.inventory, wagon.itemId);
         const ready = !wagon.loaded && have >= wagon.quantity;
-        this.bubble(p.x, p.y, wagon.itemId, wagon.loaded ? '✓' : `${have}/${wagon.quantity}`, wagon.loaded || ready);
-        if (wagon.loaded) return;
-        this.hits.push({ x: p.x, y: p.y, radius: 21, run: send(() => ({ type: 'LOAD_WAGON', index, timestampMs: Date.now() })) });
-        if (train.swapped) return;
         // one change of request per trip
-        const swap = { x: p.x + 17, y: p.y - 21 };
-        this.sign(swap.x, swap.y, '⇆');
-        this.hits.unshift({ ...swap, radius: 11, run: send(() => ({ type: 'SWAP_WAGON', index })) });
+        const canSwap = !wagon.loaded && !train.swapped;
+        this.bubble(p.x, p.y, wagon.itemId, wagon.loaded ? null : `${have}/${wagon.quantity}`, ready, canSwap);
+        if (wagon.loaded) return;
+        this.hits.push({ x: p.x, y: p.y, radius: 24, run: send(() => ({ type: 'LOAD_WAGON', index, timestampMs: Date.now() })) });
+        if (canSwap) this.hits.unshift({ x: p.x + 20, y: p.y - 22, radius: 12, run: send(() => ({ type: 'SWAP_WAGON', index })) });
       });
     }
   }
 
-  private sign(x: number, y: number, words: string, fill = '#FFF9EA', colour = '#2E1E14'): void {
-    this.labels.push(
-      this.scene.add
-        .text(x, y, words, { fontFamily: 'system-ui', fontSize: '12px', fontStyle: 'bold', color: colour, backgroundColor: fill, padding: { x: 6, y: 3 } })
-        .setOrigin(0.5)
-        .setResolution(3)
-        .setDepth(BUBBLE_DEPTH + 1),
-    );
+  private words(x: number, y: number, text: string, colour: string, size: number): Phaser.GameObjects.Text {
+    return this.scene.add.text(x, y, text, { fontFamily: 'system-ui', fontSize: `${size}px`, fontStyle: 'bold', color: colour }).setOrigin(0.5).setResolution(3);
   }
 
-  private bubble(x: number, y: number, itemId: string, words: string, ready: boolean): void {
-    const back = this.scene.add.graphics().setDepth(BUBBLE_DEPTH);
-    back.fillStyle(0xfff9ea, 1).fillRoundedRect(x - 19, y - 21, 38, 42, 10);
-    back.lineStyle(2.5, ready ? 0x4c8c3a : 0xa4452f, 1).strokeRoundedRect(x - 19, y - 21, 38, 42, 10);
-    this.labels.push(back);
+  /** A rounded tag with a soft shadow: the time until the train is back, or the button that unloads it. */
+  private pill(x: number, y: number, text: string, fill: number = UI.cream, colour: string = UI.ink, size = 12): void {
+    const label = this.words(0, 0, text, colour, size);
+    const [w, h] = [label.width + 20, label.height + 10];
+    const back = this.scene.add.graphics();
+    back.fillStyle(UI.shade, 0.25).fillRoundedRect(-w / 2, -h / 2 + 3, w, h, h / 2);
+    back.fillStyle(fill, 1).fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+    back.lineStyle(2, UI.wood, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+    this.labels.push(this.scene.add.container(x, y, [back, label]).setDepth(BUBBLE_DEPTH + 1));
+  }
+
+  /**
+   * What a wagon asks for: the good, how much of it is in the store, and the swap button.
+   * One ready to load turns green and bobs; a loaded one (`count` null) is ticked off.
+   */
+  private bubble(x: number, y: number, itemId: string, count: string | null, ready: boolean, canSwap: boolean): void {
+    const done = count === null;
+    const edge = ready || done ? UI.leaf : UI.wood;
+    const fill = ready || done ? UI.mint : UI.cream;
+    const back = this.scene.add.graphics();
+    back.fillStyle(UI.shade, 0.25).fillRoundedRect(-21, -20, 42, 44, 14);
+    // the card, with a point down to its wagon
+    back.fillStyle(edge, 1).fillTriangle(-9, 20, 9, 20, 0, 31);
+    back.fillStyle(fill, 1).fillRoundedRect(-21, -23, 42, 44, 14);
+    back.lineStyle(2.5, edge, 1).strokeRoundedRect(-21, -23, 42, 44, 14);
+    const parts: Phaser.GameObjects.GameObject[] = [back];
     const icon = `item_${itemId}`;
-    if (this.scene.textures.exists(icon)) this.labels.push(this.scene.add.image(x, y - 6, icon).setDisplaySize(26, 26).setDepth(BUBBLE_DEPTH));
-    this.sign(x, y + 13, words, ready ? '#4C8C3A' : '#A4452F', '#FFF9EA');
+    if (this.scene.textures.exists(icon)) parts.push(this.scene.add.image(0, -7, icon).setDisplaySize(28, 28).setAlpha(done ? 0.45 : 1));
+    const chip = this.scene.add.graphics();
+    parts.push(chip);
+    if (done) {
+      chip.fillStyle(UI.leaf, 1).fillCircle(0, 8, 10);
+      parts.push(this.words(0, 8, '✓', UI.white, 14));
+    } else {
+      chip.fillStyle(ready ? UI.leaf : 0xffffff, 1).fillRoundedRect(-17, 6, 34, 14, 7);
+      parts.push(this.words(0, 13, count, ready ? UI.white : UI.short, 11));
+    }
+    if (canSwap) {
+      const button = this.scene.add.graphics();
+      button.fillStyle(UI.shade, 0.25).fillCircle(20, -20, 10);
+      button.fillStyle(UI.cream, 1).fillCircle(20, -22, 10);
+      button.lineStyle(2, UI.wood, 1).strokeCircle(20, -22, 10);
+      parts.push(button, this.words(20, -23, '⇆', UI.ink, 12));
+    }
+    const card = this.scene.add.container(x, y, parts).setDepth(BUBBLE_DEPTH);
+    this.labels.push(card);
+    if (ready && !useGameStore.getState().reducedMotion) {
+      this.scene.tweens.add({ targets: card, y: y - 5, duration: 550, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    }
   }
-
-
 }
