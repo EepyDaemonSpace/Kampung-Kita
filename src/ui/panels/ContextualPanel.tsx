@@ -84,6 +84,22 @@ export function ContextualPanel(): React.ReactElement | null {
             <Icon name="build" size={26} /> {t(locale, 'soil.fertile.build')}
           </button>
         </div>
+        {/* works before Arrange opens: below that level it picks soil and nothing else */}
+        <button
+          type="button"
+          className="kk-btn"
+          data-testid="btn-soil-many"
+          onClick={() => {
+            const ui = useGameStore.getState();
+            const key = `${selectedTile.x},${selectedTile.y}`;
+            setSelectedTile(null, null);
+            ui.enterBuild();
+            ui.setBuildGroup([]);
+            ui.toggleSoil([key]);
+          }}
+        >
+          {t(locale, 'build.many')}
+        </button>
         {/* clearing cannot be undone: the first tap asks */}
         <button
           type="button"
@@ -92,7 +108,7 @@ export function ContextualPanel(): React.ReactElement | null {
           onClick={() => {
             if (armed !== 'soil') return setArmed('soil');
             setArmed(null);
-            if (run({ type: 'CLEAR_SOIL', x: selectedTile.x, y: selectedTile.y })) setSelectedTile(null, null);
+            if (run({ type: 'CLEAR_SOIL', cells: [{ x: selectedTile.x, y: selectedTile.y }] })) setSelectedTile(null, null);
           }}
         >
           <Glyph name="trash" /> {t(locale, armed === 'soil' ? 'action.remove_sure' : 'soil.fertile.clear')}

@@ -335,16 +335,17 @@ export function onSellMaterial(c: GameController, command: Command<'SELL_MATERIA
   return { ok: true };
 }
 
-/** Fertile ground becomes plain grass; only empty ground can be cleared. */
+/** Fertile ground becomes plain grass, one tile or many; only empty ground can be cleared, and all of them or none. */
 export function onClearSoil(c: GameController, command: Command<'CLEAR_SOIL'>): CommandResult {
-  const { x, y } = command;
-  const built = c.state.world.buildings.some(
-    (b) => x >= b.originX && x < b.originX + b.footprint.width && y >= b.originY && y < b.originY + b.footprint.height,
-  );
-  if (c.state.world.terrain[y]?.[x] !== 'fertile' || built) return { ok: false, error: 'NOT_FERTILE' };
   const terrain = c.state.world.terrain.map((row) => [...row]);
-  // shortcut: a road laid here and lifted again brings the rich soil back; store cleared cells if that matters
-  terrain[y][x] = 'grass';
+  for (const { x, y } of command.cells) {
+    const built = c.state.world.buildings.some(
+      (b) => x >= b.originX && x < b.originX + b.footprint.width && y >= b.originY && y < b.originY + b.footprint.height,
+    );
+    if (terrain[y]?.[x] !== 'fertile' || built) return { ok: false, error: 'NOT_FERTILE' };
+    // shortcut: a road laid here and lifted again brings the rich soil back; store cleared cells if that matters
+    terrain[y][x] = 'grass';
+  }
   c.state = { ...c.state, world: { ...c.state.world, terrain } };
   c.notifyState();
   return { ok: true };

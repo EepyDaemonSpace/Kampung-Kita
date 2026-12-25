@@ -26,6 +26,9 @@ export interface GameUiStore {
   buildPick: string | null;
   /** The selection while moving many; null when moving one at a time. */
   buildGroup: string[] | null;
+  /** Bare soil tiles picked in "select many", as "x,y". */
+  soilPick: string[];
+  toggleSoil: (keys: string[]) => void;
   /** The tile under the finger or the keyboard's cursor in build mode. */
   buildCursor: { x: number; y: number } | null;
   setBuildGroup: (group: string[] | null) => void;
@@ -132,18 +135,24 @@ export const useGameStore = create<GameUiStore>((set, get) => ({
   enterBuild: () => {
     get().cancelPlacing();
     get().closePanels();
-    set({ build: openDraft(), buildPick: null, buildGroup: null, buildCursor: null, removedAt: null });
+    set({ build: openDraft(), buildPick: null, buildGroup: null, soilPick: [], buildCursor: null, removedAt: null });
   },
   setBuild: (build) => set({ build }),
   pickInBuild: (buildPick) => set({ buildPick, lastError: null }),
   buildGroup: null,
+  soilPick: [],
+  // one tile flips; a box of them only adds
+  toggleSoil: (keys) => set(({ soilPick }) => ({
+    soilPick: keys.length === 1 && soilPick.includes(keys[0]) ? soilPick.filter((k) => k !== keys[0]) : [...new Set([...soilPick, ...keys])],
+    lastError: null,
+  })),
   buildCursor: null,
-  setBuildGroup: (buildGroup) => set({ buildGroup, buildPick: null, lastError: null }),
+  setBuildGroup: (buildGroup) => set({ buildGroup, soilPick: [], buildPick: null, lastError: null }),
   setBuildCursor: (cursor) => {
     const now = get().buildCursor;
     if (now?.x !== cursor?.x || now?.y !== cursor?.y) set({ buildCursor: cursor });
   },
-  leaveBuild: () => set({ build: null, buildPick: null, buildGroup: null, buildCursor: null, lastError: null }),
+  leaveBuild: () => set({ build: null, buildPick: null, buildGroup: null, soilPick: [], buildCursor: null, lastError: null }),
   undoKind: 'remove',
   reminders: false,
   toggleReminders: async () => {

@@ -95,7 +95,7 @@ export type GameCommand =
       type: 'UNDO_REMOVE';
     }
   | { type: 'REMOVE_ROAD'; x: number; y: number }
-  | { type: 'CLEAR_SOIL'; x: number; y: number }
+  | { type: 'CLEAR_SOIL'; cells: Array<{ x: number; y: number }> }
   | { type: 'SELL_MATERIAL'; materialId: string; quantity: number }
   | {
       type: 'PLANT_CROP';
@@ -323,7 +323,7 @@ export class GameController {
     let result: CommandResult = { ok: true };
     for (const step of steps) {
       // a site can be cancelled from its sheet, but not rearranged
-      const ids: string[] = step.type === 'MOVE_GROUP' ? step.buildingInstanceIds : [step.buildingInstanceId];
+      const ids: string[] = step.type === 'CLEAR_SOIL' ? [] : step.type === 'MOVE_GROUP' ? step.buildingInstanceIds : [step.buildingInstanceId];
       const unbuilt = this.state.world.buildings.some((b) => ids.includes(b.instanceId) && !isBuilt(b, this.state.lastSimAt));
       result = unbuilt ? { ok: false, error: 'UNDER_CONSTRUCTION' } : this.apply(step);
       if (!result.ok) break;

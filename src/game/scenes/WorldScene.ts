@@ -86,7 +86,7 @@ import { formatTime } from '@/shared/formatTime';
 import { t } from '@/data/localization/strings';
 import type { GameState } from '@/domain/world/starterWorld';
 import { useGameStore } from '@/ui/stores/useGameStore';
-import { addStep, carryStep, preview } from '@/application/layoutDraft';
+import { addStep, carryStep, preview, isBareSoil } from '@/application/layoutDraft';
 
 const SPRITE_CLOUD_SIZE = { width: 230, height: 127 };
 const CLOUD_ALPHA = 0.18;
@@ -315,7 +315,7 @@ export class WorldScene extends Phaser.Scene {
     this.unsubHome = useGameStore.subscribe((ui, before) => {
       if (ui.needsView !== before.needsView) this.renderBuildings();
       if (ui.build !== before.build || ui.locale !== before.locale) this.station.render();
-      if (ui.build !== before.build || ui.buildPick !== before.buildPick || ui.buildGroup !== before.buildGroup) {
+      if (ui.build !== before.build || ui.buildPick !== before.buildPick || ui.buildGroup !== before.buildGroup || ui.soilPick !== before.soilPick) {
         this.renderBuildings();
         this.syncVillagers();
         this.renderPreview();
@@ -944,7 +944,7 @@ export class WorldScene extends Phaser.Scene {
         this.lifted = false;
         const below = this.buildingOn(under);
         // press and hold picks a thing up, ready to be dragged
-        if (below && !this.carrying) {
+        if (below && !this.carrying && !this.soilOnly()) {
           this.holding = window.setTimeout(() => {
             const now = useGameStore.getState();
             if (!pointer.isDown || this.dragDistance > 8 || !now.build) return;
@@ -1345,6 +1345,11 @@ export class WorldScene extends Phaser.Scene {
     const g = this.add.graphics();
     this.keep(g, 2);
     world.unlockedCells.forEach((row, y) => row.forEach((open, x) => open && this.drawIsoTile(g, x, y, 0xffffff, 0, 0xfff9ea)));
+    for (const key of useGameStore.getState().soilPick) {
+      const [x, y] = key.split(',').map(Number);
+      // a tile already turned to grass by the draft is no longer marked
+      if (world.terrain[y]?.[x] === 'fertile') this.drawIsoTile(g, x, y, 0x3d8ad1, 0.6);
+    }
     for (const b of world.buildings) {
       const picked = b.instanceId === buildPick || Boolean(buildGroup?.includes(b.instanceId));
       for (let dy = 0; dy < b.footprint.height; dy++) {
@@ -1365,14 +1370,25 @@ export class WorldScene extends Phaser.Scene {
     return Boolean(b && (b.instanceId === buildPick || buildGroup?.includes(b.instanceId)));
   }
 
+  /** Before Arrange opens, its screen is there for soil alone: buildings stay where they are. */
+  private soilOnly(): boolean {
+    return this.state().level < ECONOMY.buildMode.level;
+  }
+
   /** A tap in build mode: put down what is picked, or pick up what is there. */
   private tapInBuild(point: { x: number; y: number }): void {
     const ui = useGameStore.getState();
     const town = this.state();
     const tile = screenToTile(point.x, point.y);
     const on = this.buildingOn(tile);
+    if (this.soilOnly()) {
+      if (isBareSoil(town, tile.x, tile.y)) ui.toggleSoil([`${tile.x},${tile.y}`]);
+      return;
+    }
     if (ui.buildGroup) {
       const id = (on ?? (ui.buildGroup.length ? undefined : this.buildingSeenAt(point)))?.instanceId;
+      // with no building picked, a tap on bare soil marks it; checked first so a tall neighbour cannot take the tap
+      if (!on && !ui.buildGroup.length && isBareSoil(town, tile.x, tile.y)) return ui.toggleSoil([`${tile.x},${tile.y}`]);
       if (id) return ui.setBuildGroup(ui.buildGroup.includes(id) ? ui.buildGroup.filter((x) => x !== id) : [...ui.buildGroup, id]);
     } else {
       const picked = town.world.buildings.some((b) => b.instanceId === ui.buildPick) || town.stored.some((x) => x.building.instanceId === ui.buildPick);
@@ -1401,6 +1417,13 @@ export class WorldScene extends Phaser.Scene {
     const boxed = this.state().world.buildings.filter(
       (b) => b.originX <= x1 && b.originX + b.footprint.width > x0 && b.originY <= y1 && b.originY + b.footprint.height > y0,
     );
+    // a box takes buildings; one over open ground, with none picked yet, takes the soil instead
+    if (this.soilOnly() || (!ui.buildGroup?.length && (ui.soilPick.length || !boxed.length))) {
+      const soil: string[] = [];
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (isBareSoil(this.state(), x, y)) soil.push(`${x},${y}`);
+      if (soil.length) ui.toggleSoil(soil);
+      return;
+    }
     ui.setBuildGroup([...new Set([...(ui.buildGroup ?? []), ...boxed.map((b) => b.instanceId)])]);
   }
 
@@ -1414,7 +1437,7 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
     ui.setBuild(res.draft);
-    if (!ui.reducedMotion) this.settleDown(step.type === 'MOVE_GROUP' ? step.buildingInstanceIds : [step.buildingInstanceId]);
+    if (!ui.reducedMotion) this.settleDown(step.type === 'MOVE_GROUP' ? step.buildingInstanceIds : 'buildingInstanceId' in step ? [step.buildingInstanceId] : []);
     // a group stays selected, to be nudged again
     if (step.type !== 'MOVE_GROUP') ui.pickInBuild(null);
   }
