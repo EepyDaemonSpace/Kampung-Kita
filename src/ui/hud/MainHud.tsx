@@ -150,7 +150,7 @@ export function MainHud(): React.ReactElement {
               <span className="medal"><Icon name="coin" size={30} /></span>
               <span className="plate">{snapshot?.currency ?? 0}</span>
             </div>
-            <button type="button" className="kk-plaque" data-testid="hud-kepeng" disabled={level < ECONOMY.store.shopLevel} onClick={() => openTown('shop')} aria-label={`${t(locale, 'hud.shop')}: ${snapshot?.kepeng ?? 0} ${t(locale, 'shop.kepeng')}`}>
+            <button type="button" className="kk-plaque" data-testid="hud-kepeng" disabled={level < ECONOMY.store.shopLevel} onClick={() => openTown(import.meta.env.MODE === 'development' ? 'topup' : 'shop')} aria-label={`${t(locale, 'hud.shop')}: ${snapshot?.kepeng ?? 0} ${t(locale, 'shop.kepeng')}`}>
               <span className="medal"><Icon name="star" size={30} /></span>
               <span className="plate">{snapshot?.kepeng ?? 0} <span aria-hidden="true">+</span></span>
             </button>

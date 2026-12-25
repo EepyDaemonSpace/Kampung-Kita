@@ -160,6 +160,7 @@ export type GameCommand =
   | { type: 'WEAR'; kind: Wearable; id: string | null }
   | { type: 'BUY_JAMU' }
   | { type: 'BUY_CREW' }
+  | { type: 'TOP_UP'; pack: number }
   | { type: 'CHOOSE_SPECIALITY'; workshopType: string; speciality: Speciality }
   | { type: 'SET_HELPER'; buildingInstanceId: string }
   | { type: 'ACCEPT_CONTRACT'; id: string }
@@ -500,6 +501,8 @@ export class GameController {
         return town.onBuyJamu(this, command);
       case 'BUY_CREW':
         return town.onBuyCrew(this, command);
+      case 'TOP_UP':
+        return town.onTopUp(this, command);
       case 'CHOOSE_SPECIALITY':
         return town.onChooseSpeciality(this, command);
       case 'SET_HELPER':

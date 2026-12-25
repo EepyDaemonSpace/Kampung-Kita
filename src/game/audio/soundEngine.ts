@@ -32,7 +32,7 @@ const COMMAND_SOUNDS: Partial<Record<GameCommand['type'], SoundEffectId>> = {
   START_LOGGING: 'chop', HAUL_LOGS: 'timber',
   REMOVE_BUILDING: 'remove', REMOVE_ROAD: 'remove', UNDO_REMOVE: 'build', MOVE_BUILDING: 'build', ROTATE_BUILDING: 'build',
   UPGRADE_HOUSE: 'build',
-  BUY_ITEM: 'sale', BUY_JAMU: 'sale', BUY_CREW: 'sale', WEAR: 'tap',
+  BUY_ITEM: 'sale', BUY_JAMU: 'sale', BUY_CREW: 'sale', TOP_UP: 'sale', WEAR: 'tap',
   CONTRIBUTE: 'build',
   CHOOSE_SPECIALITY: 'upgrade',
   DELIVER_CONTRACT: 'sale',

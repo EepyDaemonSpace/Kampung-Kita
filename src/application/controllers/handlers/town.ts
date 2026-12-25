@@ -3,7 +3,7 @@ import { acceptContract, deliver } from '@/domain/contracts/contracts';
 import { contribute, type ProjectId } from '@/domain/projects/projects';
 import { setHelper } from '@/domain/trust/trust';
 import { chooseSpeciality } from '@/domain/production/mastery';
-import { buyCrew, buyItem, buyJamu, wear } from '@/domain/store/store';
+import { buyCrew, buyItem, buyJamu, wear, topUp } from '@/domain/store/store';
 import { celebrate } from '@/domain/events/events';
 import { paddle } from '@/domain/pacu/pacu';
 import type { Command, CommandResult, GameController } from '../gameController';
@@ -30,6 +30,11 @@ export function onBuyJamu(c: GameController, _command: Command<'BUY_JAMU'>): Com
 
 export function onBuyCrew(c: GameController, _command: Command<'BUY_CREW'>): CommandResult {
   return c.settle(buyCrew(c.state));
+}
+
+export function onTopUp(c: GameController, command: Command<'TOP_UP'>): CommandResult {
+  // nothing is paid for, so only the dev server (instant timers) grants it
+  return c.instant ? c.settle(topUp(c.state, command.pack)) : { ok: false, error: 'TOP_UP_CLOSED' };
 }
 
 export function onChooseSpeciality(c: GameController, command: Command<'CHOOSE_SPECIALITY'>): CommandResult {

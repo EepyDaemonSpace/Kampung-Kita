@@ -36,6 +36,7 @@ import { CelebrationSection } from '@/ui/panels/CelebrationSection';
 import { RegionSection } from '@/ui/panels/RegionSection';
 import { activeEvent } from '@/domain/events/events';
 import { ShopSection } from '@/ui/panels/ShopSection';
+import { TopUpSection } from '@/ui/panels/TopUpSection';
 import { NeighboursSection } from '@/ui/panels/NeighboursSection';
 import { ProjectsSection } from '@/ui/panels/ProjectsSection';
 import { Icon, Panel } from '@/ui/theme';
@@ -61,7 +62,8 @@ const CARDS: Record<TownTab, { art: string; level: number }> = {
 export function TownPanel(): React.ReactElement | null {
   const { snapshot, townOpen, locale, dispatch, toggleTown, setLastError, needsView, toggleNeedsView } = useGameStore();
   const { townSection, openTown } = useGameStore();
-  const tab = townSection as TownTab | 'road' | null;
+  // 'road' and 'topup' are pages without a card among the hub's
+  const tab = townSection as TownTab | 'road' | 'topup' | null;
   if (!townOpen || !snapshot || !dispatch) return null;
 
   const run = (cmd: GameCommand) => {
@@ -96,8 +98,8 @@ export function TownPanel(): React.ReactElement | null {
   return (
     <Panel
       testId="town-panel"
-      title={tab === null ? t(locale, 'hud.village') : t(locale, tab === 'road' ? 'road.title' : `town.tab.${tab}`)}
-      art={tab && tab !== 'road' ? CARDS[tab].art : guideArt}
+      title={tab === null ? t(locale, 'hud.village') : t(locale, tab === 'road' ? 'road.title' : tab === 'topup' ? 'shop.topup' : `town.tab.${tab}`)}
+      art={tab === 'topup' ? starArt : tab && tab !== 'road' ? CARDS[tab].art : guideArt}
       onClose={toggleTown}
       tabs={
         tab !== null ? (
@@ -193,6 +195,7 @@ export function TownPanel(): React.ReactElement | null {
           <ShopSection />
         </>
       )}
+      {tab === 'topup' && <TopUpSection />}
       {tab === 'league' && <LeagueSection />}
       {tab === 'region' && <RegionSection />}
       {tab === 'neighbours' && <NeighboursSection />}
