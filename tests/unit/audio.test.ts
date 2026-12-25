@@ -76,3 +76,52 @@ describe('music and effects', () => {
     expect(soundFor('ADVANCE_TIME', false)).toBeNull();
   });
 });
+
+describe('train sounds', () => {
+  const run = (muted: boolean) => {
+    const { made, create } = fakeContext();
+    const context = create() as unknown as Record<string, unknown>;
+    let chuffs = 0;
+    const node = { connect() {}, start: () => void chuffs++, stop() {}, frequency: { setValueAtTime() {} } };
+    Object.assign(context, {
+      sampleRate: 100,
+      createBuffer: (_: number, length: number) => ({ getChannelData: () => new Float32Array(length) }),
+      createBufferSource: () => ({ ...node }),
+      createBiquadFilter: () => node,
+    });
+    const engine = new SoundEngine(null, () => context as unknown as AudioContext);
+    engine.setMusicMuted(true);
+    engine.setSfxMuted(muted);
+    engine.unlock();
+    made.notes = 0;
+    engine.trainRun(true, 4.2);
+    return { whistles: made.notes, chuffs };
+  };
+
+  it('whistles and chuffs, and the effects switch silences it', () => {
+    const heard = run(false);
+    expect(heard.whistles).toBeGreaterThan(6);
+    expect(heard.chuffs).toBeGreaterThan(8);
+    expect(run(true)).toEqual({ whistles: 0, chuffs: 0 });
+  });
+});
+
+describe('woodcutter sounds', () => {
+  it('knocks once when several blades land together', () => {
+    const { made, create } = fakeContext();
+    const context = create() as unknown as Record<string, unknown>;
+    const node = { connect() {}, start() {}, stop() {}, frequency: { setValueAtTime() {} } };
+    Object.assign(context, {
+      sampleRate: 100,
+      createBuffer: (_: number, length: number) => ({ getChannelData: () => new Float32Array(length) }),
+      createBufferSource: () => ({ ...node }),
+      createBiquadFilter: () => node,
+    });
+    const engine = new SoundEngine(null, () => context as unknown as AudioContext);
+    engine.play('chop');
+    const one = made.notes;
+    engine.play('chop');
+    expect(one).toBeGreaterThan(0);
+    expect(made.notes).toBe(one);
+  });
+});

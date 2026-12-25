@@ -83,9 +83,6 @@ export function App(): React.ReactElement {
         case 'ORDER_COMPLETED':
           soundEngine.play('motorbike');
           break;
-        case 'TRAIN_SENT':
-          soundEngine.play('train');
-          break;
         case 'LEVEL_UP':
           // the end of the unlock table: a feast, and the road goes on
           if (ev.newLevel === ECONOMY.maxLevel) setFestival('finale');

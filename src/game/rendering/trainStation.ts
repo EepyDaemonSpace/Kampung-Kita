@@ -8,6 +8,7 @@ import metrics from '@/assets/gen/train.json';
 import landscape from '@/assets/gen/railway.json';
 import { ECONOMY } from '@/data/balance/economy';
 import { t } from '@/data/localization/strings';
+import { soundEngine } from '@/game/audio/soundEngine';
 import { getItemCount } from '@/domain/inventory/inventory';
 import type { TrainState } from '@/domain/kereta/kereta';
 import { formatTime } from '@/shared/formatTime';
@@ -23,15 +24,20 @@ export const trainPhase = (train: TrainState | null, nowMs: number): TrainPhase 
 /** The track's row, just outside the buildable map, and where the locomotive stops on it. */
 const TRACK = -1.5;
 const STOP = 7.8;
-/** The train comes out of the tunnel at the first and goes off into the trees at the second, where the rails end. */
+/** The train comes out of the tunnel at the first and drives in behind the trees at the second, where the rails end. */
 const [FROM, TO] = [0, 21];
 /** Distance behind the locomotive of each wagon, in tiles. */
 const wagonAt = (i: number) => 2.15 + i * 1.85;
-/** Far enough along that the last wagon is inside the right-hand tunnel. */
-const GONE = TO + 0.5 - STOP + wagonAt(2);
+/** Far enough along that the last wagon is behind the trees. */
+const GONE = TO + 1 - STOP + wagonAt(2);
 const RAIL_DEPTH = -4;
+const DRIVE_MS = 4200;
+/** The top of the locomotive's funnel, from where the picture stands. */
+const FUNNEL = { x: 19, y: -39 };
+/** Milliseconds between puffs: thick while rolling, lazy while waiting. */
+const PUFF = { rolling: 110, waiting: 700 };
 /** The mountains and station stand behind the line. */
-const DEPTH = { railway: RAIL_DEPTH - 0.5, station: RAIL_DEPTH - 0.4, track: RAIL_DEPTH, platform: RAIL_DEPTH + 0.1, railway_front: RAIL_DEPTH - 0.45 };
+const DEPTH = { railway: RAIL_DEPTH - 0.5, station: RAIL_DEPTH - 0.4, track: RAIL_DEPTH, platform: RAIL_DEPTH + 0.1, railway_front: RAIL_DEPTH - 0.45, track_trees: RAIL_DEPTH + 2 };
 /** Forest tiles that would stand in front of the right-hand tunnel; the forest leaves them bare. */
 export const hidesTunnel = (x: number, y: number): boolean => x >= 11 && x <= TO + 2 && y <= 1;
 const BUBBLE_DEPTH = 1_000_000;
@@ -56,6 +62,7 @@ export class TrainStation {
   private shown = '';
   private phase: TrainPhase | null = null;
   private moving?: Phaser.Tweens.Tween;
+  private puffs?: Phaser.GameObjects.Particles.ParticleEmitter;
   /** How far the locomotive is from its stop. */
   private readonly ride = { offset: 0 };
 
@@ -97,6 +104,7 @@ export class TrainStation {
   private drive(from: number, to: number, ease: string): void {
     this.moving?.stop();
     this.ride.offset = from;
+    soundEngine.trainRun(to > from && from === 0, DRIVE_MS / 1000);
     if (useGameStore.getState().reducedMotion) {
       this.ride.offset = to;
       return;
@@ -104,7 +112,7 @@ export class TrainStation {
     this.moving = this.scene.tweens.add({
       targets: this.ride,
       offset: to,
-      duration: 4200,
+      duration: DRIVE_MS,
       ease,
       onUpdate: () => this.place(),
       onComplete: () => {
@@ -129,8 +137,8 @@ export class TrainStation {
 
   /** The line, its platform, the two mountains and the station, once their pictures have arrived. */
   private layLand(): void {
-    if (this.land.length || !this.scene.textures.exists('railway') || !this.scene.textures.exists('railway_front') || !this.scene.textures.exists('station') || !this.scene.textures.exists('track') || !this.scene.textures.exists('platform')) return;
-    this.land = (['railway', 'station', 'track', 'platform', 'railway_front'] as const).map((key) => {
+    if (this.land.length || !this.scene.textures.exists('railway') || !this.scene.textures.exists('railway_front') || !this.scene.textures.exists('station') || !this.scene.textures.exists('track') || !this.scene.textures.exists('platform') || !this.scene.textures.exists('track_trees')) return;
+    this.land = (['railway', 'station', 'track', 'platform', 'railway_front', 'track_trees'] as const).map((key) => {
       const m = landscape[key];
       return this.scene.add.image(m.x, m.y, key).setOrigin(0).setDisplaySize(m.width, m.height).setDepth(DEPTH[key]);
     });
@@ -156,10 +164,28 @@ export class TrainStation {
     this.cars.forEach((car, i) => {
       const gx = STOP + this.ride.offset - (i === 0 ? 0 : wagonAt(i - 1));
       const p = at(gx, TRACK);
-      // a car is out of sight once it is inside a tunnel
-      const alpha = Phaser.Math.Clamp(Math.min(gx - FROM + 0.5, TO - 0.8 - gx), 0, 1);
-      car.setPosition(p.x, p.y).setDepth(RAIL_DEPTH + 1 + gx / 1000).setAlpha(alpha).setVisible(alpha > 0);
+      // a car is out of sight inside the tunnel; at the other end the trees cover it, so it goes only once under them
+      const alpha = Phaser.Math.Clamp(Math.min(gx - FROM + 0.5, (TO + 1 - gx) * 2), 0, 1);
+      // the cars rattle on the rails while they roll
+      const rattle = this.moving?.isPlaying() ? Math.abs(Math.sin(gx * 9 + i * 2)) * 1.6 : 0;
+      car.setPosition(p.x, p.y - rattle).setDepth(RAIL_DEPTH + 1 + gx / 1000).setAlpha(alpha).setVisible(alpha > 0);
     });
+    this.puff();
+  }
+
+  /** Smoke from the funnel; none with reduced motion, or with the locomotive out of sight. */
+  private puff(): void {
+    const loco = this.cars[0];
+    if (!loco) return;
+    // over the cars and under the trees; the emitter is made once and follows whichever locomotive there is
+    // bigger and whiter than kitchen smoke, or it is lost against the trees
+    this.puffs ??= this.scene.add
+      .particles(0, 0, 'kk_puff', { speedY: { min: -38, max: -24 }, speedX: { min: -6, max: 8 }, scale: { start: 0.7, end: 2 }, alpha: { start: 0.9, end: 0 }, lifespan: 1700, tint: 0xf4f1ea })
+      .setDepth(RAIL_DEPTH + 1.5);
+    this.puffs.startFollow(loco, FUNNEL.x, FUNNEL.y);
+    const every = this.moving ? PUFF.rolling : PUFF.waiting;
+    if (this.puffs.frequency !== every) this.puffs.frequency = every;
+    this.puffs.emitting = loco.visible && !useGameStore.getState().reducedMotion;
   }
 
   /** The bubbles over the train, or the time until it is back. */

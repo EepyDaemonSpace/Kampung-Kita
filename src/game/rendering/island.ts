@@ -265,7 +265,7 @@ export function drawIsland(
   };
 
   // the scene's forest is drawn from these too, so they are loaded with the island's own
-  const forest = ['world_jungle_a', 'world_jungle_b', 'world_jungle_c'];
+  const forest = ['world_jungle_a', 'world_jungle_b', 'world_jungle_c', 'world_rock_a'];
   const names = [...new Set([...pieces.map((p) => p.art), ...forest, 'world_tex_rock', 'world_tex_sand'])];
   void Promise.all(names.map(loadArt)).then((loaded) => {
     if (!scene.sys.isActive()) return;

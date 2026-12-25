@@ -23,6 +23,12 @@
     "width": 802.0,
     "height": 424.0
   },
+  "track_trees": {
+    "x": 1,
+    "y": -78,
+    "width": 802.0,
+    "height": 424.0
+  },
   "platform": {
     "x": 33,
     "y": -13,

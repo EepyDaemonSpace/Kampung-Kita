@@ -49,6 +49,7 @@ import railway from '@/assets/gen/railway.webp';
 import railwayFront from '@/assets/gen/railway_front.webp';
 import station from '@/assets/gen/station.webp';
 import trackArt from '@/assets/gen/track.webp';
+import trackTreesArt from '@/assets/gen/track_trees.webp';
 import platformArt from '@/assets/gen/platform.webp';
 import { hidesTunnel, TrainStation } from '@/game/rendering/trainStation';
 import { VILLAGER_SHEETS, type VillagerSheet } from '@/data/assets/villagerSheets';
@@ -380,14 +381,14 @@ export class WorldScene extends Phaser.Scene {
       if (result.ok && command.type === 'SEND_TRUCK') this.sendOff('veh_ojek', 90);
     });
     // the two vehicles the map drives are interface art, so they are loaded here
-    for (const [key, url] of [['veh_ojek', vehOjek], ['veh_kereta', vehKereta], ['veh_iso_loco', isoLoco], ['veh_iso_wagon', isoWagon], ['railway', railway], ['railway_front', railwayFront], ['station', station], ['track', trackArt], ['platform', platformArt], ['ui_build', hudBuild], ['ui_people', hudPeople], ['ui_sprout', hudSprout], ['fx_wheel_bldg_rice_mill', wheelMill], ['fx_wheel_bldg_rice_mill_front', wheelMillFront], ['fx_wheel_up_penggilingan', wheelGrown], ['fx_wheel_up_penggilingan_front', wheelGrownFront], ['fx_water_bldg_rice_mill', waterMill], ['fx_water_up_penggilingan', waterGrown], ['fx_egret_stand', fxEgretStand], ['fx_egret_fly', fxEgretFly], ['world_volcano', worldVolcano], ['veh_vendor_bakso', vendorBakso], ['veh_vendor_cendol', vendorCendol], ['veh_vendor_sayur', vendorSayur], ...Object.entries(ITEM_ICONS).map(([id, url]) => [`item_${id}`, url]),
+    for (const [key, url] of [['veh_ojek', vehOjek], ['veh_kereta', vehKereta], ['veh_iso_loco', isoLoco], ['veh_iso_wagon', isoWagon], ['railway', railway], ['railway_front', railwayFront], ['station', station], ['track', trackArt], ['track_trees', trackTreesArt], ['platform', platformArt], ['ui_build', hudBuild], ['ui_people', hudPeople], ['ui_sprout', hudSprout], ['fx_wheel_bldg_rice_mill', wheelMill], ['fx_wheel_bldg_rice_mill_front', wheelMillFront], ['fx_wheel_up_penggilingan', wheelGrown], ['fx_wheel_up_penggilingan_front', wheelGrownFront], ['fx_water_bldg_rice_mill', waterMill], ['fx_water_up_penggilingan', waterGrown], ['fx_egret_stand', fxEgretStand], ['fx_egret_fly', fxEgretFly], ['world_volcano', worldVolcano], ['veh_vendor_bakso', vendorBakso], ['veh_vendor_cendol', vendorCendol], ['veh_vendor_sayur', vendorSayur], ...Object.entries(ITEM_ICONS).map(([id, url]) => [`item_${id}`, url]),
       ...Object.entries({ ...CRITTER_ART, ...PROP_ART }).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -'.webp'.length), url])]) {
       if (this.textures.exists(key)) continue;
       const img = new Image();
       img.onload = () => {
         if (!this.sys?.isActive() || this.textures.exists(key)) return;
         this.textures.addImage(key, img);
-        if (key.startsWith('veh_iso') || key.startsWith('railway') || key === 'track' || key === 'platform' || key === 'station' || key.startsWith('item_')) this.station.render();
+        if (key.startsWith('veh_iso') || key.startsWith('railway') || key.startsWith('track') || key === 'platform' || key === 'station' || key.startsWith('item_')) this.station.render();
       };
       img.src = url;
     }
