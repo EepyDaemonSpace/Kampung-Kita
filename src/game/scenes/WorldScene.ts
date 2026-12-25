@@ -93,7 +93,7 @@ const CLOUD_ALPHA = 0.18;
 const SHADE_ALPHA = 0.1;
 const SHADE_OFFSET = { x: 420, y: 300 };
 /** The interface's own typeface, for the signs on the map. */
-const SIGN_FONT = "ui-rounded, 'Segoe UI Variable Display', 'Trebuchet MS', system-ui, sans-serif";
+const SIGN_FONT = "'Baloo 2 Variable', 'Trebuchet MS', system-ui, sans-serif";
 
 /** Draw order: the ground is 0; things standing on it sort by how far down the screen they are. */
 // the night wash lies over the world and clouds, never over the labels

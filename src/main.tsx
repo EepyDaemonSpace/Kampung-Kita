@@ -18,7 +18,9 @@ if (import.meta.env.PROD) blockInspect();
 // a picture that never arrives must not keep the player out
 window.setTimeout(hideSplash, 8000);
 
-void acquireSaveLock().then((owned) => {
+// signs drawn on the canvas do not redraw when a font arrives late, so it is fetched first
+const font = document.fonts.load("700 16px 'Baloo 2 Variable'").catch(() => []);
+void Promise.all([acquireSaveLock(), font]).then(([owned]) => {
   if (!owned) hideSplash();
   createRoot(rootEl).render(<StrictMode>{owned ? <App /> : <AlreadyOpen />}</StrictMode>);
 });

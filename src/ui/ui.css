@@ -1,3 +1,20 @@
+/* Baloo 2 (OFL), kept in the game so it shows offline; Latin covers Indonesian and English */
+@font-face {
+  font-family: 'Baloo 2 Variable';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('@fontsource-variable/baloo-2/files/baloo-2-latin-wght-normal.woff2') format('woff2-variations');
+}
+#root {
+  font-family: var(--display);
+  /* 800 is its heaviest: a faked 900 on top of it smears */
+  font-synthesis-weight: none;
+}
+/* form controls do not inherit a font by themselves; :where keeps any rule that names one in charge */
+:where(#root) :where(button, input, select, textarea) {
+  font-family: inherit;
+}
 /*
  * Kampung Kita interface: painted warung signboards (river teal with a batik kawung band) on
  * teak-framed limewash panels; dark teak chips over the grass. Palette from the art bible.
@@ -12,7 +29,7 @@
   --leaf: #2f6b30;
   --gold: #e5a93c;
   --brick: #a8402c;
-  --display: ui-rounded, 'Segoe UI Variable Display', 'Trebuchet MS', system-ui, sans-serif;
+  --display: 'Baloo 2 Variable', 'Trebuchet MS', system-ui, sans-serif;
 }
 
 /* Accessibility floor (GDD v3 §9): 44px targets and 14px text. */
@@ -1579,7 +1596,7 @@
 }
 @media (max-width: 420px) {
   #ui-overlay .kk-dock button:not(.kk-home) {
-    font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+    font-family: var(--display);
     font-weight: 700;
     letter-spacing: -0.3px;
   }
@@ -1687,6 +1704,11 @@
 }
 .kk-goals {
   margin-top: 8px;
+}
+/* clear of the label's last letters */
+#ui-overlay .kk-plaque.goal .kk-badge {
+  top: -12px;
+  right: -12px;
 }
 #ui-overlay .kk-plaque {
   position: relative;

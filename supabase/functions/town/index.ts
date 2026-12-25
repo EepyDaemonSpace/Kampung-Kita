@@ -32,16 +32,19 @@ Deno.serve(async (req: Request) => {
   }
 
   const id = auth.user.id;
+  // accounts made after this moment start a new town instead of bringing one; unset, every first save is accepted
+  const cutoff = Date.parse(Deno.env.get('TOWN_FRESH_AFTER') ?? '');
+  const who = { guest: auth.user.is_anonymous === true, fresh: Date.parse(auth.user.created_at) > cutoff };
   // one retry: if another request wrote first, this one reads again and is answered as stale
   for (let attempt = 0; attempt < 2; attempt++) {
     const read = await db.from('towns').select('town, revision, at, zone, undo, device, seq').eq('user_id', id).maybeSingle();
     if (read.error) return answer({ status: 'bad_request' }, 500);
     // a player from before the server town may have an online save further on than this device's: start from that one
-    if (!read.data && request.save) {
+    if (!read.data && !who.fresh && request.save) {
       const old = await db.from('game_saves').select('save_data').eq('user_id', id).maybeSingle();
       if (old.data && (old.data.save_data?.state?.xp ?? 0) > (request.save?.state?.xp ?? 0)) request.save = old.data.save_data;
     }
-    const { reply, row } = handleSync(read.data, request, Date.now());
+    const { reply, row } = handleSync(read.data, request, Date.now(), who);
     if (!row) return answer(reply);
     const values = { ...row, updated_at: new Date().toISOString() };
     const write = read.data

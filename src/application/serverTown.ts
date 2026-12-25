@@ -4,7 +4,7 @@
  */
 import { GameController, type GameCommand } from '@/application/controllers/gameController';
 import { ECONOMY } from '@/data/balance/economy';
-import type { GameState } from '@/domain/world/starterWorld';
+import { createInitialGameState, type GameState } from '@/domain/world/starterWorld';
 import { parseAndMigrateSave } from '@/persistence/migrations/saveSchema';
 import { useZone } from '@/shared/calendar';
 
@@ -74,10 +74,11 @@ export function cappedKepeng(state: GameState): number {
   return Math.min(state.kepeng, Math.max(0, base + perLevel * state.level - owned));
 }
 
-export function replay(row: TownRow, log: Logged[], now: number): { row: TownRow; refused: number } {
+export function replay(row: TownRow, log: Logged[], now: number, guest = false): { row: TownRow; refused: number } {
   useZone(row.zone);
   try {
     const controller = new GameController(row.town);
+    controller.earnsKepeng = !guest;
     controller.removal = row.undo?.removal ?? null;
     controller.arranged = row.undo?.arranged ?? null;
     let at = row.at;
@@ -111,13 +112,26 @@ export function replay(row: TownRow, log: Logged[], now: number): { row: TownRow
 const MAX_LOG = 2000;
 const lastNumber = (log: Logged[]): number => log.reduce((max, entry) => Math.max(max, Number(entry?.n) || 0), 0);
 
+/** What the server knows about who is asking, never taken from the request. */
+export interface Who {
+  /** Signed in silently, not with Google: earns no Kepeng. */
+  guest: boolean;
+  /** An account made too recently to bring a town of its own, so an edited save cannot be slipped in as a new one. */
+  fresh: boolean;
+}
+
 /** One request against the stored row (null before the first). `row` in the answer is what to store, if anything. */
-export function handleSync(row: TownRow | null, request: SyncRequest, now: number): { reply: SyncReply; row?: TownRow } {
+export function handleSync(row: TownRow | null, request: SyncRequest, now: number, who: Who = { guest: false, fresh: false }): { reply: SyncReply; row?: TownRow } {
   if (request?.rules !== RULES_VERSION) return { reply: { status: 'outdated' } };
   const { log, zone, revision } = request;
   if (!Array.isArray(log) || log.length > MAX_LOG || !Number.isInteger(zone) || Math.abs(zone) > 840) return { reply: { status: 'bad_request' } };
 
   if (!row) {
+    if (who.fresh) {
+      const town = createInitialGameState(now);
+      const first: TownRow = { town, revision: 1, at: now, zone, undo: null, device: request.device ?? null, seq: lastNumber(log) };
+      return { reply: { status: 'ok', town, revision: 1, refused: 0, zone, now }, row: first };
+    }
     if (!request.save) return { reply: { status: 'need_save' } };
     const parsed = parseAndMigrateSave(request.save);
     if (!parsed.ok) return { reply: { status: 'bad_request' } };
@@ -138,7 +152,7 @@ export function handleSync(row: TownRow | null, request: SyncRequest, now: numbe
     return { reply, row: { ...row, device: request.device ?? null, seq: lastNumber(log) } };
   }
   const fresh = ours ? log.filter((entry) => (entry.n ?? Infinity) > row.seq) : log;
-  const done = replay(row, fresh, now);
+  const done = replay(row, fresh, now, who.guest);
   done.row.device = request.device ?? null;
   done.row.seq = Math.max(ours ? row.seq : 0, lastNumber(log));
   return { reply: { status: 'ok', town: done.row.town, revision: done.row.revision, refused: done.refused, zone: row.zone, now }, row: done.row };
