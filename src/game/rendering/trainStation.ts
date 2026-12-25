@@ -33,7 +33,7 @@ const GONE = TO + 1 - STOP + wagonAt(2);
 const RAIL_DEPTH = -4;
 const DRIVE_MS = 4200;
 /** The top of the locomotive's funnel, from where the picture stands. */
-const FUNNEL = { x: 19, y: -39 };
+const FUNNEL = { x: 29, y: -32 };
 /** Milliseconds between puffs: thick while rolling, lazy while waiting. */
 const PUFF = { rolling: 110, waiting: 700 };
 /** The mountains and station stand behind the line. */
