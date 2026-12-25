@@ -128,7 +128,9 @@ export class TrainStation {
   private makeCars(wagons: number): void {
     const want = wagons === 0 ? 0 : wagons + 1;
     // both pictures, or a wagon made too early keeps Phaser's black "missing" box for good
-    if (this.cars.length === want || !this.scene.textures.exists('veh_iso_loco') || !this.scene.textures.exists('veh_iso_wagon')) return;
+    if (!this.scene.textures.exists('veh_iso_loco') || !this.scene.textures.exists('veh_iso_wagon')) return;
+    // as many cars as before, still in the colour worn now
+    if (this.cars.length === want && (!want || this.cars[0].texture.key === this.skinned('veh_iso_loco'))) return;
     for (const car of this.cars) car.destroy();
     this.cars = Array.from({ length: want }, (_, i) => {
       const key = i === 0 ? 'veh_iso_loco' : 'veh_iso_wagon';
