@@ -1168,8 +1168,8 @@ export class WorldScene extends Phaser.Scene {
   /** A press on a ripe field harvests; on an empty one it plants the chosen crop. */
   private startPaint(pointer: Phaser.Input.Pointer): boolean {
     const ui = useGameStore.getState();
-    if (ui.placingBuildingId && isSurface(ui.placingBuildingId) && !ui.movingInstanceId) {
-      // a road or a river is drawn: every tile the finger crosses is laid
+    if (ui.placingBuildingId && (isSurface(ui.placingBuildingId) || ui.placingBuildingId === 'sawah') && !ui.movingInstanceId) {
+      // a road, a river or rice fields are drawn: every tile the finger crosses is laid
       this.paint = 'road';
       this.dragDistance = 0;
       this.layRoad(pointer);
@@ -1210,6 +1210,7 @@ export class WorldScene extends Phaser.Scene {
     const kind = useGameStore.getState().placingBuildingId;
     // tiles already laid are passed over quietly
     if (!kind || terrain === undefined || isRoad(terrain) || (kind === 'river' && terrain === 'river')) return;
+    if (kind === 'sawah' && this.buildingOn(tile)) return;
     const placed = this.controller.dispatch({ type: 'PLACE_BUILDING', definitionId: kind, originX: tile.x, originY: tile.y, timestampMs: Date.now() });
     useGameStore.getState().setLastError(placed.ok ? null : (placed.error ?? null));
   }

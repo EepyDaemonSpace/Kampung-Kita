@@ -73,8 +73,12 @@ test('@boot founding: place everything yourself, farm, log, and keep it after a 
   await expect(tips).toContainText('0/6');
   await page.screenshot({ path: 'production/qa/evidence/phase6/founding-start.png' });
 
-  await build(page, 'sawah', 1, 1);
-  await build(page, 'sawah', 2, 1);
+  // rice fields are drawn like a road: one drag lays several
+  await page.getByTestId('btn-build-menu').click();
+  await page.getByTestId('tab-farm').click();
+  await page.getByTestId('build-card-sawah').click();
+  await drag(page, [[1, 1], [2, 1]]);
+  await page.getByTestId('btn-cancel-place').click();
   await expect(page.getByTestId('hud-currency')).toContainText('300'); // the first fields are free
   const field = await tile(page, 1, 1);
   await page.mouse.click(field.x, field.y);
