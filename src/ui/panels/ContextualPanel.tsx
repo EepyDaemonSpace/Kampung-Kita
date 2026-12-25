@@ -1,3 +1,4 @@
+import { isRoad, isSurface } from '@/domain/world/surfaces';
 import React, { useState } from 'react';
 import { ITEM_ICONS } from '@/data/assets/itemIcons';
 import { SPRITE_MANIFEST } from '@/data/assets/spriteManifest';
@@ -29,6 +30,8 @@ export function ContextualPanel(): React.ReactElement | null {
     useGameStore();
   /** Removing takes a second tap on the same building. */
   const [armed, setArmed] = useState<string | null>(null);
+  /** With this on, the crop picked next is also drawn over other fields by dragging. */
+  const [byDrag, setByDrag] = useState(false);
 
   if (!snapshot || !dispatch) return null;
   const run = (cmd: Parameters<typeof dispatch>[0]) => {
@@ -36,10 +39,11 @@ export function ContextualPanel(): React.ReactElement | null {
     setLastError(res.ok ? null : (res.error ?? 'UNKNOWN'));
     return res.ok;
   };
-  // a road is ground rather than a building, so it gets its own small sheet
-  if (!selectedBuildingInstanceId && selectedTile && snapshot.world.terrain[selectedTile.y]?.[selectedTile.x] === 'road') {
+  // a road or a river is ground rather than a building, so it gets its own small sheet
+  const laid = selectedTile ? snapshot.world.terrain[selectedTile.y]?.[selectedTile.x] : undefined;
+  if (!selectedBuildingInstanceId && selectedTile && (laid === 'river' || isRoad(laid))) {
     return (
-      <Panel testId="road-panel" title={t(locale, 'building.road')} onClose={() => setSelectedTile(null, null)}>
+      <Panel testId="road-panel" title={t(locale, `building.${laid}`)} onClose={() => setSelectedTile(null, null)}>
         <button
           type="button"
           className="kk-btn brick wide"
@@ -50,7 +54,7 @@ export function ContextualPanel(): React.ReactElement | null {
             if (res.ok) setSelectedTile(null, null);
           }}
         >
-          {t(locale, 'road.remove')} <Icon name="coin" /> +{Math.floor(ECONOMY.buildings.road.cost * 0.5)}
+          {t(locale, 'road.remove')} <Icon name="coin" /> +{Math.floor(ECONOMY.buildings[laid && isSurface(laid) ? laid : 'road'].cost * 0.5)}
         </button>
       </Panel>
     );
@@ -82,6 +86,22 @@ export function ContextualPanel(): React.ReactElement | null {
             <Icon name="build" size={26} /> {t(locale, 'soil.fertile.build')}
           </button>
         </div>
+        {/* works before Arrange opens: below that level it picks soil and nothing else */}
+        <button
+          type="button"
+          className="kk-btn"
+          data-testid="btn-soil-many"
+          onClick={() => {
+            const ui = useGameStore.getState();
+            const key = `${selectedTile.x},${selectedTile.y}`;
+            setSelectedTile(null, null);
+            ui.enterBuild();
+            ui.setBuildGroup([]);
+            ui.toggleSoil([key]);
+          }}
+        >
+          {t(locale, 'build.many')}
+        </button>
         {/* clearing cannot be undone: the first tap asks */}
         <button
           type="button"
@@ -90,7 +110,7 @@ export function ContextualPanel(): React.ReactElement | null {
           onClick={() => {
             if (armed !== 'soil') return setArmed('soil');
             setArmed(null);
-            if (run({ type: 'CLEAR_SOIL', x: selectedTile.x, y: selectedTile.y })) setSelectedTile(null, null);
+            if (run({ type: 'CLEAR_SOIL', cells: [{ x: selectedTile.x, y: selectedTile.y }] })) setSelectedTile(null, null);
           }}
         >
           <Glyph name="trash" /> {t(locale, armed === 'soil' ? 'action.remove_sure' : 'soil.fertile.clear')}
@@ -228,6 +248,10 @@ export function ContextualPanel(): React.ReactElement | null {
                         run({ type: 'PLANT_CROP', buildingInstanceId: building.instanceId, cropId: crop.id, timestampMs: Date.now(), compost: useCompost });
                         // remembered for "plant all"; the next field still asks what to sow
                         setLastCrop(crop.id);
+                        if (byDrag && emptyFields.length > 1) {
+                          setByDrag(false);
+                          useGameStore.getState().startSowing(crop.id);
+                        }
                       }}
                     >
                       <img src={ITEM_ICONS[crop.id]} alt="" width={40} height={40} />
@@ -254,6 +278,11 @@ export function ContextualPanel(): React.ReactElement | null {
                   );
                 })}
             </div>
+          )}
+          {plot.status === 'EMPTY' && emptyFields.length > 1 && (
+            <button type="button" className="kk-btn" data-testid="btn-sow-drag" aria-pressed={byDrag} onClick={() => setByDrag(!byDrag)}>
+              {t(locale, 'action.sow_drag')}: {t(locale, byDrag ? 'settings.on' : 'settings.off')}
+            </button>
           )}
           {plot.status === 'EMPTY' && emptyFields.length > 1 && lastCrop && repeatCount > 0 && (
             <button

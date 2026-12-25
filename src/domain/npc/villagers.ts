@@ -2,6 +2,7 @@
  * How villagers move: along roads where they can, around buildings, with a rest at each stop.
  * Pure and deterministic; the caller supplies the random source. Positions are in tiles.
  */
+import { isRoad } from '@/domain/world/surfaces';
 import type { WorldState } from '@/domain/world/types';
 
 export interface Tile {
@@ -29,7 +30,7 @@ const occupied = (world: WorldState, x: number, y: number): boolean =>
 
 export function isWalkable(world: WorldState, x: number, y: number): boolean {
   if (x < 0 || y < 0 || x >= world.width || y >= world.height) return false;
-  return world.unlockedCells[y][x] && world.terrain[y][x] !== 'water' && !occupied(world, x, y);
+  return world.unlockedCells[y][x] && world.terrain[y][x] !== 'water' && world.terrain[y][x] !== 'river' && !occupied(world, x, y);
 }
 
 /** Cheapest way from `from` to every reachable tile (Dijkstra with small integer costs). */
@@ -47,7 +48,7 @@ function explore(world: WorldState, from: Tile) {
         const nx = x + dx;
         const ny = y + dy;
         if (!isWalkable(world, nx, ny)) continue;
-        const next = c + (world.terrain[ny][nx] === 'road' ? ROAD_COST : GROUND_COST);
+        const next = c + (isRoad(world.terrain[ny][nx]) ? ROAD_COST : GROUND_COST);
         const k = key(nx, ny);
         if (next < (cost.get(k) ?? Infinity)) {
           cost.set(k, next);
@@ -81,7 +82,7 @@ function wander(world: WorldState, from: Tile, random: () => number): Tile[] {
   const spots = [...previous.keys()].map((k) => {
     const x = k % world.width;
     const y = Math.floor(k / world.width);
-    const lively = world.terrain[y][x] === 'road' || NEIGHBOURS.some(([dx, dy]) => occupied(world, x + dx, y + dy));
+    const lively = isRoad(world.terrain[y][x]) || NEIGHBOURS.some(([dx, dy]) => occupied(world, x + dx, y + dy));
     return { k, weight: lively ? 4 : 1 };
   });
   let pick = random() * spots.reduce((sum, s) => sum + s.weight, 0);

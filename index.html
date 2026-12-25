@@ -35,10 +35,46 @@
       #ui-overlay > * {
         pointer-events: auto;
       }
+      #splash {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        background: #1b2419;
+        color: #fff9ec;
+        transition: opacity 0.4s;
+      }
+      #splash.done {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #splash img {
+        width: min(70vw, 60vh, 320px);
+        aspect-ratio: 1;
+        animation: splash-bob 1.6s ease-in-out infinite;
+      }
+      @keyframes splash-bob {
+        50% {
+          transform: translateY(-10px) scale(1.03);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #splash img {
+          animation: none;
+        }
+      }
     </style>
   </head>
   <body>
     <div id="root"></div>
+    <div id="splash" role="status">
+      <img src="/src/assets/splash.webp" alt="Kampung Kita" />
+      <span>Memuat…</span>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

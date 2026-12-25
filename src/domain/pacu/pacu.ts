@@ -1,4 +1,5 @@
 /** A weekly boat race against three rival villages (GDD v3 §19.3). Pure and deterministic. */
+import { zoneAt } from '@/shared/calendar';
 import { ECONOMY, priceOf } from '@/data/balance/economy';
 import { baseId, removeItems } from '@/domain/inventory/inventory';
 import { random } from '@/domain/orders/orders';
@@ -16,7 +17,7 @@ export interface Race {
 export type RaceError = 'LOCKED' | 'INSUFFICIENT_INPUTS';
 
 /** Weeks start on Monday by the device's clock; 1 January 1970 was a Thursday. */
-export const weekOf = (nowMs: number): number => Math.floor((nowMs - new Date(nowMs).getTimezoneOffset() * 60_000 - 4 * DAY) / (7 * DAY));
+export const weekOf = (nowMs: number): number => Math.floor((nowMs + zoneAt(nowMs) * 60_000 - 4 * DAY) / (7 * DAY));
 
 /** The rival villages' strokes this week, fixed by the save and the week. */
 export function rivals(seed: number, week: number): number[] {

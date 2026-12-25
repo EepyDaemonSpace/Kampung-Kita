@@ -32,7 +32,8 @@ export function removeBuilding(state: GameState, instanceId: string, rate = ECON
 
   // a free field pays nothing back, or placing and removing it would mint koin
   const free = bldg.definitionId === 'sawah' && ownedBuildings(state).filter((b) => b.definitionId === 'sawah').length <= ECONOMY.founding.freeSawah;
-  const unbuilt = bldg.level === 1 && !isBuilt(bldg, state.lastSimAt);
+  // a new site still carries what was paid for it, whatever level was traded into it; an upgrade clears that
+  const unbuilt = !isBuilt(bldg, state.lastSimAt) && (bldg.level === 1 || bldg.spent !== undefined);
   const refund = unbuilt ? (bldg.spent?.koin ?? 0) : def && !free ? Math.floor(def.cost * rate) : 0;
   const returned = unbuilt ? (bldg.spent?.materials ?? {}) : {};
 

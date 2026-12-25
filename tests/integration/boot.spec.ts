@@ -73,14 +73,24 @@ test('@boot founding: place everything yourself, farm, log, and keep it after a 
   await expect(tips).toContainText('0/6');
   await page.screenshot({ path: 'production/qa/evidence/phase6/founding-start.png' });
 
-  await build(page, 'sawah', 1, 1);
-  await build(page, 'sawah', 2, 1);
+  // rice fields are drawn like a road: one drag lays several
+  await page.getByTestId('btn-build-menu').click();
+  await page.getByTestId('tab-farm').click();
+  await page.getByTestId('build-card-sawah').click();
+  await drag(page, [[1, 1], [2, 1]]);
+  await page.getByTestId('btn-cancel-place').click();
   await expect(page.getByTestId('hud-currency')).toContainText('300'); // the first fields are free
   const field = await tile(page, 1, 1);
   await page.mouse.click(field.x, field.y);
+  // sowing by drag: the crop picked here is drawn over the next field
+  await page.getByTestId('btn-sow-drag').click();
   await page.getByTestId('btn-plant-padi').click();
-  await page.getByTestId('contextual-panel').getByRole('button', { name: /^(Tutup|Close)$/ }).click();
   await drag(page, [[2, 1]]);
+  await page.getByTestId('btn-cancel-place').click();
+  await page.mouse.click(field.x, field.y);
+  await expect(page.getByTestId('field-crop')).toBeVisible();
+  await expect(page.getByTestId('btn-sow-drag')).toHaveCount(0); // no empty field is left
+  await page.getByTestId('contextual-panel').getByRole('button', { name: /^(Tutup|Close)$/ }).click();
 
   await build(page, 'penggilingan', 3, 3);
   await build(page, 'warung', 0, 3);
@@ -720,7 +730,7 @@ test('the town stays in view when the screen changes shape, and the cloud panel 
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.waitForTimeout(1500);
   const house = await tile(page, 6, 3);
-  await page.mouse.click(house.x, house.y - 40);
+  await page.mouse.click(house.x, house.y); // on the house's own ground, so a redrawn roof cannot move it
   await expect(page.getByTestId('house-status')).toBeVisible();
   await page.getByTestId('contextual-panel').getByRole('button', { name: /^(Tutup|Close)$/ }).click();
 
@@ -804,6 +814,10 @@ test('the Kepeng shop asks twice, changes looks only, and caps the jamu', async 
   const koin = await page.getByTestId('hud-currency').textContent();
   await page.getByTestId('btn-town').click();
   await openSection(page, 'shop');
+  // no one is signed in: the shop says how Kepeng is earned (the 600 already held can still be spent)
+  await expect(page.getByTestId('shop-purse')).toContainText('Masuk untuk mendapat Kepeng');
+  await expect(page.getByTestId('btn-shop-signin')).toBeVisible();
+  await page.screenshot({ path: 'production/qa/evidence/guest-kepeng-shop.png' });
   const bali = page.getByTestId('btn-buy-house_bali');
   await bali.click(); // the first tap only asks
   await expect(bali).toContainText('Yakin');
@@ -827,4 +841,9 @@ test('the Kepeng shop asks twice, changes looks only, and caps the jamu', async 
   await expect(page.getByTestId('hud-currency')).toHaveText(koin!);
   await page.screenshot({ path: 'production/qa/evidence/phase9/styled-town.png' });
   expect(errors).toEqual([]);
+});
+
+test('the splash screen leaves once the town is ready', async ({ page }) => {
+  await page.goto(URL);
+  await expect(page.locator('#splash')).toHaveCount(0, { timeout: 10000 });
 });

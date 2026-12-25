@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { boatPose, LIVING_LANDMARKS, walkerPose } from '@/data/assets/landmarks';
+import { ECONOMY } from '@/data/balance/economy';
+import { STARTER_BUILDINGS } from '@/data/buildings/starterBuildings';
 
-const { walk, boat } = LIVING_LANDMARKS.landmark_jembatan;
+const { walk, boat: bridgeBoat } = LIVING_LANDMARKS.landmark_jembatan;
+const boat = bridgeBoat!;
 
 describe('a living landmark', () => {
   it('walks its people along the deck and back', () => {
@@ -16,5 +19,17 @@ describe('a living landmark', () => {
   it('mirrors with a turned building, and hides the boat under the arch', () => {
     expect(walkerPose(walk, 1, 500, true).x).toBeCloseTo(-walkerPose(walk, 1, 500, false).x);
     expect(boatPose(boat, 0, false).alpha).toBe(0);
+  });
+});
+
+describe('every project landmark', () => {
+  it('has people on the ground of its own plot', () => {
+    // projects with a landmark to put up; the others only open land or a perk
+    for (const id of Object.keys(ECONOMY.projects).filter((p) => STARTER_BUILDINGS[`landmark_${p}`])) {
+      const life = LIVING_LANDMARKS[`landmark_${id}`];
+      const { width, height } = STARTER_BUILDINGS[`landmark_${id}`].footprint;
+      // inside the diamond of the plot
+      for (const [x, y] of life.walk.path) if (width === height) expect(Math.abs(x) / (width * 32) + Math.abs(y) / (height * 16)).toBeLessThan(1);
+    }
   });
 });

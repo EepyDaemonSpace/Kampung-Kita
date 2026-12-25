@@ -1,9 +1,10 @@
+import { isRoad, isSurface, roadRun } from '@/domain/world/surfaces';
 import * as Phaser from 'phaser';
 import { SPRITE_MANIFEST } from '@/data/assets/spriteManifest';
 import { WORLD_TEXTURES } from '@/data/assets/worldTextures';
 import { ECONOMY } from '@/data/balance/economy';
 import SCENERY_SIZES from '@/assets/gen/world/world.json';
-import { drawIsland, SEA_COLOR } from '@/game/rendering/island';
+import { drawIsland, SKY_COLOR } from '@/game/rendering/island';
 import { isBuilt } from '@/domain/town/construction';
 import { daylightAt } from '@/domain/daylight/daylight';
 import { gameMinuteOfDay } from '@/domain/daylight/cycle';
@@ -18,8 +19,17 @@ import { swingFrame } from '@/game/rendering/swing';
 import { leagueOpen } from '@/domain/league/league';
 import { birds, confetti, drive, dust, fireworks, makeFxTextures, smoke } from '@/game/fx/ambient';
 import { breathe, POP_MS, popScale, sway } from '@/game/fx/motion';
-import { WHEEL, wheelSpeed } from '@/game/fx/wheel';
-import fxMillWheel from '@/assets/gen/fx_mill_wheel.webp';
+import { flagShift, FX_STYLE, fxPiece, type PieceKind } from '@/game/fx/buildingFx';
+import { EFFECTS, type Fx } from '@/data/assets/effects';
+import { drawBanks, drawBridge, waterShape } from '@/game/rendering/water';
+import type { WorldState } from '@/domain/world/types';
+import { MILL_WHEELS, WATER_FRAMES, wheelSpeed } from '@/game/fx/wheel';
+import wheelMill from '@/assets/gen/fx_wheel_bldg_rice_mill.webp';
+import wheelMillFront from '@/assets/gen/fx_wheel_bldg_rice_mill_front.webp';
+import waterMill from '@/assets/gen/fx_water_bldg_rice_mill.webp';
+import waterGrown from '@/assets/gen/fx_water_up_penggilingan.webp';
+import wheelGrown from '@/assets/gen/fx_wheel_up_penggilingan.webp';
+import wheelGrownFront from '@/assets/gen/fx_wheel_up_penggilingan_front.webp';
 import fxEgretStand from '@/assets/gen/fx_egret_stand.webp';
 import fxEgretFly from '@/assets/gen/fx_egret_fly.webp';
 import worldVolcano from '@/assets/gen/world_volcano.webp';
@@ -33,6 +43,15 @@ import { hasPerk } from '@/domain/world/perks';
 import { flightAt, pickPerch } from '@/game/fx/egrets';
 import vehOjek from '@/assets/gen/veh_ojek.webp';
 import vehKereta from '@/assets/gen/veh_kereta.webp';
+import isoLoco from '@/assets/gen/veh_iso_loco.webp';
+import isoWagon from '@/assets/gen/veh_iso_wagon.webp';
+import railway from '@/assets/gen/railway.webp';
+import railwayFront from '@/assets/gen/railway_front.webp';
+import station from '@/assets/gen/station.webp';
+import trackArt from '@/assets/gen/track.webp';
+import trackTreesArt from '@/assets/gen/track_trees.webp';
+import platformArt from '@/assets/gen/platform.webp';
+import { hidesTunnel, TrainStation } from '@/game/rendering/trainStation';
 import { VILLAGER_SHEETS, type VillagerSheet } from '@/data/assets/villagerSheets';
 import { isWalkable, nearestWalkable, stepVillager, walkFrame, type Villager } from '@/domain/npc/villagers';
 import { waiting } from '@/domain/town/waiting';
@@ -67,7 +86,7 @@ import { formatTime } from '@/shared/formatTime';
 import { t } from '@/data/localization/strings';
 import type { GameState } from '@/domain/world/starterWorld';
 import { useGameStore } from '@/ui/stores/useGameStore';
-import { addStep, carryStep, preview } from '@/application/layoutDraft';
+import { addStep, carryStep, preview, isBareSoil } from '@/application/layoutDraft';
 
 const SPRITE_CLOUD_SIZE = { width: 230, height: 127 };
 const CLOUD_ALPHA = 0.18;
@@ -107,6 +126,8 @@ export class WorldScene extends Phaser.Scene {
   private controller: GameController;
   private terrainLayer!: Phaser.GameObjects.Container;
   private tiles: Phaser.GameObjects.Image[] = [];
+  private waterArt: Phaser.GameObjects.Graphics[] = [];
+  private station!: TrainStation;
   /** Trees over locked land, and what they were last grown from. */
   private forest: Phaser.GameObjects.Image[] = [];
   private grownFrom: readonly unknown[] = [];
@@ -119,13 +140,16 @@ export class WorldScene extends Phaser.Scene {
   private clouds: Phaser.GameObjects.Image[] = [];
   /** The patch of shade each cloud throws on the ground, moving with it. */
   private cloudShadows: Phaser.GameObjects.Image[] = [];
-  /** The rice mills' wheels, each drawn over the picture's baked one and turned every frame. */
+  /** The rice mills' wheels, each laid over its own picture and turned every frame. */
   /** Egrets that stand on the fields and now and then fly to another: they outlast a redraw, so they never jump. */
   private egrets: Array<{ sprite: Phaser.GameObjects.Image; perch: number; nextFlight: number; flight?: { from: { x: number; y: number }; to: { x: number; y: number }; toPerch: number; start: number; ms: number } }> = [];
   private fieldSpots: Array<{ x: number; y: number }> = [];
   /** The volcano on the horizon, once Kaki Gunung is claimed. */
   private volcano?: Phaser.GameObjects.Image;
-  private wheels: Array<{ box: Phaser.GameObjects.Container; picture: Phaser.GameObjects.Image; id: string }> = [];
+  private wheels: Array<{ box: Phaser.GameObjects.Container; picture: Phaser.GameObjects.Image; front: Phaser.GameObjects.Image; water: Phaser.GameObjects.Image; lean: number; dir: number; id: string }> = [];
+  private pieces: { image: Phaser.GameObjects.Image; kind: PieceKind; x: number; y: number; width: number; i: number; seed: number; id: string }[] = [];
+  private flags: { image: Phaser.GameObjects.Image; key: string; id: string }[] = [];
+  private flagArt = new Map<string, { canvas: Phaser.Textures.CanvasTexture; source: HTMLImageElement; sx: number; sy: number }>();
   private wash!: Phaser.GameObjects.Rectangle;
   private glowing = false;
   private lightAt = -Infinity;
@@ -186,9 +210,12 @@ export class WorldScene extends Phaser.Scene {
   private viewSize = { width: 0, height: 0 };
   private unsubEvents?: () => void;
 
-  constructor(controller: GameController) {
+  private onArtReady?: () => void;
+
+  constructor(controller: GameController, onArtReady?: () => void) {
     super({ key: 'WorldScene' });
     this.controller = controller;
+    this.onArtReady = onArtReady;
   }
 
   /** The town on screen: in build mode, as the draft would leave it. */
@@ -208,10 +235,11 @@ export class WorldScene extends Phaser.Scene {
     this.sites = new Set();
     this.chimneys = new Map();
     this.speech = undefined;
-    this.loadManifestImages();
+    const manifestArt = this.loadManifestImages();
 
     this.tiles = [];
     this.drawnTerrain = [];
+    this.waterArt = [];
     this.forest = [];
     this.grownFrom = [];
     this.clouds = [];
@@ -232,16 +260,31 @@ export class WorldScene extends Phaser.Scene {
       canvas.context.fillRect(0, 0, 128, 128);
       canvas.refresh();
     }
+    if (!this.textures.exists('kk_window')) {
+      // a small ball of light: bright in the middle, gone at the rim
+      const canvas = this.textures.createCanvas('kk_window', 64, 64)!;
+      const gradient = canvas.context.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gradient.addColorStop(0, 'rgba(255, 236, 170, 0.95)');
+      gradient.addColorStop(0.35, 'rgba(255, 200, 100, 0.6)');
+      gradient.addColorStop(1, 'rgba(255, 180, 80, 0)');
+      canvas.context.fillStyle = gradient;
+      canvas.context.fillRect(0, 0, 64, 64);
+      canvas.refresh();
+    }
 
     const cam = this.cameras.main;
-    cam.setBackgroundColor(SEA_COLOR);
+    cam.setBackgroundColor(SKY_COLOR);
     const { world: map } = this.state();
-    const island = drawIsland(this, map.width, map.height, useGameStore.getState().reducedMotion, () => this.growForest());
+    const island = drawIsland(this, map.width, map.height, useGameStore.getState().reducedMotion, () => {
+      this.growForest();
+      void manifestArt.then(() => this.onArtReady?.());
+    });
     // the view stays over the island and its sea, so the town cannot be dragged out of sight
     cam.setBounds(island.x, island.y, island.width, island.height);
     const center = gridToScreen(5, 5);
     cam.centerOn(center.x, center.y);
     cam.setZoom(1.2 * PIXEL_RATIO);
+    this.station = new TrainStation(this, this.controller);
     // a resized or rotated screen keeps the same spot in the middle
     this.viewSize = { width: this.scale.width, height: this.scale.height };
     this.scale.on('resize', this.keepMiddle, this);
@@ -271,7 +314,8 @@ export class WorldScene extends Phaser.Scene {
 
     this.unsubHome = useGameStore.subscribe((ui, before) => {
       if (ui.needsView !== before.needsView) this.renderBuildings();
-      if (ui.build !== before.build || ui.buildPick !== before.buildPick || ui.buildGroup !== before.buildGroup) {
+      if (ui.build !== before.build || ui.locale !== before.locale) this.station.render();
+      if (ui.build !== before.build || ui.buildPick !== before.buildPick || ui.buildGroup !== before.buildGroup || ui.soilPick !== before.soilPick) {
         this.renderBuildings();
         this.syncVillagers();
         this.renderPreview();
@@ -294,11 +338,11 @@ export class WorldScene extends Phaser.Scene {
       this.renderBuildings();
       this.renderPreview();
       this.syncVillagers();
+      this.station.render();
     });
 
     this.unsubEvents = this.controller.events.subscribe((ev) => {
-      if (ev.type === 'ORDER_COMPLETED') this.sendOff('veh_ojek', 46);
-      if (ev.type === 'TRAIN_SENT') this.sendOff('veh_kereta', 130);
+      if (ev.type === 'ORDER_COMPLETED') this.sendOff('veh_ojek', 60);
       if (ev.type === 'BUILDING_PLACED') {
         this.popping.set(ev.building.instanceId, this.time.now);
         const c = gridToScreen(
@@ -337,12 +381,14 @@ export class WorldScene extends Phaser.Scene {
       if (result.ok && command.type === 'SEND_TRUCK') this.sendOff('veh_ojek', 90);
     });
     // the two vehicles the map drives are interface art, so they are loaded here
-    for (const [key, url] of [['veh_ojek', vehOjek], ['veh_kereta', vehKereta], ['ui_build', hudBuild], ['ui_people', hudPeople], ['ui_sprout', hudSprout], ['fx_mill_wheel', fxMillWheel], ['fx_egret_stand', fxEgretStand], ['fx_egret_fly', fxEgretFly], ['world_volcano', worldVolcano], ['veh_vendor_bakso', vendorBakso], ['veh_vendor_cendol', vendorCendol], ['veh_vendor_sayur', vendorSayur], ...Object.entries(ITEM_ICONS).map(([id, url]) => [`item_${id}`, url]),
+    for (const [key, url] of [['veh_ojek', vehOjek], ['veh_kereta', vehKereta], ['veh_iso_loco', isoLoco], ['veh_iso_wagon', isoWagon], ['railway', railway], ['railway_front', railwayFront], ['station', station], ['track', trackArt], ['track_trees', trackTreesArt], ['platform', platformArt], ['ui_build', hudBuild], ['ui_people', hudPeople], ['ui_sprout', hudSprout], ['fx_wheel_bldg_rice_mill', wheelMill], ['fx_wheel_bldg_rice_mill_front', wheelMillFront], ['fx_wheel_up_penggilingan', wheelGrown], ['fx_wheel_up_penggilingan_front', wheelGrownFront], ['fx_water_bldg_rice_mill', waterMill], ['fx_water_up_penggilingan', waterGrown], ['fx_egret_stand', fxEgretStand], ['fx_egret_fly', fxEgretFly], ['world_volcano', worldVolcano], ['veh_vendor_bakso', vendorBakso], ['veh_vendor_cendol', vendorCendol], ['veh_vendor_sayur', vendorSayur], ...Object.entries(ITEM_ICONS).map(([id, url]) => [`item_${id}`, url]),
       ...Object.entries({ ...CRITTER_ART, ...PROP_ART }).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -'.webp'.length), url])]) {
       if (this.textures.exists(key)) continue;
       const img = new Image();
       img.onload = () => {
-        if (this.sys?.isActive() && !this.textures.exists(key)) this.textures.addImage(key, img);
+        if (!this.sys?.isActive() || this.textures.exists(key)) return;
+        this.textures.addImage(key, img);
+        if (key.startsWith('veh_iso') || key.startsWith('railway') || key.startsWith('track') || key === 'platform' || key === 'station' || key.startsWith('item_')) this.station.render();
       };
       img.src = url;
     }
@@ -355,7 +401,9 @@ export class WorldScene extends Phaser.Scene {
     if (useGameStore.getState().reducedMotion) return;
     const { world } = this.state();
     const warung = world.buildings.find((b) => b.definitionId === 'warung') ?? world.buildings[0];
-    if (warung) drive(this, key, gridToScreen(warung.originX + 1, warung.originY + 2), width);
+    const run = warung && roadRun(world.terrain, { x: warung.originX + 1, y: warung.originY + 2 });
+    // no road long enough yet: nothing rides over the roofs
+    if (run) drive(this, key, gridToScreen(run.from.x + 0.5, run.from.y + 0.5), gridToScreen(run.to.x + 0.5, run.to.y + 0.5), width);
   }
 
   /** Moves what moves: new buildings settle, leaves sway, busy kitchens breathe, birds pass. */
@@ -394,10 +442,13 @@ export class WorldScene extends Phaser.Scene {
     }
     for (const [i, picture] of this.pictures.entries()) {
       if ((!this.chimneys.has(picture.id) && !this.busyPens.has(picture.id)) || this.popping.has(picture.id)) continue;
+      // a mill shows its work by its wheel: swelling would slide the picture out from under it
+      if (this.wheels.some((w) => w.id === picture.id)) continue;
       const { width, height } = this.baseSize(picture.sprite);
       picture.sprite.setDisplaySize(width, height * breathe(time, i));
     }
     this.turnWheels(time, view);
+    this.moveEffects(time, view);
     this.flyEgrets(time);
     if (time > this.birdsAt) {
       this.birdsAt = time + 14_000 + Math.random() * 10_000;
@@ -478,26 +529,117 @@ export class WorldScene extends Phaser.Scene {
     this.volcano = this.add.image(-100, -30, 'world_volcano').setOrigin(0.5, m.originY).setDisplaySize(width, (width * m.height) / m.width).setDepth(8);
   }
 
-  /** Lays a turning wheel over the mill picture's baked one. */
+  /** Lays the mill's own wheel over its picture, and what stands before the wheel over that. */
   private addWheel(id: string, sprite: Phaser.GameObjects.Sprite, flipped: boolean, depth: number): void {
+    const key = sprite.texture.key;
+    const wheel = MILL_WHEELS[key];
     const { width, height } = this.baseSize(sprite);
-    const dx = (WHEEL.x - sprite.originX) * width * (flipped ? -1 : 1);
-    const dy = (WHEEL.y - sprite.originY) * height;
-    const radius = WHEEL.rx * width;
-    // a dark disc hides the baked wheel between the spokes; the picture turns on it, squashed and tilted to match the mill's view
-    const disc = this.add.graphics().fillStyle(0x7a4a26, 1).fillCircle(0, 0, radius * 0.92);
-    const picture = this.add.image(0, 0, 'fx_mill_wheel').setDisplaySize(radius * 2, radius * 2);
-    const box = this.add.container(sprite.x + dx, sprite.y + dy, [disc, picture]).setScale(1, (WHEEL.ry * height) / radius).setRotation(WHEEL.tilt * (flipped ? -1 : 1));
-    this.keep(box, depth + 0.5);
-    this.wheels.push({ box, picture, id });
+    const dir = flipped ? -1 : 1;
+    const x = sprite.x + ((flipped ? 1 - wheel.x : wheel.x) - sprite.originX) * width;
+    const y = sprite.y + (wheel.y - sprite.originY) * height;
+    const radius = wheel.long * width;
+    const picture = this.add.image(0, 0, `fx_wheel_${key}`).setDisplaySize(radius * 2, radius * 2).setFlipX(flipped);
+    // the round picture is squashed and leant back into the slant the wheel is seen at
+    const box = this.add.container(x, y, [picture]).setScale(1, wheel.short / wheel.long).setRotation(wheel.lean * dir);
+    const front = this.add.image(sprite.x, sprite.y, `fx_wheel_${key}_front`).setOrigin(sprite.originX, sprite.originY).setDisplaySize(width, height).setFlipX(flipped);
+    const sheet = this.textures.get(`fx_water_${key}`);
+    if (!sheet.has('0')) {
+      const { width: strip, height: tall } = sheet.getSourceImage();
+      for (let i = 0; i < WATER_FRAMES; i++) sheet.add(String(i), 0, (i * strip) / WATER_FRAMES, 0, strip / WATER_FRAMES, tall);
+    }
+    const w = wheel.water;
+    const left = sprite.x + ((flipped ? 1 - w.x - w.w : w.x) - sprite.originX) * width;
+    const water = this.add.image(left, sprite.y + (w.y - sprite.originY) * height, `fx_water_${key}`, '0').setOrigin(0, 0).setDisplaySize(w.w * width, w.h * height).setFlipX(flipped);
+    this.keep(box, depth + 0.4);
+    this.keep(front, depth + 0.5);
+    this.keep(water, depth + 0.6);
+    this.wheels.push({ box, picture, front, water, lean: wheel.lean, dir, id });
   }
 
   /** Turns each wheel in view: slowly while its mill idles, faster while it works. */
   private turnWheels(time: number, view: Phaser.Geom.Rectangle): void {
     for (const wheel of this.wheels) {
+      // while the building pops into place its own painted wheel shows
+      const settled = !this.popping.has(wheel.id);
+      wheel.box.setVisible(settled);
+      wheel.front.setVisible(settled);
+      wheel.water.setVisible(settled);
       if (!view.contains(wheel.box.x, wheel.box.y)) continue;
-      wheel.picture.setRotation((time * wheelSpeed(this.chimneys.has(wheel.id))) % (Math.PI * 2));
+      const spin = (time * wheelSpeed(this.chimneys.has(wheel.id))) % (Math.PI * 2);
+      wheel.picture.setRotation((spin - wheel.lean) * wheel.dir);
+      // the water keeps running, faster with the wheel
+      wheel.water.setFrame(String(Math.floor(time / (this.chimneys.has(wheel.id) ? 70 : 130)) % WATER_FRAMES));
     }
+  }
+
+  /** What moves on a building's own picture: smoke, ripples, its flag (effects.ts). */
+  private addEffects(id: string, sprite: Phaser.GameObjects.Sprite, flipped: boolean, depth: number): void {
+    const { width, height } = this.baseSize(sprite);
+    for (const [n, fx] of (EFFECTS[sprite.texture.key] ?? []).entries()) {
+      const x = sprite.x + ((flipped ? 1 - fx.x : fx.x) - sprite.originX) * width;
+      const y = sprite.y + (fx.y - sprite.originY) * height;
+      if (fx.kind === 'flag') {
+        const key = this.flagCanvas(sprite.texture.key, fx);
+        const art = this.flagArt.get(key)!;
+        const left = sprite.x + ((flipped ? 1 - fx.x - fx.w! : fx.x) - sprite.originX) * width;
+        const image = this.add.image(left, y, key).setOrigin(0, 0).setDisplaySize(fx.w! * width, (art.canvas.height / sprite.frame.height) * height).setFlipX(flipped);
+        this.keep(image, depth + 0.3);
+        this.flags.push({ image, key, id });
+        continue;
+      }
+      const style = FX_STYLE[fx.kind];
+      for (let i = 0; i < style.pieces; i++) {
+        const image = this.add.image(x, y, style.texture).setTint(style.tint).setVisible(false);
+        if (style.add) image.setBlendMode(Phaser.BlendModes.ADD);
+        this.keep(image, depth + 0.7);
+        this.pieces.push({ image, kind: fx.kind, x, y, width, i, seed: n + sprite.x * 0.01, id });
+      }
+    }
+  }
+
+  private moveEffects(time: number, view: Phaser.Geom.Rectangle): void {
+    for (const p of this.pieces) {
+      const shown = !this.popping.has(p.id) && view.contains(p.x, p.y);
+      p.image.setVisible(shown);
+      if (!shown) continue;
+      const pose = fxPiece(p.kind, time, p.i, p.seed);
+      const size = pose.size * p.width;
+      p.image.setPosition(p.x + pose.dx * p.width, p.y + pose.dy * p.width).setDisplaySize(size, size * pose.squash).setAlpha(pose.alpha).setAngle(pose.angle);
+    }
+    const waved = new Set<string>();
+    for (const f of this.flags) {
+      const shown = !this.popping.has(f.id) && view.contains(f.image.x, f.image.y);
+      f.image.setVisible(shown);
+      // buildings of one kind share a canvas: draw it once a frame
+      if (!shown || waved.has(f.key)) continue;
+      waved.add(f.key);
+      this.waveFlag(f.key, time);
+    }
+  }
+
+  /** The canvas a picture's painted flag is redrawn on, made once per picture. */
+  private flagCanvas(picture: string, fx: Fx): string {
+    const key = `flag_${picture}`;
+    if (!this.flagArt.has(key)) {
+      const source = this.textures.get(picture).getSourceImage() as HTMLImageElement;
+      const sx = Math.round(fx.x * source.width);
+      const sy = Math.round(fx.y * source.height);
+      const canvas = this.textures.createCanvas(key, Math.round(fx.w! * source.width), Math.round(fx.h! * source.height))!;
+      this.flagArt.set(key, { canvas, source, sx, sy });
+      this.waveFlag(key, 0);
+    }
+    return key;
+  }
+
+  /** Redraws the flag a column at a time, so the wave is one smooth curve with no steps in it. */
+  private waveFlag(key: string, time: number): void {
+    const { canvas, source, sx, sy } = this.flagArt.get(key)!;
+    const { width, height, context } = canvas;
+    context.clearRect(0, 0, width, height);
+    for (let x = 0; x < width; x++) {
+      context.drawImage(source, sx + x, sy + flagShift(time, x / width) * width, 1, height, x, 0, 1, height);
+    }
+    canvas.refresh();
   }
 
   /** A building picture's resting size, remembered the first time it is touched. */
@@ -590,7 +732,7 @@ export class WorldScene extends Phaser.Scene {
     });
   }
 
-  private loadManifestImages(): void {
+  private loadManifestImages(): Promise<unknown> {
     const assets = [
       ...Object.values(SPRITE_MANIFEST).map((a) => [a.textureKey, a.url] as const),
       ...Object.entries(WORLD_TEXTURES),
@@ -598,8 +740,12 @@ export class WorldScene extends Phaser.Scene {
     for (const sheet of VILLAGER_SHEETS) this.loadSheet(sheet);
     this.loadSheet(CHOP);
 
-    for (const [key, url] of assets) {
+    const settled = assets.map(([key, url]) => {
       const img = new Image();
+      const done = new Promise((resolve) => {
+        img.addEventListener('load', resolve);
+        img.addEventListener('error', resolve);
+      });
       img.onload = () => {
         if (!this.sys || !this.sys.isActive() || !this.textures) return;
         if (this.textures.exists(key)) {
@@ -621,7 +767,9 @@ export class WorldScene extends Phaser.Scene {
         }
       };
       img.src = url;
-    }
+      return done;
+    });
+    return Promise.all(settled);
   }
 
   private loadSheet(sheet: VillagerSheet): void {
@@ -798,7 +946,7 @@ export class WorldScene extends Phaser.Scene {
         this.lifted = false;
         const below = this.buildingOn(under);
         // press and hold picks a thing up, ready to be dragged
-        if (below && !this.carrying) {
+        if (below && !this.carrying && !this.soilOnly()) {
           this.holding = window.setTimeout(() => {
             const now = useGameStore.getState();
             if (!pointer.isDown || this.dragDistance > 8 || !now.build) return;
@@ -840,6 +988,7 @@ export class WorldScene extends Phaser.Scene {
       if (this.paint && pointer.isDown) {
         if (this.paint === 'haul') this.haulUnder(pointer);
         else if (this.paint === 'road') this.layRoad(pointer);
+        else if (this.paint === 'sow') this.sowField(pointer);
         else this.paintField(pointer);
       }
 
@@ -893,6 +1042,7 @@ export class WorldScene extends Phaser.Scene {
       const worldPoint = cam.getWorldPoint(pointer.x, pointer.y);
       const ui = useGameStore.getState();
       const busy = Boolean(ui.movingInstanceId || ui.placingBuildingId);
+      if (!busy && this.station.tap(worldPoint)) return;
       if (!busy) {
         // the middle of a field is the field's own, even where a bubble of the field in front hangs over it
         const centred = this.state().world.buildings.find((b) => {
@@ -1021,14 +1171,21 @@ export class WorldScene extends Phaser.Scene {
   /** A press on a ripe field harvests; on an empty one it plants the chosen crop. */
   private startPaint(pointer: Phaser.Input.Pointer): boolean {
     const ui = useGameStore.getState();
-    if (ui.placingBuildingId === 'road' && !ui.movingInstanceId) {
-      // a road is drawn: every tile the finger crosses is laid
+    if (ui.placingBuildingId && (isSurface(ui.placingBuildingId) || ui.placingBuildingId === 'sawah') && !ui.movingInstanceId) {
+      // a road, a river or rice fields are drawn: every tile the finger crosses is laid
       this.paint = 'road';
       this.dragDistance = 0;
       this.layRoad(pointer);
       return true;
     }
     if (ui.placingBuildingId) return false;
+    if (ui.sowing) {
+      // sown like a road is laid: every empty field the finger crosses
+      this.paint = 'sow';
+      this.dragDistance = 0;
+      this.sowField(pointer);
+      return true;
+    }
     // a press on felled logs hauls them, and every other pile the finger then crosses
     if (!ui.movingInstanceId && this.haulUnder(pointer)) {
       this.paint = 'haul';
@@ -1060,9 +1217,20 @@ export class WorldScene extends Phaser.Scene {
     const at = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
     const tile = screenToTile(at.x, at.y);
     const terrain = this.state().world.terrain[tile.y]?.[tile.x];
-    if (terrain === undefined || terrain === 'road') return;
-    const placed = this.controller.dispatch({ type: 'PLACE_BUILDING', definitionId: 'road', originX: tile.x, originY: tile.y, timestampMs: Date.now() });
+    const kind = useGameStore.getState().placingBuildingId;
+    // tiles already laid are passed over quietly
+    if (!kind || terrain === undefined || isRoad(terrain) || (kind === 'river' && terrain === 'river')) return;
+    if (kind === 'sawah' && this.buildingOn(tile)) return;
+    const placed = this.controller.dispatch({ type: 'PLACE_BUILDING', definitionId: kind, originX: tile.x, originY: tile.y, timestampMs: Date.now() });
     useGameStore.getState().setLastError(placed.ok ? null : (placed.error ?? null));
+  }
+
+  private sowField(pointer: Phaser.Input.Pointer): void {
+    const plot = this.fieldUnder(pointer);
+    const ui = useGameStore.getState();
+    if (plot?.status !== 'EMPTY' || !ui.sowing) return;
+    const sown = this.controller.dispatch({ type: 'PLANT_CROP', buildingInstanceId: plot.buildingInstanceId, cropId: ui.sowing, timestampMs: Date.now(), compost: ui.useCompost });
+    ui.setLastError(sown.ok ? null : (sown.error ?? null));
   }
 
   private paintField(pointer: Phaser.Input.Pointer): void {
@@ -1113,7 +1281,8 @@ export class WorldScene extends Phaser.Scene {
         const key =
           terrain === 'grass'
             ? `ground_grass_${(x + y) % 2 === 0 ? 'b' : 'a'}`
-            : `ground_${terrain}`;
+            : // a bridge stands over the river it crosses
+              `ground_${terrain === 'bridge' ? 'river' : terrain}`;
         // the map's water rows are the island's beach, drawn with the island
         if (terrain === 'water' || !this.textures.exists(key)) continue;
 
@@ -1130,6 +1299,27 @@ export class WorldScene extends Phaser.Scene {
           .setTexture(key)
           .setDisplaySize(DEFAULT_TILE_WIDTH + 2, DEFAULT_TILE_HEIGHT + 1)
           .setTint(world.unlockedCells[y][x] ? 0xffffff : 0x8aa978);
+      }
+    }
+    this.drawWater(world);
+  }
+
+  /** The river's banks and its bridges, drawn over the flat tiles to give them height. */
+  private drawWater(world: WorldState): void {
+    for (const art of this.waterArt) art.destroy();
+    const ground = this.add.graphics();
+    this.terrainLayer.add(ground);
+    this.waterArt = [ground];
+    for (let y = 0; y < world.height; y++) {
+      for (let x = 0; x < world.width; x++) {
+        const terrain = world.terrain[y][x];
+        if (terrain !== 'river' && terrain !== 'bridge') continue;
+        const shape = waterShape(world.terrain, x, y);
+        drawBanks(ground, x, y, shape);
+        if (!shape.bridge) continue;
+        const rail = this.add.graphics().setDepth(DEPTH.standing + x + y + 1.9);
+        this.waterArt.push(rail);
+        drawBridge(ground, rail, x, y, shape.bridge);
       }
     }
   }
@@ -1150,7 +1340,7 @@ export class WorldScene extends Phaser.Scene {
     // a patch being logged shows its woodcutter and stumps instead of trees
     const busy = new Set(logging.map((job) => job.patch));
     this.forest = forestSpots(world, orderSeed)
-      .filter((spot) => loaded.includes(spot.tree) && !busy.has(patchKey(spot.x >> 1, spot.y >> 1)))
+      .filter((spot) => loaded.includes(spot.tree) && !hidesTunnel(spot.x, spot.y) && !busy.has(patchKey(spot.x >> 1, spot.y >> 1)))
       .map((spot) => {
         const pos = gridToScreen(spot.x + 0.5 + spot.dx, spot.y + 0.5 + spot.dy);
         const clump = spot.tree.startsWith('world_');
@@ -1162,7 +1352,7 @@ export class WorldScene extends Phaser.Scene {
           .setOrigin(0.5, originY)
           .setDisplaySize(width * spot.scale, height * spot.scale)
           // two greens so the canopy has depth
-          .setTint(noise(spot.x, spot.y, 16) > 0.5 ? 0xc4d9b4 : 0x9fbd93)
+          .setTint(noise(spot.x, spot.y, 16) > 0.5 ? 0xffffff : 0xe4efd8)
           .setDepth(DEPTH.standing + spot.x + spot.y + 1);
       });
   }
@@ -1174,6 +1364,11 @@ export class WorldScene extends Phaser.Scene {
     const g = this.add.graphics();
     this.keep(g, 2);
     world.unlockedCells.forEach((row, y) => row.forEach((open, x) => open && this.drawIsoTile(g, x, y, 0xffffff, 0, 0xfff9ea)));
+    for (const key of useGameStore.getState().soilPick) {
+      const [x, y] = key.split(',').map(Number);
+      // a tile already turned to grass by the draft is no longer marked
+      if (world.terrain[y]?.[x] === 'fertile') this.drawIsoTile(g, x, y, 0x3d8ad1, 0.6);
+    }
     for (const b of world.buildings) {
       const picked = b.instanceId === buildPick || Boolean(buildGroup?.includes(b.instanceId));
       for (let dy = 0; dy < b.footprint.height; dy++) {
@@ -1194,14 +1389,25 @@ export class WorldScene extends Phaser.Scene {
     return Boolean(b && (b.instanceId === buildPick || buildGroup?.includes(b.instanceId)));
   }
 
+  /** Before Arrange opens, its screen is there for soil alone: buildings stay where they are. */
+  private soilOnly(): boolean {
+    return this.state().level < ECONOMY.buildMode.level;
+  }
+
   /** A tap in build mode: put down what is picked, or pick up what is there. */
   private tapInBuild(point: { x: number; y: number }): void {
     const ui = useGameStore.getState();
     const town = this.state();
     const tile = screenToTile(point.x, point.y);
     const on = this.buildingOn(tile);
+    if (this.soilOnly()) {
+      if (isBareSoil(town, tile.x, tile.y)) ui.toggleSoil([`${tile.x},${tile.y}`]);
+      return;
+    }
     if (ui.buildGroup) {
       const id = (on ?? (ui.buildGroup.length ? undefined : this.buildingSeenAt(point)))?.instanceId;
+      // with no building picked, a tap on bare soil marks it; checked first so a tall neighbour cannot take the tap
+      if (!on && !ui.buildGroup.length && isBareSoil(town, tile.x, tile.y)) return ui.toggleSoil([`${tile.x},${tile.y}`]);
       if (id) return ui.setBuildGroup(ui.buildGroup.includes(id) ? ui.buildGroup.filter((x) => x !== id) : [...ui.buildGroup, id]);
     } else {
       const picked = town.world.buildings.some((b) => b.instanceId === ui.buildPick) || town.stored.some((x) => x.building.instanceId === ui.buildPick);
@@ -1230,6 +1436,13 @@ export class WorldScene extends Phaser.Scene {
     const boxed = this.state().world.buildings.filter(
       (b) => b.originX <= x1 && b.originX + b.footprint.width > x0 && b.originY <= y1 && b.originY + b.footprint.height > y0,
     );
+    // a box takes buildings; one over open ground, with none picked yet, takes the soil instead
+    if (this.soilOnly() || (!ui.buildGroup?.length && (ui.soilPick.length || !boxed.length))) {
+      const soil: string[] = [];
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (isBareSoil(this.state(), x, y)) soil.push(`${x},${y}`);
+      if (soil.length) ui.toggleSoil(soil);
+      return;
+    }
     ui.setBuildGroup([...new Set([...(ui.buildGroup ?? []), ...boxed.map((b) => b.instanceId)])]);
   }
 
@@ -1243,7 +1456,7 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
     ui.setBuild(res.draft);
-    if (!ui.reducedMotion) this.settleDown(step.type === 'MOVE_GROUP' ? step.buildingInstanceIds : [step.buildingInstanceId]);
+    if (!ui.reducedMotion) this.settleDown(step.type === 'MOVE_GROUP' ? step.buildingInstanceIds : 'buildingInstanceId' in step ? [step.buildingInstanceId] : []);
     // a group stays selected, to be nudged again
     if (step.type !== 'MOVE_GROUP') ui.pickInBuild(null);
   }
@@ -1270,6 +1483,8 @@ export class WorldScene extends Phaser.Scene {
     this.signs = [];
     this.pictures = [];
     this.wheels = [];
+    this.pieces = [];
+    this.flags = [];
     this.choppers = [];
     this.lively = [];
     const state = this.state();
@@ -1402,12 +1617,11 @@ export class WorldScene extends Phaser.Scene {
         // a building or a tree standing in front hides the light behind it
         const inFront = (other: Phaser.GameObjects.GameObject) => other instanceof Phaser.GameObjects.Image && other.depth > sprite.depth && this.covers(other, x, y);
         if (this.pictures.some((p) => inFront(p.sprite)) || this.forest.some(inFront)) continue;
-        const halo = light.kind === 'lamp' ? Math.max(30, sprite.displayWidth * light.spread) : sprite.displayWidth * 0.14;
-        this.keep(this.add.image(x, y, 'kk_glow').setDisplaySize(halo, halo).setBlendMode(Phaser.BlendModes.ADD), DEPTH.glow);
-        if (light.kind === 'window') {
-          const w = Math.max(3, sprite.displayWidth * 0.035);
-          this.keep(this.add.rectangle(x, y, w, w * 1.3, 0xffd98a, 0.85).setStrokeStyle(1, 0x7a4a1e, 0.8), DEPTH.glow);
-        } else {
+        // a window is only a glow over the painted one; no shape of its own
+        const window = light.kind === 'window';
+        const halo = window ? sprite.displayWidth * 0.11 : Math.max(30, sprite.displayWidth * light.spread);
+        this.keep(this.add.image(x, y, window ? 'kk_window' : 'kk_glow').setDisplaySize(halo, halo).setBlendMode(Phaser.BlendModes.ADD), DEPTH.glow);
+        if (!window) {
           // a small bright core: larger reads as a floating ball
           this.keep(this.add.circle(x, y, Math.min(3, Math.max(1.5, sprite.displayWidth * 0.06)), 0xfff1b8, 0.85), DEPTH.glow);
         }
@@ -1568,7 +1782,7 @@ export class WorldScene extends Phaser.Scene {
 
     // Roads lie flat under everything; anything else sorts by the middle of its footprint.
     const depth =
-      b.definitionId === 'road'
+      isSurface(b.definitionId)
         ? 1
         : DEPTH.standing + b.originX + b.originY + (b.footprint.width + b.footprint.height) / 2;
     if (manifest && this.textures.exists(manifest.textureKey)) {
@@ -1583,7 +1797,8 @@ export class WorldScene extends Phaser.Scene {
       // picked up in build mode: lifted off its plot
       if (useGameStore.getState().build && this.isPicked(b)) sprite.y -= LIFT_PX;
       if (b.definitionId !== 'sawah') this.pictures.push({ sprite, id: b.instanceId });
-      if (b.definitionId === 'penggilingan' && !site && !useGameStore.getState().reducedMotion && this.textures.exists('fx_mill_wheel')) this.addWheel(b.instanceId, sprite, !!b.flipped, depth);
+      if (MILL_WHEELS[sprite.texture.key] && !site && !useGameStore.getState().reducedMotion && this.textures.exists(`fx_wheel_${sprite.texture.key}_front`)) this.addWheel(b.instanceId, sprite, !!b.flipped, depth);
+      if (!site && !useGameStore.getState().reducedMotion) this.addEffects(b.instanceId, sprite, !!b.flipped, depth);
       if (!site) this.drawCritters(b, center, depth);
       if (!site && LIVING_LANDMARKS[b.definitionId]) this.drawLively(LIVING_LANDMARKS[b.definitionId], center, depth, !!b.flipped, footprintScale(manifest.footprint, b.footprint));
     }
@@ -1693,12 +1908,12 @@ export class WorldScene extends Phaser.Scene {
       return { sprite, sheet };
     });
     let boat: Phaser.GameObjects.Image | undefined;
-    if (this.textures.exists(life.boat.art)) {
+    if (life.boat && this.textures.exists(life.boat.art)) {
       boat = this.add.image(center.x, center.y, life.boat.art);
       boat.setScale(life.boat.width / boat.width);
       this.keep(boat, depth + 0.1);
     }
-    if (this.textures.exists(life.front)) this.addWorldSprite(life.front, center.x, center.y, depth + 0.4, scale, flipped);
+    if (life.front && this.textures.exists(life.front)) this.addWorldSprite(life.front, center.x, center.y, depth + 0.4, scale, flipped);
     this.lively.push({ life, center, flipped, walkers, boat });
     this.moveLively(this.time.now);
   }
@@ -1715,7 +1930,7 @@ export class WorldScene extends Phaser.Scene {
         if (sprite.texture.key !== sheet.key) sprite.setTexture(sheet.key, 1).setDisplaySize(sheet.width, sheet.height);
         sprite.setFrame(walkFrame(at.tiles, !still, ECONOMY.villagers.framesPerTile, 4));
       });
-      if (boat) {
+      if (boat && life.boat) {
         const at = boatPose(life.boat, now, flipped);
         boat.setPosition(center.x + at.x, center.y + at.y).setAlpha(at.alpha).setFlipX(at.facingLeft);
       }

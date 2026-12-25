@@ -10,6 +10,9 @@ export interface GameUiStore {
   selectedTile: GridCoord | null;
   selectedBuildingInstanceId: string | null;
   placingBuildingId: string | null;
+  /** The crop being sown by dragging over fields; null outside that mode. */
+  sowing: string | null;
+  startSowing: (cropId: string) => void;
   /** Set while relocating an existing building; placingBuildingId then names its type. */
   movingInstanceId: string | null;
   startMoving: (instanceId: string, definitionId: string) => void;
@@ -17,6 +20,12 @@ export interface GameUiStore {
   inventoryOpen: boolean;
   ordersOpen: boolean;
   cloudOpen: boolean;
+  /** Not signed in: no Kepeng is earned from playing. */
+  guest: boolean;
+  setGuest: (guest: boolean) => void;
+  /** Another device is playing this account; only a reload takes it back. */
+  elsewhere: boolean;
+  setElsewhere: () => void;
   settingsOpen: boolean;
   reducedMotion: boolean;
   /** Opt-in notices while the game is in the background. */
@@ -26,6 +35,9 @@ export interface GameUiStore {
   buildPick: string | null;
   /** The selection while moving many; null when moving one at a time. */
   buildGroup: string[] | null;
+  /** Bare soil tiles picked in "select many", as "x,y". */
+  soilPick: string[];
+  toggleSoil: (keys: string[]) => void;
   /** The tile under the finger or the keyboard's cursor in build mode. */
   buildCursor: { x: number; y: number } | null;
   setBuildGroup: (group: string[] | null) => void;
@@ -100,11 +112,18 @@ export const useGameStore = create<GameUiStore>((set, get) => ({
   selectedTile: null,
   selectedBuildingInstanceId: null,
   placingBuildingId: null,
+  sowing: null,
+  startSowing: (sowing) => {
+    get().cancelPlacing();
+    get().closePanels();
+    set({ sowing });
+  },
   movingInstanceId: null,
   startMoving: (movingInstanceId, placingBuildingId) =>
     set({
       movingInstanceId,
       placingBuildingId,
+      sowing: null,
       selectedBuildingInstanceId: null,
       lastError: null,
     }),
@@ -132,18 +151,24 @@ export const useGameStore = create<GameUiStore>((set, get) => ({
   enterBuild: () => {
     get().cancelPlacing();
     get().closePanels();
-    set({ build: openDraft(), buildPick: null, buildGroup: null, buildCursor: null, removedAt: null });
+    set({ build: openDraft(), buildPick: null, buildGroup: null, soilPick: [], buildCursor: null, removedAt: null });
   },
   setBuild: (build) => set({ build }),
   pickInBuild: (buildPick) => set({ buildPick, lastError: null }),
   buildGroup: null,
+  soilPick: [],
+  // one tile flips; a box of them only adds
+  toggleSoil: (keys) => set(({ soilPick }) => ({
+    soilPick: keys.length === 1 && soilPick.includes(keys[0]) ? soilPick.filter((k) => k !== keys[0]) : [...new Set([...soilPick, ...keys])],
+    lastError: null,
+  })),
   buildCursor: null,
-  setBuildGroup: (buildGroup) => set({ buildGroup, buildPick: null, lastError: null }),
+  setBuildGroup: (buildGroup) => set({ buildGroup, soilPick: [], buildPick: null, lastError: null }),
   setBuildCursor: (cursor) => {
     const now = get().buildCursor;
     if (now?.x !== cursor?.x || now?.y !== cursor?.y) set({ buildCursor: cursor });
   },
-  leaveBuild: () => set({ build: null, buildPick: null, buildGroup: null, buildCursor: null, lastError: null }),
+  leaveBuild: () => set({ build: null, buildPick: null, buildGroup: null, soilPick: [], buildCursor: null, lastError: null }),
   undoKind: 'remove',
   reminders: false,
   toggleReminders: async () => {
@@ -156,6 +181,10 @@ export const useGameStore = create<GameUiStore>((set, get) => ({
   dispatch: null,
   setDispatch: (dispatch) => set({ dispatch }),
   setSnapshot: (snapshot) => set({ snapshot }),
+  guest: false,
+  setGuest: (guest) => set({ guest }),
+  elsewhere: false,
+  setElsewhere: () => set({ elsewhere: true }),
   setSelectedTile: (selectedTile, selectedBuildingInstanceId) =>
     set({
       selectedTile,
@@ -168,6 +197,7 @@ export const useGameStore = create<GameUiStore>((set, get) => ({
   startPlacing: (definitionId) =>
     set({
       placingBuildingId: definitionId,
+      sowing: null,
       movingInstanceId: null,
       townOpen: false,
       buildMenuOpen: false,
@@ -178,7 +208,7 @@ export const useGameStore = create<GameUiStore>((set, get) => ({
       selectedBuildingInstanceId: null,
       lastError: null,
     }),
-  cancelPlacing: () => set({ placingBuildingId: null, movingInstanceId: null, lastError: null }),
+  cancelPlacing: () => set({ sowing: null, placingBuildingId: null, movingInstanceId: null, lastError: null }),
   toggleBuildMenu: () =>
     set((s) => ({
       buildMenuOpen: !s.buildMenuOpen,

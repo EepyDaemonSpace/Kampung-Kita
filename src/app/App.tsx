@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as Phaser from 'phaser';
+import { Analytics } from '@vercel/analytics/react';
 import { GameController } from '@/application/controllers/gameController';
 import {
   advanceSimulation,
@@ -11,7 +12,8 @@ import { soundEngine, soundFor } from '@/game/audio/soundEngine';
 import { PIXEL_RATIO } from '@/game/rendering/pixelRatio';
 import { WorldScene } from '@/game/scenes/WorldScene';
 import { IndexedDbSaveAdapter } from '@/persistence/indexeddb/idbSaveAdapter';
-import { cloudSync } from '@/app/cloud';
+import { cloudAdapter, cloudSync } from '@/app/cloud';
+import { TownSync } from '@/application/townSync';
 import { createSavePayload, type SavePayload } from '@/persistence/migrations/saveSchema';
 import { SaveManager } from '@/persistence/save-manager/saveManager';
 import { MainHud } from '@/ui/hud/MainHud';
@@ -28,13 +30,21 @@ import { ContextualPanel } from '@/ui/panels/ContextualPanel';
 import { InventoryPanel } from '@/ui/panels/InventoryPanel';
 import { LoggingPanel } from '@/ui/panels/LoggingPanel';
 import { OfflineSummaryModal } from '@/ui/panels/OfflineSummaryModal';
+import { PlayingElsewhere } from '@/ui/panels/AlreadyOpen';
 import { OrdersPanel } from '@/ui/panels/OrdersPanel';
 import { TownPanel } from '@/ui/panels/TownPanel';
 import { SettingsModal } from '@/ui/panels/SettingsModal';
 import { useGameStore } from '@/ui/stores/useGameStore';
 import { BuildModeBar } from '@/ui/hud/BuildModeBar';
 import { healthyPlay } from '@/app/reminders';
+import { hideSplash } from '@/app/splash';
 import { readyThings } from '@/domain/town/ready';
+
+// only the deployed site counts visits: dev, localhost previews and the single-file build load no script
+const countsVisits =
+  import.meta.env.PROD && location.protocol.startsWith('http') && !['localhost', '127.0.0.1'].includes(location.hostname);
+// the sign-in redirect carries tokens in the address, so only the path is sent
+const pathOnly = <E extends { url: string }>(event: E): E => ({ ...event, url: event.url.split(/[?#]/)[0]! });
 
 export function App(): React.ReactElement {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -61,6 +71,32 @@ export function App(): React.ReactElement {
     // no waiting while developing; tests and every build keep the real timers
     controller.instant = import.meta.env.MODE === 'development';
     const saveManager = new SaveManager(new IndexedDbSaveAdapter());
+    // Kepeng from playing is for accounts: a guest until the stored sign-in says otherwise
+    let userId: string | null = null;
+    const setUser = (id: string | null) => {
+      userId = id;
+      controller.earnsKepeng = id !== null;
+      useGameStore.getState().setGuest(id === null);
+    };
+    setUser(null);
+    const unsubSession = cloudAdapter.onSessionChange(setUser);
+    // ADR-0006, off unless the build asks: 'watch' compares with the server's town, 'on' makes it the real one
+    const serverTown = import.meta.env.VITE_SERVER_TOWN as 'on' | 'watch' | undefined;
+    if (serverTown) controller.instant = false;
+    const townSync =
+      serverTown && cloudAdapter.isConfigured()
+        ? new TownSync({
+            controller,
+            mode: serverTown === 'on' ? 'apply' : 'watch',
+            send: (request) => cloudAdapter.callTown(request),
+            store: localStorage,
+            userId: () => userId,
+            save: () => createSavePayload(controller.getState(), saveManager.getRevision(), Date.now()),
+            notify: (code) => (code === 'PLAYING_ELSEWHERE' ? useGameStore.getState().setElsewhere() : useGameStore.getState().setLastError(code)),
+          })
+        : null;
+    const unsubTown = townSync?.start();
+    const townIsReal = serverTown === 'on';
     const store = useGameStore.getState();
     store.setDispatch((cmd) => controller.dispatch(cmd));
     store.setSnapshot(controller.getState());
@@ -81,9 +117,6 @@ export function App(): React.ReactElement {
           break;
         case 'ORDER_COMPLETED':
           soundEngine.play('motorbike');
-          break;
-        case 'TRAIN_SENT':
-          soundEngine.play('train');
           break;
         case 'LEVEL_UP':
           // the end of the unlock table: a feast, and the road goes on
@@ -188,21 +221,38 @@ export function App(): React.ReactElement {
     const saveEverywhere = () => {
       const now = Date.now();
       void saveManager.saveGame(controller.getState(), now);
-      if (synced && !useGameStore.getState().cloudOpen) void syncOnline(createSavePayload(controller.getState(), saveManager.getRevision() + 1, now));
+      if (synced && !townIsReal && !useGameStore.getState().cloudOpen) void syncOnline(createSavePayload(controller.getState(), saveManager.getRevision() + 1, now));
+      if (synced) void townSync?.flush();
     };
     const onlineSaveTimer = window.setInterval(saveEverywhere, 60_000);
 
     // Hydrate guest save from IndexedDB & apply bounded offline progression
     let disposed = false;
-    void saveManager.loadGame().then((loaded) => {
+    const saveRead = saveManager.loadGame();
+    // the sign-in is read first, so what settles while the town loads is paid to an account
+    const session = cloudAdapter.getSessionUserId().catch(() => null);
+    void Promise.all([saveRead, session]).then(([loaded, user]) => {
       if (disposed) return;
-      void syncOnline(loaded && createSavePayload(loaded.state, loaded.revision, loaded.savedAt)).finally(() => (synced = true));
-      if (!loaded) return;
+      setUser(user);
+      // after the town is on screen, so the server's answer is not written over by the device's save
+      const begin = () => {
+        if (townIsReal) {
+          synced = true;
+          void townSync?.flush();
+          return;
+        }
+        void syncOnline(loaded && createSavePayload(loaded.state, loaded.revision, loaded.savedAt)).finally(() => {
+          synced = true;
+          void townSync?.flush();
+        });
+      };
+      if (!loaded) return begin();
       const { state: caughtUp, summary } = advanceSimulation(
         loaded.state,
         Date.now(),
       );
       controller.dispatch({ type: 'HYDRATE_STATE', state: caughtUp });
+      begin();
       const finished = summary.cropsReady + summary.jobsDone + summary.animalsReady;
       if (summary.elapsedMs >= 10_000 && finished > 0) {
         setOfflineSummary(summary);
@@ -220,14 +270,19 @@ export function App(): React.ReactElement {
     }, 45_000);
 
     const onVisibilityChange = () => {
+      // coming back: find out at once if another device took over
+      if (document.visibilityState === 'visible') void townSync?.flush();
       soundEngine.setHidden(document.visibilityState === 'hidden');
       if (document.visibilityState === 'hidden') {
         saveEverywhere();
       }
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
+    const onOnline = () => void townSync?.flush();
+    window.addEventListener('online', onOnline);
 
-    const scene = new WorldScene(controller);
+    // the splash leaves once both the town and its pictures are here
+    const scene = new WorldScene(controller, () => void saveRead.finally(hideSplash));
     const game = new Phaser.Game({
       type: Phaser.AUTO,
       parent,
@@ -251,6 +306,9 @@ export function App(): React.ReactElement {
     resize.observe(parent);
     return () => {
       disposed = true;
+      unsubSession();
+      unsubTown?.();
+      window.removeEventListener('online', onOnline);
       document.removeEventListener('visibilitychange', onVisibilityChange);
       window.clearInterval(simTimer);
       window.clearInterval(fallbackSaveTimer);
@@ -272,6 +330,7 @@ export function App(): React.ReactElement {
 
   return (
     <>
+      {countsVisits && <Analytics beforeSend={pathOnly} />}
       <div id="phaser-container" ref={containerRef} />
       <div id="ui-overlay">
         {arranging ? <BuildModeBar /> : <MainHud />}
@@ -282,6 +341,7 @@ export function App(): React.ReactElement {
         <ContextualPanel />
         <LoggingPanel />
         <CloudSyncModal />
+        <PlayingElsewhere />
         <SettingsModal />
         <LevelUpModal levelUp={levelUp} onClose={() => setLevelUp(null)} />
         <WelcomeCard />

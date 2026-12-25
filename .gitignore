@@ -8,3 +8,6 @@ test-results/
 .env.local
 .env.*.local
 *.log
+
+# built from src by vite.server.config.ts
+supabase/functions/town/rules.js

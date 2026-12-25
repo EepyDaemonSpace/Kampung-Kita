@@ -1,3 +1,4 @@
+import { wallClock } from '@/shared/calendar';
 import { hasProject } from '@/domain/projects/projects';
 import { ECONOMY, priceOf } from '@/data/balance/economy';
 import { makeableGoods, random } from '@/domain/orders/orders';
@@ -19,8 +20,8 @@ export interface MarketState {
 
 /** The player's local calendar day as yyyymmdd; daily lists roll over at their midnight. */
 export function dayKey(ms: number): number {
-  const d = new Date(ms);
-  return d.getFullYear() * 10_000 + (d.getMonth() + 1) * 100 + d.getDate();
+  const d = wallClock(ms);
+  return d.getUTCFullYear() * 10_000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
 }
 
 /** Writes today's offers once a day; they are stored, so a reload cannot reroll them. */

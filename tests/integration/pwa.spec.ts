@@ -7,6 +7,8 @@ let url: string;
 
 test.beforeAll(async () => {
   test.setTimeout(180_000);
+  // dev.spec leaves 'development' behind in a shared worker, and that build registers no service worker
+  process.env.NODE_ENV = 'production';
   await build({ logLevel: 'error' });
   server = await preview({ logLevel: 'error', preview: { port: 4179 } });
   url = server.resolvedUrls!.local[0];

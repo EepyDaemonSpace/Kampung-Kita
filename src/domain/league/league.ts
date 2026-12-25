@@ -1,4 +1,5 @@
 /** Lomba Desa: a weekly ranking against computer villages (GDD v4 §4.6, §6.7). Pure and deterministic. */
+import { wallClock } from '@/shared/calendar';
 import { ECONOMY } from '@/data/balance/economy';
 import { weekOf } from '@/domain/pacu/pacu';
 import { random } from '@/domain/orders/orders';
@@ -26,7 +27,7 @@ export function rivalScores(seed: number, week: number, tier: number, level: num
 
 /** Where the rivals stand so far this week: they gather their points as the days go by. */
 export function rivalScoresNow(state: GameState): number[] {
-  const day = ((new Date(state.lastSimAt).getDay() + 6) % 7) + 1; // Monday is 1
+  const day = ((wallClock(state.lastSimAt).getUTCDay() + 6) % 7) + 1; // Monday is 1
   return rivalScores(state.orderSeed, state.league.week, state.league.tier, state.level).map((p) => Math.round((p * day) / 7));
 }
 

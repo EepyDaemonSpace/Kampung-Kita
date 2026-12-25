@@ -31,6 +31,7 @@ export function MainHud(): React.ReactElement {
   const {
     snapshot,
     placingBuildingId,
+    sowing,
     lastError,
     locale,
     buildMenuOpen,
@@ -149,8 +150,8 @@ export function MainHud(): React.ReactElement {
               <span className="medal"><Icon name="coin" size={30} /></span>
               <span className="plate">{snapshot?.currency ?? 0}</span>
             </div>
-            <button type="button" className="kk-plaque" data-testid="hud-kepeng" disabled={level < ECONOMY.store.shopLevel} onClick={() => openTown('shop')} aria-label={`${t(locale, 'hud.shop')}: ${snapshot?.kepeng ?? 0} ${t(locale, 'shop.kepeng')}`}>
-              <span className="medal"><Icon name="star" size={30} /></span>
+            <button type="button" className="kk-plaque" data-testid="hud-kepeng" disabled={level < ECONOMY.store.shopLevel} onClick={() => openTown(import.meta.env.MODE === 'development' ? 'topup' : 'shop')} aria-label={`${t(locale, 'hud.shop')}: ${snapshot?.kepeng ?? 0} ${t(locale, 'shop.kepeng')}`}>
+              <span className="medal"><Icon name="kepeng" size={30} /></span>
               <span className="plate">{snapshot?.kepeng ?? 0} <span aria-hidden="true">+</span></span>
             </button>
           </div>
@@ -316,7 +317,7 @@ export function MainHud(): React.ReactElement {
               {claimable(snapshot) > 0 && <span className="kk-badge">{claimable(snapshot)}</span>}
             </button>
           )}
-          {placingBuildingId && (
+          {(placingBuildingId || sowing) && (
             <button type="button" className="brick" data-testid="btn-cancel-place" onClick={cancelPlacing}>
               <Icon name="close" size={30} />
               {t(locale, 'hud.cancel')}

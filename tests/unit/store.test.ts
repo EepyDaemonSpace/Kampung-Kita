@@ -69,3 +69,19 @@ describe('kepeng, earned by playing', () => {
     expect(c.getState().world.buildings.at(-1)!.definitionId.startsWith('deco_')).toBe(false);
   });
 });
+
+describe('pretend top up', () => {
+  it('adds a pack of kepeng on the dev server', () => {
+    const c = start({ kepeng: 1 });
+    c.instant = true;
+    expect(run(c, { type: 'TOP_UP', pack: 1 })).toMatchObject({ ok: true });
+    expect(c.getState().kepeng).toBe(1 + ECONOMY.store.packs[1].kepeng);
+    expect(run(c, { type: 'TOP_UP', pack: 9 })).toMatchObject({ ok: false, error: 'PACK_NOT_FOUND' });
+  });
+
+  it('grants nothing anywhere else', () => {
+    const c = start({ kepeng: 1 });
+    expect(run(c, { type: 'TOP_UP', pack: 1 })).toMatchObject({ ok: false, error: 'TOP_UP_CLOSED' });
+    expect(c.getState().kepeng).toBe(1);
+  });
+});

@@ -17,7 +17,9 @@ import { populationCap } from '@/domain/town/town';
 import { getFootprintCells, isCellOccupied, validatePlacement } from '@/domain/world/placement';
 import type { PlacedBuilding } from '@/domain/world/types';
 import { happiness, mood } from '@/domain/town/happiness';
+import { canUpgrade } from '@/domain/production/upgrade';
 import type { Command, CommandResult, GameController } from '../gameController';
+import { isRoad, isSurface } from '@/domain/world/surfaces';
 
 export function onPlaceBuilding(c: GameController, command: Command<'PLACE_BUILDING'>): CommandResult {
   // a shop decoration is placed only once it has been bought
@@ -63,9 +65,9 @@ export function onPlaceBuilding(c: GameController, command: Command<'PLACE_BUILD
     spent: { koin: cost, materials: plan.materials },
   };
 
-  if (def.id === 'road') {
+  if (isSurface(def.id)) {
     const nextTerrain = c.state.world.terrain.map((row) => [...row]);
-    nextTerrain[command.originY][command.originX] = 'road';
+    nextTerrain[command.originY][command.originX] = nextTerrain[command.originY][command.originX] === 'river' ? 'bridge' : def.id;
   c.state = {
       ...c.state,
       currency: c.state.currency - cost,
@@ -182,9 +184,17 @@ export function onReplaceBuilding(c: GameController, command: Command<'REPLACE_B
   // the new one is bought and built like any other; refused, the old one stays
   c.state = gone.state;
   const placed = onPlaceBuilding(c, { type: 'PLACE_BUILDING', definitionId: def.id, originX: old.originX, originY: old.originY, timestampMs: command.timestampMs });
-  if (!placed.ok) c.state = before;
-  else c.removal = null;
-  return placed;
+  if (!placed.ok || !placed.building) {
+    c.state = before;
+    return placed;
+  }
+  c.removal = null;
+  // a traded-in building's level moves to the new one; a stored building keeps its own
+  if (command.keep || old.level === 1 || !canUpgrade(placed.building)) return placed;
+  const building = { ...placed.building, level: old.level };
+  c.state = { ...c.state, world: { ...c.state.world, buildings: c.state.world.buildings.map((b) => (b.instanceId === building.instanceId ? building : b)) } };
+  c.notifyState();
+  return { ok: true, building };
 }
 
 export function onUpgradeHouse(c: GameController, command: Command<'UPGRADE_HOUSE'>): CommandResult {
@@ -325,31 +335,35 @@ export function onSellMaterial(c: GameController, command: Command<'SELL_MATERIA
   return { ok: true };
 }
 
-/** Fertile ground becomes plain grass; only empty ground can be cleared. */
+/** Fertile ground becomes plain grass, one tile or many; only empty ground can be cleared, and all of them or none. */
 export function onClearSoil(c: GameController, command: Command<'CLEAR_SOIL'>): CommandResult {
-  const { x, y } = command;
-  const built = c.state.world.buildings.some(
-    (b) => x >= b.originX && x < b.originX + b.footprint.width && y >= b.originY && y < b.originY + b.footprint.height,
-  );
-  if (c.state.world.terrain[y]?.[x] !== 'fertile' || built) return { ok: false, error: 'NOT_FERTILE' };
   const terrain = c.state.world.terrain.map((row) => [...row]);
-  // shortcut: a road laid here and lifted again brings the rich soil back; store cleared cells if that matters
-  terrain[y][x] = 'grass';
+  for (const { x, y } of command.cells) {
+    const built = c.state.world.buildings.some(
+      (b) => x >= b.originX && x < b.originX + b.footprint.width && y >= b.originY && y < b.originY + b.footprint.height,
+    );
+    if (terrain[y]?.[x] !== 'fertile' || built) return { ok: false, error: 'NOT_FERTILE' };
+    // shortcut: a road laid here and lifted again brings the rich soil back; store cleared cells if that matters
+    terrain[y][x] = 'grass';
+  }
   c.state = { ...c.state, world: { ...c.state.world, terrain } };
   c.notifyState();
   return { ok: true };
 }
 
 export function onRemoveRoad(c: GameController, command: Command<'REMOVE_ROAD'>): CommandResult {
-  if (c.state.world.terrain[command.y]?.[command.x] !== 'road') return { ok: false, error: 'NOT_A_ROAD' };
+  const laid = c.state.world.terrain[command.y]?.[command.x];
+  if (laid !== 'river' && !isRoad(laid)) return { ok: false, error: 'NOT_A_ROAD' };
   const { px, py } = patchAt(command.x, command.y);
   const camp = ECONOMY.founding.camp / PATCH;
   const terrain = c.state.world.terrain.map((row) => [...row]);
   // rich soil that logging found is still there under the road
-  terrain[command.y][command.x] = (px >= camp || py >= camp) && isFertile(c.state.orderSeed, px, py) ? 'fertile' : 'grass';
+  const ground = (px >= camp || py >= camp) && isFertile(c.state.orderSeed, px, py) ? 'fertile' : 'grass';
+  // a lifted bridge leaves its river; which road built it is not kept, so it pays back as the village road
+  terrain[command.y][command.x] = laid === 'bridge' ? 'river' : ground;
   c.state = {
     ...c.state,
-    currency: c.state.currency + Math.floor(ECONOMY.buildings.road.cost * 0.5),
+    currency: c.state.currency + Math.floor(ECONOMY.buildings[laid !== 'bridge' && isSurface(laid!) ? laid : 'road'].cost * 0.5),
     world: { ...c.state.world, terrain },
   };
   c.notifyState();

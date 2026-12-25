@@ -25,7 +25,7 @@ import type { GameCommand } from '@/application/controllers/gameController';
 
 /** The login gift, the day's and week's missions and the streak (GDD v4 §4.5). */
 export function MissionsSection(): React.ReactElement | null {
-  const { snapshot, locale, dispatch, setLastError, openTown } = useGameStore();
+  const { snapshot, locale, dispatch, setLastError, openTown, guest } = useGameStore();
   if (!snapshot || !dispatch) return null;
   const run = (cmd: GameCommand) => {
     const res = dispatch(cmd);
@@ -91,7 +91,7 @@ export function MissionsSection(): React.ReactElement | null {
                       <Icon name="jamu" size={16} />×{d.gift.jamu}
                     </span>
                   )}
-                  {d.gift.kepeng > 0 && <span className="kepeng">◆{d.gift.kepeng}</span>}
+                  {d.gift.kepeng > 0 && !guest && <span className="kepeng"><Icon name="kepeng" size={14} />{d.gift.kepeng}</span>}
                 </span>
               </div>
             ))}

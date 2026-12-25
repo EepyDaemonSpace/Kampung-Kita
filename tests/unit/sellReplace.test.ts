@@ -58,6 +58,38 @@ describe('selling and replacing (GDD v4 §4.11)', () => {
     expect(c.getState().currency).toBe(before - cost('bengkel_bangunan'));
   });
 
+  it('keeps the level on the new one, and cancelling its site still returns everything paid', () => {
+    const start = town();
+    start.world.buildings = start.world.buildings.map((b) => (b.instanceId === MILL ? { ...b, level: 3 } : b));
+    const c = new GameController(start);
+    expect(replace(c, 'bengkel_bangunan').ok).toBe(true);
+    const paid = c.getState();
+    const site = paid.world.buildings.find((b) => b.definitionId === 'bengkel_bangunan')!;
+    expect(site.level).toBe(3);
+    expect(c.dispatch({ type: 'REMOVE_BUILDING', buildingInstanceId: site.instanceId }).ok).toBe(true);
+    expect(c.getState().currency).toBe(paid.currency + cost('bengkel_bangunan'));
+  });
+
+  it('leaves the level with the old one when it is stored instead', () => {
+    const start = town();
+    start.world.buildings = start.world.buildings.map((b) => (b.instanceId === MILL ? { ...b, level: 3 } : b));
+    const c = new GameController(start);
+    expect(replace(c, 'bengkel_bangunan', true).ok).toBe(true);
+    expect(c.getState().stored[0].building.level).toBe(3);
+    expect(c.getState().world.buildings.find((b) => b.definitionId === 'bengkel_bangunan')!.level).toBe(1);
+  });
+
+  it('pays only the sell-back for a building that is being upgraded', () => {
+    const start = town();
+    start.materials = { ...start.materials, paku: 9, papan: 9, genteng: 9 };
+    start.world.buildings = start.world.buildings.map((b) => (b.instanceId === MILL ? { ...b, spent: { koin: 1_000, materials: {} } } : b));
+    const c = new GameController(start);
+    expect(c.dispatch({ type: 'UPGRADE_BUILDING', buildingInstanceId: MILL }).ok).toBe(true);
+    const before = c.getState().currency;
+    expect(c.dispatch({ type: 'REMOVE_BUILDING', buildingInstanceId: MILL }).ok).toBe(true);
+    expect(c.getState().currency).toBe(before + Math.floor(cost('pabrik_pakan') / 2));
+  });
+
   it('changes nothing when refused', () => {
     for (const [state, id, error] of [
       [town(), 'kandang_ayam', 'WRONG_KIND'],

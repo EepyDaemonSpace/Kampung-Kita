@@ -1,6 +1,6 @@
 /** Build mode's own screen: what is picked, the tools, the store and Done or Cancel (GDD v4 §4.11). */
 import React, { useEffect, useState } from 'react';
-import { addStep, carryStep, preview, redo, undo, type LayoutStep } from '@/application/layoutDraft';
+import { addStep, carryStep, isBareSoil, preview, redo, undo, type LayoutStep } from '@/application/layoutDraft';
 import { ECONOMY } from '@/data/balance/economy';
 import { STARTER_BUILDINGS } from '@/data/buildings/starterBuildings';
 import { t } from '@/data/localization/strings';
@@ -12,9 +12,11 @@ import { useGameStore } from '@/ui/stores/useGameStore';
 import { Icon } from '@/ui/theme';
 
 export function BuildModeBar(): React.ReactElement | null {
-  const { build, buildPick, buildGroup, buildCursor, setBuildGroup, setBuildCursor, snapshot, locale, dispatch, lastError, setLastError, setBuild, pickInBuild, leaveBuild, setRemovedAt } = useGameStore();
+  const { build, buildPick, buildGroup, soilPick, toggleSoil, buildCursor, setBuildGroup, setBuildCursor, snapshot, locale, dispatch, lastError, setLastError, setBuild, pickInBuild, leaveBuild, setRemovedAt } = useGameStore();
   // selling and replacing each ask once before they happen
   const [asking, setAsking] = useState<'sell' | 'replace' | null>(null);
+  // keeping loses nothing, so selling has to be chosen
+  const [keepOld, setKeepOld] = useState(true);
   const keys = React.useRef<(e: KeyboardEvent) => void>(() => undefined);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => keys.current(e);
@@ -24,6 +26,7 @@ export function BuildModeBar(): React.ReactElement | null {
   if (!build || !snapshot) return null;
 
   const town = preview(snapshot, build);
+  const soilOnly = snapshot.level < ECONOMY.buildMode.level;
   const picked = town.world.buildings.find((b) => b.instanceId === buildPick);
   const kept = town.stored.find((s) => s.building.instanceId === buildPick);
   const name = (definitionId: string) => t(locale, STARTER_BUILDINGS[definitionId]?.nameKey ?? definitionId);
@@ -94,7 +97,8 @@ export function BuildModeBar(): React.ReactElement | null {
         if (run(carry) && carry.type !== 'MOVE_GROUP') pickInBuild(null);
       } else {
         const on = town.world.buildings.find((x) => at.x >= x.originX && at.x < x.originX + x.footprint.width && at.y >= x.originY && at.y < x.originY + x.footprint.height);
-        if (on) pickInBuild(on.instanceId);
+        if (on && !soilOnly) pickInBuild(on.instanceId);
+        else if (buildGroup && !buildGroup.length && isBareSoil(town, at.x, at.y)) toggleSoil([`${at.x},${at.y}`]);
       }
     }
   };
@@ -114,7 +118,7 @@ export function BuildModeBar(): React.ReactElement | null {
             ? t(locale, `error.${lastError}`)
             : tried && !tried.ok
               ? t(locale, `error.${tried.error}`)
-              : t(locale, picked || kept || buildGroup?.length ? 'build.hint.place' : buildGroup ? 'build.hint.many' : 'build.hint.pick')}
+              : t(locale, picked || kept || buildGroup?.length ? 'build.hint.place' : soilPick.length ? 'build.hint.soil' : buildGroup ? 'build.hint.many' : 'build.hint.pick')}
         </span>
         {hint && <span data-testid="build-near">{hint}</span>}
       </div>
@@ -129,15 +133,24 @@ export function BuildModeBar(): React.ReactElement | null {
         )}
         {picked && asking === 'replace' && (
           <div className="kk-build-row">
+            {[true, false].map((keep) => (
+              <button key={String(keep)} type="button" className="kk-btn" aria-pressed={keepOld === keep} data-testid={keep ? 'swap-keep' : 'swap-sell'} onClick={() => setKeepOld(keep)}>
+                {t(locale, keep ? 'build.swap_keep' : 'build.swap_sell')}
+              </button>
+            ))}
+          </div>
+        )}
+        {picked && asking === 'replace' && (
+          <div className="kk-build-row">
             {swaps.map((d) => (
               <button
                 key={d.id}
                 type="button"
                 className="kk-btn"
-                data-testid={`swap-${d.id}`}
-                onClick={() => run({ type: 'REPLACE_BUILDING', buildingInstanceId: picked.instanceId, definitionId: d.id, keep: false, timestampMs: snapshot.lastSimAt }) && pickInBuild(null)}
+                data-testid={`swap-to-${d.id}`}
+                onClick={() => run({ type: 'REPLACE_BUILDING', buildingInstanceId: picked.instanceId, definitionId: d.id, keep: keepOld, timestampMs: snapshot.lastSimAt }) && pickInBuild(null)}
               >
-                {name(d.id)} <Icon name="coin" /> {Math.max(0, d.cost - Math.floor(STARTER_BUILDINGS[picked.definitionId].cost * ECONOMY.buildMode.tradeIn))}
+                {name(d.id)} <Icon name="coin" /> {keepOld ? d.cost : Math.max(0, d.cost - Math.floor(STARTER_BUILDINGS[picked.definitionId].cost * ECONOMY.buildMode.tradeIn))}
               </button>
             ))}
           </div>
@@ -152,11 +165,28 @@ export function BuildModeBar(): React.ReactElement | null {
             ))}
           </div>
         )}
+        {soilPick.length > 0 && (
+          <div className="kk-build-row">
+            <button
+              type="button"
+              className="kk-btn leaf"
+              data-testid="btn-clear-soil-many"
+              onClick={() => {
+                const cells = soilPick.map((key) => key.split(',').map(Number)).map(([x, y]) => ({ x, y }));
+                if (run({ type: 'CLEAR_SOIL', cells })) setBuildGroup([]);
+              }}
+            >
+              {t(locale, 'soil.fertile.clear')} ({soilPick.length})
+            </button>
+          </div>
+        )}
         <div className="kk-build-row">
-          <button type="button" className="kk-btn" data-testid="btn-many" aria-pressed={buildGroup !== null} onClick={() => setBuildGroup(buildGroup ? null : [])}>
-            {t(locale, 'build.many')}
-            {buildGroup?.length ? ` (${buildGroup.length})` : ''}
-          </button>
+          {!soilOnly && (
+            <button type="button" className="kk-btn" data-testid="btn-many" aria-pressed={buildGroup !== null} onClick={() => setBuildGroup(buildGroup ? null : [])}>
+              {t(locale, 'build.many')}
+              {buildGroup?.length ? ` (${buildGroup.length})` : ''}
+            </button>
+          )}
           {tool('btn-build-undo', 'action.undo', () => setBuild(undo(build)), build.steps.length <= build.fixed)}
           {tool('btn-build-redo', 'build.redo', () => setBuild(redo(build)), build.future.length === 0)}
           {tool('btn-build-cancel', 'hud.cancel', leaveBuild)}

@@ -44,12 +44,20 @@ async function openTown(page: Page, materials: Record<string, number> = {}, patc
   );
   await page.goto(URL);
   await expect(page.getByTestId('hud-level')).toContainText(String(save.state.level), { timeout: 40_000 }); // drawn in software, loading is slow
+  await expect(page.locator('#splash')).toHaveCount(0, { timeout: 40_000 }); // it covers the map until the art is in
   await page.waitForTimeout(1000);
   // the long absence shows a summary first
   const summary = page.getByTestId('btn-offline-ok');
   if (await summary.isVisible()) await summary.click();
   return errors;
 }
+
+/**
+ * Presses and drags at once. Waiting for the press to be answered can take over 350 ms here (drawn in software),
+ * which the game rightly reads as press-and-hold: it picks up the one field instead of drawing a box.
+ */
+const boxDrag = (page: Page, to: { x: number; y: number }) =>
+  Promise.all([page.mouse.down(), page.mouse.move(to.x, to.y, { steps: 8 })]);
 
 const storedInSave = (page: Page) =>
   page.evaluate(
@@ -103,6 +111,7 @@ for (const [name, width, height] of [['phone', 390, 844], ['desktop', 1280, 800]
     // drawn in software the save can take seconds, so wait for what is written, not for a fixed time
     await expect.poll(() => storedInSave(page), { timeout: 30_000 }).toBe(1);
     await page.reload();
+    await expect(page.locator('#splash')).toHaveCount(0, { timeout: 40_000 });
     await page.getByTestId('btn-arrange').click();
     await page.waitForTimeout(1000);
     await expect(page.getByTestId('stored-bldg_9')).toBeVisible();
@@ -129,8 +138,7 @@ test('@boot build mode: a box of fields moves as one, and the keys work', async 
   const to = await tile(page, 3, 2);
   await page.mouse.move(from.x, from.y - 40);
   await page.mouse.move(from.x, from.y);
-  await page.mouse.down();
-  await page.mouse.move(to.x, to.y, { steps: 8 });
+  await boxDrag(page, to);
   await page.mouse.up();
   // the press began on a field that was not yet picked, so it drew a box
   await expect(page.getByTestId('btn-many')).toContainText('(6)');
@@ -194,8 +202,7 @@ test('@boot build mode: eleven things rearranged are where they were left after 
   const a = await tile(page, 1, 1);
   const b = await tile(page, 3, 2);
   await page.mouse.move(a.x, a.y);
-  await page.mouse.down();
-  await page.mouse.move(b.x, b.y, { steps: 8 });
+  await boxDrag(page, b);
   await page.mouse.up();
   await expect(page.getByTestId('btn-many')).toContainText('(6)');
   await click(1, 3);
@@ -222,13 +229,27 @@ test('@boot build mode: eleven things rearranged are where they were left after 
   };
   await expect.poll(() => layoutInSave(page), { timeout: 30_000 }).toMatchObject(want);
   await page.reload();
+  await expect(page.locator('#splash')).toHaveCount(0, { timeout: 40_000 });
   await page.getByTestId('btn-arrange').click();
   await expect.poll(() => layoutInSave(page)).toMatchObject(want);
 
   // the rice mill for another workshop, then sell the lamp
   await click(1, 6);
   await page.getByTestId('btn-replace').click();
-  await page.locator('[data-testid^="swap-"]').first().click();
+  // keeping is the default; selling has to be chosen
+  await expect(page.getByTestId('swap-keep')).toHaveAttribute('aria-pressed', 'true');
+  const swap = page.locator('[data-testid^="swap-to-"]').first();
+  await page.screenshot({ path: `${SHOTS}/desktop-replace.png` });
+  // the same menu fits a phone; the list of buildings scrolls in its own row
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const id of ['swap-keep', 'swap-sell', 'btn-build-cancel', 'btn-build-done']) await expect(page.getByTestId(id)).toBeInViewport();
+  await page.screenshot({ path: `${SHOTS}/phone-replace.png` });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.getByTestId('swap-sell').click();
+  await expect(page.getByTestId('swap-sell')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTestId('swap-keep').click();
+  await swap.click();
+  await expect(page.getByTestId('stored-bldg_9')).toBeVisible();
   await click(4, 8);
   await page.getByTestId('btn-sell').click();
   await page.getByTestId('btn-sell').click();

@@ -59,7 +59,9 @@ export function goodName(locale: Locale, id: string): string {
 }
 
 /** What an action pays: a picture and a number for each. */
-export function Reward({ koin, xp, kepeng, jamu }: { koin?: number; xp?: number; kepeng?: number; jamu?: number }): React.ReactElement {
+export function Reward({ koin, xp, kepeng, jamu, purse }: { koin?: number; xp?: number; kepeng?: number; jamu?: number; purse?: boolean }): React.ReactElement {
+  // a guest earns no Kepeng, so no reward promises it; their purse still shows
+  const hidden = useGameStore((s) => s.guest) && !purse;
   return (
     <span className="kk-reward">
       {koin ? (
@@ -74,9 +76,9 @@ export function Reward({ koin, xp, kepeng, jamu }: { koin?: number; xp?: number;
           {xp}
         </span>
       ) : null}
-      {kepeng ? (
+      {kepeng && !hidden ? (
         <span className="kepeng">
-          <b aria-hidden="true">◆</b>
+          <Icon name="kepeng" size={20} />
           {kepeng}
         </span>
       ) : null}

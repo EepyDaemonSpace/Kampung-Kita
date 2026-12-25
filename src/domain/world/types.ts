@@ -1,4 +1,4 @@
-export type TerrainType = 'grass' | 'fertile' | 'road' | 'water';
+export type TerrainType = 'grass' | 'fertile' | 'water' | 'river' | 'bridge' | 'road' | 'road_dirt' | 'road_plank' | 'road_stone' | 'road_paving' | 'road_asphalt';
 
 export type BuildingCategory =
   | 'residential'

@@ -6,6 +6,7 @@ import hallArt from '@/assets/gen/bldg_civic_hall.webp';
 import boatArt from '@/assets/gen/icon_lele.webp';
 import checkArt from '@/assets/gen/hud_check.webp';
 import starArt from '@/assets/gen/hud_star.webp';
+import kepengArt from '@/assets/gen/hud_kepeng.webp';
 import lockArt from '@/assets/gen/hud_lock.webp';
 import { PORTRAITS } from '@/data/assets/itemIcons';
 import { unlockNameKey } from '@/data/localization/unlockNames';
@@ -36,6 +37,7 @@ import { CelebrationSection } from '@/ui/panels/CelebrationSection';
 import { RegionSection } from '@/ui/panels/RegionSection';
 import { activeEvent } from '@/domain/events/events';
 import { ShopSection } from '@/ui/panels/ShopSection';
+import { TopUpSection } from '@/ui/panels/TopUpSection';
 import { NeighboursSection } from '@/ui/panels/NeighboursSection';
 import { ProjectsSection } from '@/ui/panels/ProjectsSection';
 import { Icon, Panel } from '@/ui/theme';
@@ -54,14 +56,15 @@ const CARDS: Record<TownTab, { art: string; level: number }> = {
   tasks: { art: checkArt, level: ECONOMY.login.level },
   league: { art: flagArt, level: ECONOMY.league.level },
   // the first Kepeng arrives with level 2: before that the shop only shows what cannot be bought yet
-  shop: { art: starArt, level: ECONOMY.store.shopLevel },
+  shop: { art: kepengArt, level: ECONOMY.store.shopLevel },
 };
 
 /** The train, the market and today's tasks (GDD v3 §4.6, §4.9, §4.10). */
 export function TownPanel(): React.ReactElement | null {
   const { snapshot, townOpen, locale, dispatch, toggleTown, setLastError, needsView, toggleNeedsView } = useGameStore();
   const { townSection, openTown } = useGameStore();
-  const tab = townSection as TownTab | 'road' | null;
+  // 'road' and 'topup' are pages without a card among the hub's
+  const tab = townSection as TownTab | 'road' | 'topup' | null;
   if (!townOpen || !snapshot || !dispatch) return null;
 
   const run = (cmd: GameCommand) => {
@@ -96,8 +99,8 @@ export function TownPanel(): React.ReactElement | null {
   return (
     <Panel
       testId="town-panel"
-      title={tab === null ? t(locale, 'hud.village') : t(locale, tab === 'road' ? 'road.title' : `town.tab.${tab}`)}
-      art={tab && tab !== 'road' ? CARDS[tab].art : guideArt}
+      title={tab === null ? t(locale, 'hud.village') : t(locale, tab === 'road' ? 'road.title' : tab === 'topup' ? 'shop.topup' : `town.tab.${tab}`)}
+      art={tab === 'topup' ? kepengArt : tab && tab !== 'road' ? CARDS[tab].art : guideArt}
       onClose={toggleTown}
       tabs={
         tab !== null ? (
@@ -193,6 +196,7 @@ export function TownPanel(): React.ReactElement | null {
           <ShopSection />
         </>
       )}
+      {tab === 'topup' && <TopUpSection />}
       {tab === 'league' && <LeagueSection />}
       {tab === 'region' && <RegionSection />}
       {tab === 'neighbours' && <NeighboursSection />}

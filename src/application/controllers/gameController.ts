@@ -95,7 +95,7 @@ export type GameCommand =
       type: 'UNDO_REMOVE';
     }
   | { type: 'REMOVE_ROAD'; x: number; y: number }
-  | { type: 'CLEAR_SOIL'; x: number; y: number }
+  | { type: 'CLEAR_SOIL'; cells: Array<{ x: number; y: number }> }
   | { type: 'SELL_MATERIAL'; materialId: string; quantity: number }
   | {
       type: 'PLANT_CROP';
@@ -160,6 +160,7 @@ export type GameCommand =
   | { type: 'WEAR'; kind: Wearable; id: string | null }
   | { type: 'BUY_JAMU' }
   | { type: 'BUY_CREW' }
+  | { type: 'TOP_UP'; pack: number }
   | { type: 'CHOOSE_SPECIALITY'; workshopType: string; speciality: Speciality }
   | { type: 'SET_HELPER'; buildingInstanceId: string }
   | { type: 'ACCEPT_CONTRACT'; id: string }
@@ -276,11 +277,19 @@ export class GameController {
   readonly events = new EventBus();
   /** Dev server only: every timer is over as soon as it starts. */
   instant = false;
+  /** Only an account earns Kepeng from playing; the app turns this off for a guest. */
+  earnsKepeng = true;
+  /** The Kepeng a guest is allowed to hold: what was loaded or bought, less what was spent. */
+  purse = 0;
   private commandListeners = new Set<(command: GameCommand, result: CommandResult) => void>();
+  private playerListeners = new Set<(command: GameCommand, result: CommandResult) => void>();
+  /** How deep one command is running others. */
+  private depth = 0;
   private stateListeners = new Set<(state: GameState) => void>();
 
   constructor(initialState: GameState) {
     this.state = this.refresh(initialState);
+    this.purse = this.state.kepeng;
   }
 
   getState(): Readonly<GameState> {
@@ -311,6 +320,8 @@ export class GameController {
   notifyState(): void {
     if (this.held) return;
     this.state = this.refresh(this.state);
+    if (!this.earnsKepeng && this.state.kepeng > this.purse) this.state = { ...this.state, kepeng: this.purse };
+    this.purse = this.state.kepeng;
     for (const listener of this.stateListeners) {
       listener(this.state);
     }
@@ -323,7 +334,7 @@ export class GameController {
     let result: CommandResult = { ok: true };
     for (const step of steps) {
       // a site can be cancelled from its sheet, but not rearranged
-      const ids: string[] = step.type === 'MOVE_GROUP' ? step.buildingInstanceIds : [step.buildingInstanceId];
+      const ids: string[] = step.type === 'CLEAR_SOIL' ? [] : step.type === 'MOVE_GROUP' ? step.buildingInstanceIds : [step.buildingInstanceId];
       const unbuilt = this.state.world.buildings.some((b) => ids.includes(b.instanceId) && !isBuilt(b, this.state.lastSimAt));
       result = unbuilt ? { ok: false, error: 'UNDER_CONSTRUCTION' } : this.apply(step);
       if (!result.ok) break;
@@ -381,8 +392,20 @@ export class GameController {
     return () => this.commandListeners.delete(listener);
   }
 
+  /** Told only of what was asked for from outside, not the steps a command takes by itself: what a replay needs. */
+  onPlayerCommand(listener: (command: GameCommand, result: CommandResult) => void): () => void {
+    this.playerListeners.add(listener);
+    return () => this.playerListeners.delete(listener);
+  }
+
   dispatch(command: GameCommand): CommandResult {
-    const result = this.apply(command);
+    this.depth++;
+    let result: CommandResult;
+    try {
+      result = this.apply(command);
+    } finally {
+      this.depth--;
+    }
     // anything else done since a layout was committed makes it too late to take back
     if (result.ok && !['ADVANCE_TIME', 'COMMIT_LAYOUT', 'UNDO_REMOVE'].includes(command.type)) this.arranged = null;
     if (this.instant) {
@@ -393,6 +416,7 @@ export class GameController {
       }
     }
     for (const listener of this.commandListeners) listener(command, result);
+    if (this.depth === 0) for (const listener of this.playerListeners) listener(command, result);
     return result;
   }
 
@@ -402,6 +426,7 @@ export class GameController {
         this.removal = null;
         this.arranged = null;
         this.state = command.state;
+        this.purse = command.state.kepeng;
         this.notifyState();
         return { ok: true };
       }
@@ -500,6 +525,8 @@ export class GameController {
         return town.onBuyJamu(this, command);
       case 'BUY_CREW':
         return town.onBuyCrew(this, command);
+      case 'TOP_UP':
+        return town.onTopUp(this, command);
       case 'CHOOSE_SPECIALITY':
         return town.onChooseSpeciality(this, command);
       case 'SET_HELPER':

@@ -1150,10 +1150,6 @@
   border: 2px solid #dfb24a;
   border-radius: 999px;
 }
-.kk-reward .kepeng b {
-  color: #0e7c74;
-  padding-left: 3px;
-}
 .kk-meter2 {
   position: relative;
   display: block;
@@ -1863,7 +1859,26 @@
 .kk-build-row .kk-btn {
   min-height: 44px;
 }
+.kk-build-row .kk-btn[aria-pressed='true'] {
+  outline: 3px solid #4fa3f0;
+  outline-offset: -3px;
+}
 
 /* the legal pages: a quiet footer line, still a full touch target */
 .kk-legal { display: flex; justify-content: center; align-items: center; gap: 8px; }
-.kk-legal a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; color: inherit; font-size: 0.85rem; opacity: 0.8; text-underline-offset: 3px; }
+.kk-legal a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; color: inherit; font-size: 0.875rem; opacity: 0.8; text-underline-offset: 3px; }
+
+/* the landmark a project gives, shown big enough to want */
+.kk-reward-art {
+  margin: 0;
+  text-align: center;
+}
+.kk-reward-art img {
+  width: 100%;
+  max-height: 180px;
+  object-fit: contain;
+}
+.kk-reward-art figcaption {
+  font-size: 0.875rem;
+  font-weight: 700;
+}

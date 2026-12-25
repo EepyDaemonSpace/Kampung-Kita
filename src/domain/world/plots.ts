@@ -3,6 +3,7 @@
  * fits (it covers a road, which placement itself refuses) is taken back. A building's plot is never anywhere it could not
  * have been placed. Pure.
  */
+import { isRoad } from '@/domain/world/surfaces';
 import { STARTER_BUILDINGS } from '@/data/buildings/starterBuildings';
 import type { GameState } from '@/domain/world/starterWorld';
 import type { PlacedBuilding, WorldState } from '@/domain/world/types';
@@ -15,7 +16,7 @@ function fits(world: WorldState, b: PlacedBuilding, size: number, taken: Set<str
   const valid = STARTER_BUILDINGS[b.definitionId]?.validTerrains ?? ['grass', 'fertile'];
   return cellsOf(b, size).every(([x, y]) => {
     const terrain = world.terrain[y]?.[x];
-    return x < world.width && y < world.height && world.unlockedCells[y]?.[x] && terrain !== undefined && terrain !== 'road' && valid.includes(terrain) && !taken.has(`${x},${y}`);
+    return x < world.width && y < world.height && world.unlockedCells[y]?.[x] && terrain !== undefined && !isRoad(terrain) && valid.includes(terrain) && !taken.has(`${x},${y}`);
   });
 }
 

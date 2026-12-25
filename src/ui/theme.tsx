@@ -8,7 +8,7 @@ export type IconName =
   | 'account' | 'build' | 'buildings' | 'check' | 'close' | 'cloud' | 'coin' | 'guide'
   | 'crown' | 'dry' | 'flame' | 'happiness' | 'inventory' | 'language' | 'lock' | 'music' | 'orders' | 'pause'
   | 'jamu' | 'mood_fine' | 'mood_happy' | 'mood_unhappy' | 'moon' | 'population' | 'rain' | 'settings' | 'sound'
-  | 'star' | 'sun' | 'timer' | 'upgrade' | 'warning';
+  | 'kepeng' | 'star' | 'sun' | 'timer' | 'upgrade' | 'warning';
 
 /** Decorative HUD icon: the control around it carries the accessible name. */
 export function Icon({ name, size = 20 }: { name: IconName; size?: number }): React.ReactElement {

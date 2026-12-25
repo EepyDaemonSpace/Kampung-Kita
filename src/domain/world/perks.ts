@@ -2,6 +2,7 @@
  * What a claimed district gives the village for good (GDD v4 §4.7). Each perk reads `economy.json` → `perks`
  * and only ever adds: nothing here takes anything away. Pure.
  */
+import { wallClock } from '@/shared/calendar';
 import { ECONOMY } from '@/data/balance/economy';
 import { baseId } from '@/domain/inventory/inventory';
 import type { GameState } from '@/domain/world/starterWorld';
@@ -23,7 +24,7 @@ export const pondFish = (state: Claimed, itemId: string): number => (hasPerk(sta
 
 /** Pasar Lama: on Saturday and Sunday goods sell for more. A multiplier on koin. */
 export const marketDayFactor = (state: Pick<GameState, 'districtsDone' | 'lastSimAt'>): number =>
-  hasPerk(state, 'pasar_lama') && [0, 6].includes(new Date(state.lastSimAt).getDay()) ? 1 + P.pasar_lama.marketDay : 1;
+  hasPerk(state, 'pasar_lama') && [0, 6].includes(wallClock(state.lastSimAt).getUTCDay()) ? 1 + P.pasar_lama.marketDay : 1;
 
 /** Pelabuhan: the second crate, more goods from every voyage. */
 export const pinisiExtra = (state: Claimed): number => (hasPerk(state, 'pelabuhan') ? P.pelabuhan.pinisiCrate : 0);

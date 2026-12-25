@@ -1,33 +1,33 @@
 {
   "bldg_bakery": {
     "width": 129,
-    "height": 84,
+    "height": 81,
     "originX": 0.499,
-    "originY": 0.615
+    "originY": 0.6
   },
   "bldg_chicken_coop": {
     "width": 129,
-    "height": 80,
+    "height": 77,
     "originX": 0.499,
-    "originY": 0.598
+    "originY": 0.583
   },
   "bldg_civic_hall": {
     "width": 129,
-    "height": 91,
+    "height": 87,
     "originX": 0.499,
-    "originY": 0.644
+    "originY": 0.631
   },
   "bldg_cow_shed": {
     "width": 128,
-    "height": 75,
+    "height": 73,
     "originX": 0.499,
-    "originY": 0.571
+    "originY": 0.562
   },
   "bldg_feed_mill": {
     "width": 128,
-    "height": 75,
+    "height": 73,
     "originX": 0.499,
-    "originY": 0.571
+    "originY": 0.562
   },
   "bldg_flour_mill": {
     "width": 129,
@@ -37,141 +37,141 @@
   },
   "bldg_food_workshop": {
     "width": 129,
-    "height": 78,
+    "height": 75,
     "originX": 0.499,
-    "originY": 0.587
+    "originY": 0.571
   },
   "bldg_house_bali": {
-    "width": 129,
-    "height": 89,
+    "width": 128,
+    "height": 85,
     "originX": 0.499,
-    "originY": 0.637
+    "originY": 0.621
   },
   "bldg_house_lvl1": {
-    "width": 129,
-    "height": 86,
-    "originX": 0.499,
-    "originY": 0.624
+    "width": 128,
+    "height": 82,
+    "originX": 0.5,
+    "originY": 0.61
   },
   "bldg_house_lvl2": {
     "width": 129,
-    "height": 82,
-    "originX": 0.5,
-    "originY": 0.606
+    "height": 79,
+    "originX": 0.499,
+    "originY": 0.591
   },
   "bldg_house_lvl3": {
-    "width": 129,
-    "height": 87,
+    "width": 128,
+    "height": 83,
     "originX": 0.499,
-    "originY": 0.63
+    "originY": 0.614
   },
   "bldg_house_minang": {
-    "width": 129,
-    "height": 91,
+    "width": 128,
+    "height": 87,
     "originX": 0.499,
-    "originY": 0.646
+    "originY": 0.631
   },
   "bldg_house_toraja": {
     "width": 128,
-    "height": 96,
-    "originX": 0.499,
-    "originY": 0.666
+    "height": 93,
+    "originX": 0.5,
+    "originY": 0.655
   },
   "bldg_kedai_minum": {
     "width": 128,
-    "height": 82,
+    "height": 79,
     "originX": 0.499,
-    "originY": 0.608
+    "originY": 0.593
   },
   "bldg_kolam_lele": {
     "width": 129,
-    "height": 85,
-    "originX": 0.5,
-    "originY": 0.619
+    "height": 82,
+    "originX": 0.499,
+    "originY": 0.606
   },
   "bldg_market_stall": {
     "width": 129,
-    "height": 76,
+    "height": 73,
     "originX": 0.499,
-    "originY": 0.577
+    "originY": 0.56
   },
   "bldg_pabrik_gula": {
-    "width": 129,
-    "height": 84,
-    "originX": 0.499,
-    "originY": 0.618
-  },
-  "bldg_pendopo": {
-    "width": 128,
-    "height": 90,
-    "originX": 0.499,
-    "originY": 0.641
-  },
-  "bldg_penebang": {
-    "width": 129,
-    "height": 79,
-    "originX": 0.499,
-    "originY": 0.592
-  },
-  "bldg_pos_ronda": {
-    "width": 129,
-    "height": 79,
-    "originX": 0.499,
-    "originY": 0.592
-  },
-  "bldg_posyandu": {
-    "width": 129,
-    "height": 78,
-    "originX": 0.499,
-    "originY": 0.586
-  },
-  "bldg_rice_field": {
-    "width": 128,
-    "height": 76,
-    "originX": 0.499,
-    "originY": 0.577
-  },
-  "bldg_rice_mill": {
     "width": 129,
     "height": 81,
     "originX": 0.499,
     "originY": 0.603
   },
-  "bldg_rumah_tempe": {
+  "bldg_pendopo": {
     "width": 129,
-    "height": 84,
+    "height": 87,
     "originX": 0.499,
-    "originY": 0.618
+    "originY": 0.629
+  },
+  "bldg_penebang": {
+    "width": 128,
+    "height": 76,
+    "originX": 0.499,
+    "originY": 0.577
+  },
+  "bldg_pos_ronda": {
+    "width": 129,
+    "height": 76,
+    "originX": 0.499,
+    "originY": 0.576
+  },
+  "bldg_posyandu": {
+    "width": 129,
+    "height": 75,
+    "originX": 0.499,
+    "originY": 0.57
+  },
+  "bldg_rice_field": {
+    "width": 128,
+    "height": 75,
+    "originX": 0.499,
+    "originY": 0.569
+  },
+  "bldg_rice_mill": {
+    "width": 128,
+    "height": 78,
+    "originX": 0.499,
+    "originY": 0.587
+  },
+  "bldg_rumah_tempe": {
+    "width": 128,
+    "height": 81,
+    "originX": 0.5,
+    "originY": 0.604
   },
   "bldg_scaffold": {
     "width": 128,
-    "height": 72,
-    "originX": 0.498,
-    "originY": 0.555
+    "height": 69,
+    "originX": 0.499,
+    "originY": 0.537
   },
   "bldg_sekolah": {
     "width": 128,
-    "height": 71,
+    "height": 64,
     "originX": 0.499,
-    "originY": 0.547
+    "originY": 0.499
   },
   "bldg_snack_workshop": {
-    "width": 129,
-    "height": 79,
-    "originX": 0.5,
-    "originY": 0.594
+    "width": 128,
+    "height": 76,
+    "originX": 0.499,
+    "originY": 0.576
   },
   "bldg_storage": {
     "width": 129,
-    "height": 83,
-    "originX": 0.499,
-    "originY": 0.61
+    "height": 79,
+    "originX": 0.501,
+    "originY": 0.595
   },
   "bldg_warung_lvl1": {
-    "width": 129,
-    "height": 84,
+    "width": 128,
+    "height": 81,
     "originX": 0.499,
-    "originY": 0.618
+    "originY": 0.603
   },
   "crop_growing": {
     "width": 68,
@@ -296,10 +296,10 @@
     "originY": 0.879
   },
   "bldg_tambang": {
-    "width": 129,
-    "height": 77,
-    "originX": 0.499,
-    "originY": 0.582
+    "width": 128,
+    "height": 74,
+    "originX": 0.5,
+    "originY": 0.568
   },
   "bldg_kandang_komodo": {
     "width": 128,
@@ -308,96 +308,100 @@
     "originY": 0.56
   },
   "bldg_kandang_jalak": {
-    "width": 129,
-    "height": 103,
+    "width": 128,
+    "height": 100,
     "originX": 0.499,
-    "originY": 0.689
+    "originY": 0.677
   },
   "bldg_kandang_orangutan": {
-    "width": 129,
-    "height": 82,
+    "width": 128,
+    "height": 79,
     "originX": 0.499,
-    "originY": 0.606
+    "originY": 0.591
   },
   "bldg_kandang_anoa": {
     "width": 129,
-    "height": 81,
-    "originX": 0.499,
-    "originY": 0.605
+    "height": 80,
+    "originX": 0.501,
+    "originY": 0.596
   },
   "bldg_gardu": {
-    "width": 129,
-    "height": 80,
+    "width": 128,
+    "height": 76,
     "originX": 0.499,
-    "originY": 0.598
+    "originY": 0.579
   },
   "landmark_gapura": {
-    "width": 130,
-    "height": 111,
-    "originY": 0.707
+    "width": 512,
+    "height": 396,
+    "originX": 0.5,
+    "originY": 0.6761
   },
   "landmark_alun_alun": {
-    "width": 150,
-    "height": 124,
-    "originY": 0.698
+    "width": 576,
+    "height": 334,
+    "originX": 0.5,
+    "originY": 0.5681
   },
   "landmark_stasiun": {
-    "width": 160,
-    "height": 134,
-    "originY": 0.701
+    "width": 512,
+    "height": 404,
+    "originX": 0.5,
+    "originY": 0.6822
   },
   "landmark_candi": {
-    "width": 140,
-    "height": 108,
-    "originY": 0.676
+    "width": 576,
+    "height": 470,
+    "originX": 0.5,
+    "originY": 0.6928
   },
   "up_penggilingan": {
     "width": 129,
-    "height": 86,
-    "originX": 0.498,
-    "originY": 0.624
+    "height": 82,
+    "originX": 0.499,
+    "originY": 0.609
   },
   "up_pabrik_pakan": {
     "width": 129,
-    "height": 86,
+    "height": 82,
     "originX": 0.499,
-    "originY": 0.624
+    "originY": 0.609
   },
   "up_dapur_keripik": {
-    "width": 129,
-    "height": 85,
+    "width": 128,
+    "height": 82,
     "originX": 0.499,
-    "originY": 0.622
+    "originY": 0.607
   },
   "up_rumah_tempe": {
     "width": 129,
-    "height": 89,
+    "height": 86,
     "originX": 0.499,
-    "originY": 0.639
+    "originY": 0.626
   },
   "up_warung_masak": {
-    "width": 129,
-    "height": 89,
-    "originX": 0.499,
-    "originY": 0.64
-  },
-  "up_pabrik_gula": {
-    "width": 129,
-    "height": 90,
-    "originX": 0.499,
-    "originY": 0.642
-  },
-  "up_dapur_jajanan": {
     "width": 128,
     "height": 86,
     "originX": 0.499,
-    "originY": 0.627
+    "originY": 0.626
+  },
+  "up_pabrik_gula": {
+    "width": 129,
+    "height": 87,
+    "originX": 0.499,
+    "originY": 0.629
+  },
+  "up_dapur_jajanan": {
+    "width": 128,
+    "height": 83,
+    "originX": 0.499,
+    "originY": 0.613
   },
   "up_kedai_minum": {
-    "width": 129,
-    "height": 99,
-    "originX": 0.499,
-    "originY": 0.676
+    "width": 128,
+    "height": 96,
+    "originX": 0.5,
+    "originY": 0.666
   },
   "boat_jukung": {
     "width": 90,
@@ -411,9 +415,9 @@
   },
   "bldg_bengkel_bangunan": {
     "width": 129,
-    "height": 79,
-    "originX": 0.498,
-    "originY": 0.592
+    "height": 76,
+    "originX": 0.499,
+    "originY": 0.575
   },
   "crop_ready_padi": {
     "width": 68,
@@ -507,15 +511,15 @@
   },
   "bldg_menara_air": {
     "width": 129,
-    "height": 108,
+    "height": 106,
     "originX": 0.499,
-    "originY": 0.701
+    "originY": 0.695
   },
   "bldg_klinik": {
-    "width": 129,
-    "height": 78,
-    "originX": 0.499,
-    "originY": 0.585
+    "width": 128,
+    "height": 75,
+    "originX": 0.5,
+    "originY": 0.569
   },
   "deco_piala_kayu": {
     "width": 43,
@@ -543,10 +547,10 @@
     "originY": 0.862
   },
   "bldg_house_desa_1": {
-    "width": 129,
-    "height": 86,
-    "originX": 0.499,
-    "originY": 0.625
+    "width": 128,
+    "height": 83,
+    "originX": 0.5,
+    "originY": 0.611
   },
   "bldg_house_desa_2": {
     "width": 128,
@@ -607,9 +611,9 @@
   },
   "bldg_rumah_lurah": {
     "width": 129,
-    "height": 90,
+    "height": 86,
     "originX": 0.499,
-    "originY": 0.64
+    "originY": 0.626
   },
   "landmark_jembatan": {
     "width": 288,
@@ -622,5 +626,53 @@
     "height": 177,
     "originX": 0.5,
     "originY": 0.591
+  },
+  "tile_road_dirt": {
+    "width": 64,
+    "height": 40,
+    "originY": 0.4
+  },
+  "tile_road_plank": {
+    "width": 64,
+    "height": 40,
+    "originY": 0.4
+  },
+  "tile_road_stone": {
+    "width": 64,
+    "height": 40,
+    "originY": 0.4
+  },
+  "tile_road_paving": {
+    "width": 64,
+    "height": 40,
+    "originY": 0.4
+  },
+  "tile_road_asphalt": {
+    "width": 64,
+    "height": 40,
+    "originY": 0.4
+  },
+  "tile_river": {
+    "width": 64,
+    "height": 40,
+    "originY": 0.4
+  },
+  "landmark_irigasi": {
+    "width": 576,
+    "height": 457,
+    "originX": 0.5,
+    "originY": 0.6844
+  },
+  "landmark_pasar_besar": {
+    "width": 512,
+    "height": 403,
+    "originX": 0.5,
+    "originY": 0.6818
+  },
+  "landmark_balai_desa": {
+    "width": 576,
+    "height": 457,
+    "originX": 0.5,
+    "originY": 0.6844
   }
 }

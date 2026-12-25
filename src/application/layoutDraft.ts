@@ -8,7 +8,7 @@ import type { GameState } from '@/domain/world/starterWorld';
 
 export type LayoutStep = Extract<
   GameCommand,
-  { type: 'MOVE_BUILDING' | 'MOVE_GROUP' | 'ROTATE_BUILDING' | 'STORE_BUILDING' | 'PLACE_STORED' | 'SELL_BUILDING' | 'REPLACE_BUILDING' }
+  { type: 'MOVE_BUILDING' | 'MOVE_GROUP' | 'ROTATE_BUILDING' | 'STORE_BUILDING' | 'PLACE_STORED' | 'SELL_BUILDING' | 'REPLACE_BUILDING' | 'CLEAR_SOIL' }
 >;
 
 export interface Draft {
@@ -49,6 +49,13 @@ export function undo(draft: Draft): Draft {
 export function redo(draft: Draft): Draft {
   const [step, ...future] = draft.future;
   return step ? { ...draft, steps: [...draft.steps, step], future } : draft;
+}
+
+/** Whether this is open, rich soil with nothing on it: what "select many" can turn back into grass. */
+export function isBareSoil(town: GameState, x: number, y: number): boolean {
+  const { world } = town;
+  if (world.terrain[y]?.[x] !== 'fertile' || !world.unlockedCells[y]?.[x]) return false;
+  return !world.buildings.some((b) => x >= b.originX && x < b.originX + b.footprint.width && y >= b.originY && y < b.originY + b.footprint.height);
 }
 
 /** The step that putting down on `tile` would be, for whatever is being carried. */

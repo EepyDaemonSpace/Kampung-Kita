@@ -1,0 +1,14 @@
+{
+  "veh_iso_loco": {
+    "width": 101.8,
+    "height": 72.2,
+    "originX": 0.489,
+    "originY": 0.8
+  },
+  "veh_iso_wagon": {
+    "width": 84.8,
+    "height": 61.8,
+    "originX": 0.502,
+    "originY": 0.961
+  }
+}
