@@ -46,7 +46,7 @@ export function BoostSection(): React.ReactElement | null {
       }}
     >
       {asking === key && `${t(locale, 'shop.confirm')} `}
-      <b aria-hidden="true">◆</b>
+      <Icon name="kepeng" size={18} />
       {kepeng}
       <span className="kk-sr"> {t(locale, 'shop.kepeng')}</span>
     </button>

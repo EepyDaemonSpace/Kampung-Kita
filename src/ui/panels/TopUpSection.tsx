@@ -3,6 +3,7 @@ import { ECONOMY } from '@/data/balance/economy';
 import { t } from '@/data/localization/strings';
 import { useGameStore } from '@/ui/stores/useGameStore';
 import { Reward } from '@/ui/game';
+import { Icon } from '@/ui/theme';
 
 /**
  * Buying Kepeng (GDD v3 §17.2), apart from the shop that spends it.
@@ -23,7 +24,7 @@ export function TopUpSection(): React.ReactElement | null {
       {ECONOMY.store.packs.map((pack, i) => (
         <div key={pack.idr} className="kk-card">
           <span className="kk-grow">
-            <b aria-hidden="true">◆</b> {pack.kepeng} {t(locale, 'shop.kepeng')}
+            <Icon name="kepeng" size={28} /> {pack.kepeng} {t(locale, 'shop.kepeng')}
           </span>
           <button
             type="button"

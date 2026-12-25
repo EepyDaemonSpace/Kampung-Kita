@@ -6,6 +6,7 @@ import hallArt from '@/assets/gen/bldg_civic_hall.webp';
 import boatArt from '@/assets/gen/icon_lele.webp';
 import checkArt from '@/assets/gen/hud_check.webp';
 import starArt from '@/assets/gen/hud_star.webp';
+import kepengArt from '@/assets/gen/hud_kepeng.webp';
 import lockArt from '@/assets/gen/hud_lock.webp';
 import { PORTRAITS } from '@/data/assets/itemIcons';
 import { unlockNameKey } from '@/data/localization/unlockNames';
@@ -55,7 +56,7 @@ const CARDS: Record<TownTab, { art: string; level: number }> = {
   tasks: { art: checkArt, level: ECONOMY.login.level },
   league: { art: flagArt, level: ECONOMY.league.level },
   // the first Kepeng arrives with level 2: before that the shop only shows what cannot be bought yet
-  shop: { art: starArt, level: ECONOMY.store.shopLevel },
+  shop: { art: kepengArt, level: ECONOMY.store.shopLevel },
 };
 
 /** The train, the market and today's tasks (GDD v3 §4.6, §4.9, §4.10). */
@@ -99,7 +100,7 @@ export function TownPanel(): React.ReactElement | null {
     <Panel
       testId="town-panel"
       title={tab === null ? t(locale, 'hud.village') : t(locale, tab === 'road' ? 'road.title' : tab === 'topup' ? 'shop.topup' : `town.tab.${tab}`)}
-      art={tab === 'topup' ? starArt : tab && tab !== 'road' ? CARDS[tab].art : guideArt}
+      art={tab === 'topup' ? kepengArt : tab && tab !== 'road' ? CARDS[tab].art : guideArt}
       onClose={toggleTown}
       tabs={
         tab !== null ? (

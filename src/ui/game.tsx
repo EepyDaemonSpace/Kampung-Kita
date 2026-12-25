@@ -76,7 +76,7 @@ export function Reward({ koin, xp, kepeng, jamu }: { koin?: number; xp?: number;
       ) : null}
       {kepeng ? (
         <span className="kepeng">
-          <b aria-hidden="true">◆</b>
+          <Icon name="kepeng" size={20} />
           {kepeng}
         </span>
       ) : null}

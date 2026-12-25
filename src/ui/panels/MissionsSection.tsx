@@ -91,7 +91,7 @@ export function MissionsSection(): React.ReactElement | null {
                       <Icon name="jamu" size={16} />×{d.gift.jamu}
                     </span>
                   )}
-                  {d.gift.kepeng > 0 && <span className="kepeng">◆{d.gift.kepeng}</span>}
+                  {d.gift.kepeng > 0 && <span className="kepeng"><Icon name="kepeng" size={14} />{d.gift.kepeng}</span>}
                 </span>
               </div>
             ))}
