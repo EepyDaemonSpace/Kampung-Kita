@@ -73,6 +73,9 @@ export class TrainStation {
     private readonly controller: GameController,
   ) {}
 
+  /** True while a full train is still driving off. */
+  private leaving = false;
+
   /** Brings the picture up to date; a change of phase drives the train in or out. */
   render(): void {
     const state = this.controller.getState();
@@ -84,9 +87,19 @@ export class TrainStation {
       const before = this.phase;
       this.phase = phase;
       // the first look shows things as they are; only a change seen happening is animated
-      if (before === 'loading' && phase === 'away') this.drive(0, GONE, 'Sine.easeIn');
-      else if (before === 'away' && phase !== 'away') this.drive(FROM - 1 - STOP, 0, 'Sine.easeOut');
+      const back = () => this.drive(FROM - 1 - STOP, 0, 'Sine.easeOut');
+      if (before === 'loading' && (phase === 'away' || phase === 'back')) {
+        // a trip can be over at once (a jamu, the dev server's instant timers): it still drives all the way out first
+        this.leaving = true;
+        this.drive(0, GONE, 'Sine.easeIn', () => {
+          this.leaving = false;
+          if (this.phase !== 'away') back();
+        });
+      } else if (before === 'away' && phase !== 'away') {
+        if (!this.leaving) back();
+      }
       else {
+        this.leaving = false;
         this.moving?.stop();
         this.moving = undefined;
         this.ride.offset = phase === 'away' ? GONE : 0;
@@ -103,12 +116,13 @@ export class TrainStation {
     return Boolean(hit);
   }
 
-  private drive(from: number, to: number, ease: string): void {
+  private drive(from: number, to: number, ease: string, then?: () => void): void {
     this.moving?.stop();
     this.ride.offset = from;
     soundEngine.trainRun(to > from && from === 0, DRIVE_MS / 1000);
     if (useGameStore.getState().reducedMotion) {
       this.ride.offset = to;
+      then?.();
       return;
     }
     this.moving = this.scene.tweens.add({
@@ -119,6 +133,7 @@ export class TrainStation {
       onUpdate: () => this.place(),
       onComplete: () => {
         this.moving = undefined;
+        then?.();
         this.place();
         this.label();
       },
