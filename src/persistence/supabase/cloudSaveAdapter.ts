@@ -68,27 +68,47 @@ export class CloudSaveAdapter {
     return this.client !== null;
   }
 
-  /** Read from the browser's stored session, so it also answers offline. */
+  /**
+   * The signed-in account; a guest's silent one does not count. Read from the stored session, so it also answers
+   * offline.
+   */
   async getSessionUserId(): Promise<string | null> {
     if (!this.client) return null;
     const { data } = await this.client.auth.getSession();
-    return data.session?.user.id ?? null;
+    const user = data.session?.user;
+    return !user || user.is_anonymous ? null : user.id;
+  }
+
+  /** Gives a guest a silent account for the server's town (ADR-0006), when there is none yet. Needs a connection. */
+  async ensureGuestAccount(): Promise<void> {
+    if (!this.client) return;
+    const { data } = await this.client.auth.getSession();
+    if (!data.session) await this.client.auth.signInAnonymously();
   }
 
   /** Tells of signing in and out. */
-  onSessionChange(listener: (userId: string | null) => void): () => void {
-    const sub = this.client?.auth.onAuthStateChange((_event, session) => listener(session?.user.id ?? null));
+  onSessionChange(listener: (userId: string | null, guest: boolean) => void): () => void {
+    const sub = this.client?.auth.onAuthStateChange((_event, session) => listener(session?.user.id ?? null, session?.user.is_anonymous ?? true));
     return () => sub?.data.subscription.unsubscribe();
   }
 
   /** Leaves for Google's sign-in page and comes back to the game. */
   async signInWithGoogle(): Promise<{ ok: boolean }> {
     if (!this.client) return { ok: false };
-    const { error } = await this.client.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: window.location.origin + window.location.pathname },
-    });
+    const options = { redirectTo: window.location.origin + window.location.pathname };
+    const { data } = await this.client.auth.getSession();
+    // a guest's account becomes the Google one, so the town the server holds comes with it
+    const { error } = data.session?.user.is_anonymous
+      ? await this.client.auth.linkIdentity({ provider: 'google', options })
+      : await this.client.auth.signInWithOAuth({ provider: 'google', options });
     return { ok: !error };
+  }
+
+  /** Back from linking a Google account that already has its own town: sign in to that one instead. */
+  async finishLink(): Promise<void> {
+    if (!this.client || !/error_code=identity_already_exists/.test(window.location.search + window.location.hash)) return;
+    window.history.replaceState(null, '', window.location.pathname);
+    await this.client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin + window.location.pathname } });
   }
 
   async signOut(): Promise<void> {

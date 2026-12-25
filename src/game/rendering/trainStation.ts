@@ -256,7 +256,7 @@ export class TrainStation {
   }
 
   private words(x: number, y: number, text: string, colour: string, size: number): Phaser.GameObjects.Text {
-    return this.scene.add.text(x, y, text, { fontFamily: 'system-ui', fontSize: `${size}px`, fontStyle: 'bold', color: colour }).setOrigin(0.5).setResolution(3);
+    return this.scene.add.text(x, y, text, { fontFamily: "'Baloo 2 Variable', 'Trebuchet MS', system-ui, sans-serif", fontSize: `${size}px`, fontStyle: 'bold', color: colour }).setOrigin(0.5).setResolution(3);
   }
 
   /** A rounded tag with a soft shadow: the time until the train is back, or the button that unloads it. */

@@ -73,12 +73,12 @@ export function App(): React.ReactElement {
     const saveManager = new SaveManager(new IndexedDbSaveAdapter());
     // Kepeng from playing is for accounts: a guest until the stored sign-in says otherwise
     let userId: string | null = null;
-    const setUser = (id: string | null) => {
+    const setUser = (id: string | null, guest: boolean) => {
       userId = id;
-      controller.earnsKepeng = id !== null;
-      useGameStore.getState().setGuest(id === null);
+      controller.earnsKepeng = !guest;
+      useGameStore.getState().setGuest(guest);
     };
-    setUser(null);
+    setUser(null, true);
     const unsubSession = cloudAdapter.onSessionChange(setUser);
     // ADR-0006, off unless the build asks: 'watch' compares with the server's town, 'on' makes it the real one
     const serverTown = import.meta.env.VITE_SERVER_TOWN as 'on' | 'watch' | undefined;
@@ -97,6 +97,9 @@ export function App(): React.ReactElement {
         : null;
     const unsubTown = townSync?.start();
     const townIsReal = serverTown === 'on';
+    // guests are checked too, under a silent account; without a connection it is asked for again later
+    const syncTown = () => (townSync ? cloudAdapter.ensureGuestAccount().then(() => townSync.flush()).catch(() => undefined) : undefined);
+    void cloudAdapter.finishLink();
     const store = useGameStore.getState();
     store.setDispatch((cmd) => controller.dispatch(cmd));
     store.setSnapshot(controller.getState());
@@ -222,7 +225,7 @@ export function App(): React.ReactElement {
       const now = Date.now();
       void saveManager.saveGame(controller.getState(), now);
       if (synced && !townIsReal && !useGameStore.getState().cloudOpen) void syncOnline(createSavePayload(controller.getState(), saveManager.getRevision() + 1, now));
-      if (synced) void townSync?.flush();
+      if (synced) void syncTown();
     };
     const onlineSaveTimer = window.setInterval(saveEverywhere, 60_000);
 
@@ -233,17 +236,17 @@ export function App(): React.ReactElement {
     const session = cloudAdapter.getSessionUserId().catch(() => null);
     void Promise.all([saveRead, session]).then(([loaded, user]) => {
       if (disposed) return;
-      setUser(user);
+      if (user) setUser(user, false);
       // after the town is on screen, so the server's answer is not written over by the device's save
       const begin = () => {
         if (townIsReal) {
           synced = true;
-          void townSync?.flush();
+          void syncTown();
           return;
         }
         void syncOnline(loaded && createSavePayload(loaded.state, loaded.revision, loaded.savedAt)).finally(() => {
           synced = true;
-          void townSync?.flush();
+          void syncTown();
         });
       };
       if (!loaded) return begin();
@@ -271,14 +274,14 @@ export function App(): React.ReactElement {
 
     const onVisibilityChange = () => {
       // coming back: find out at once if another device took over
-      if (document.visibilityState === 'visible') void townSync?.flush();
+      if (document.visibilityState === 'visible') void syncTown();
       soundEngine.setHidden(document.visibilityState === 'hidden');
       if (document.visibilityState === 'hidden') {
         saveEverywhere();
       }
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
-    const onOnline = () => void townSync?.flush();
+    const onOnline = () => void syncTown();
     window.addEventListener('online', onOnline);
 
     // the splash leaves once both the town and its pictures are here
@@ -295,6 +298,8 @@ export function App(): React.ReactElement {
         zoom: 1 / PIXEL_RATIO,
       },
       scene: [scene],
+      // sound is soundEngine's work: Phaser would open a second audio context at once
+      audio: { noAudio: true },
     });
 
     gameRef.current = game;

@@ -97,3 +97,25 @@ describe('a sync request', () => {
     useZone(null);
   });
 });
+
+describe('a guest with a server account', () => {
+  it('earns no Kepeng from the replay either', () => {
+    const rich = { ...start(), xp: 100_000, kepeng: 7 };
+    const log: Logged[] = [{ command: { type: 'PLANT_CROP', buildingInstanceId: rich.world.buildings[0].instanceId, cropId: 'padi', timestampMs: T0 }, at: T0 }];
+    const done = handleSync(row({ town: rich }), request(log), T0 + 3_600_000, { guest: true, fresh: false });
+    const grown = replay(row({ town: rich }), [...log, { command: { type: 'HARVEST_CROP', buildingInstanceId: rich.world.buildings[0].instanceId }, at: T0 + 3_600_000 }], T0 + 3_600_000, true);
+    expect(done.reply.status).toBe('ok');
+    expect(grown.row.town.level).toBeGreaterThan(rich.level);
+    expect(grown.row.town.kepeng).toBe(7);
+  });
+
+  it('starts from a new town when the account is too new to bring one, whatever it sends', () => {
+    const edited = { ...start(), currency: 999_999, level: 30 };
+    const { reply } = handleSync(null, request([], { save: createSavePayload(edited, 1, T0) }), T0, { guest: true, fresh: true });
+    expect(reply.status).toBe('ok');
+    if (reply.status !== 'ok') return;
+    expect(reply.town.currency).toBe(ECONOMY.start.koin);
+    expect(reply.town.level).toBe(ECONOMY.start.level);
+    expect(handleSync(null, request([]), T0, { guest: true, fresh: true }).reply.status).toBe('ok');
+  });
+});

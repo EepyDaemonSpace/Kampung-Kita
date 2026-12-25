@@ -198,6 +198,8 @@ export class SoundEngine {
   }
 
   private getContext(): AudioContext | null {
+    // made before the first tap, a browser holds it back and warns
+    if (!this.ctx && !this.unlocked) return null;
     this.ctx ??= this.createContext();
     if (this.ctx && this.ctx.state === 'suspended' && this.unlocked && !this.hidden) {
       void this.ctx.resume();

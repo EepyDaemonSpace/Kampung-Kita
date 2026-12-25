@@ -118,6 +118,8 @@ describe('woodcutter sounds', () => {
       createBiquadFilter: () => node,
     });
     const engine = new SoundEngine(null, () => context as unknown as AudioContext);
+    engine.setMusicMuted(true);
+    engine.unlock(); // the game only makes sound after a first tap
     engine.play('chop');
     const one = made.notes;
     engine.play('chop');
