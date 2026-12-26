@@ -29,7 +29,7 @@ const DUCK = 0.4;
 /** The sound of a command that no game event already covers; a refused one sounds as an error. */
 const COMMAND_SOUNDS: Partial<Record<GameCommand['type'], SoundEffectId>> = {
   SELL_ITEM: 'sale', TAKE_OFFER: 'sale',
-  START_LOGGING: 'chop', HAUL_LOGS: 'timber',
+  START_LOGGING: 'chop', HAUL_LOGS: 'timber', START_GATHERING: 'chop', HAUL_GATHERING: 'timber',
   REMOVE_BUILDING: 'remove', REMOVE_ROAD: 'remove', UNDO_REMOVE: 'build', MOVE_BUILDING: 'build', ROTATE_BUILDING: 'build',
   UPGRADE_HOUSE: 'build',
   BUY_ITEM: 'sale', BUY_JAMU: 'sale', BUY_CREW: 'sale', TOP_UP: 'sale', WEAR: 'tap',

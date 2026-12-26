@@ -33,7 +33,8 @@ export type LoggingError =
   | 'AXE_AT_BEST'
   | 'NEEDS_HUT'
   | 'TOOL_OWNED'
-  | 'UNKNOWN_TOOL';
+  | 'UNKNOWN_TOOL'
+  | 'FOREST_LEFT';
 
 export const patchKey = (px: number, py: number): string => `${px},${py}`;
 export const patchAt = (x: number, y: number) => ({ px: Math.floor(x / PATCH), py: Math.floor(y / PATCH) });
@@ -141,6 +142,40 @@ export function startLogging(state: GameState, px: number, py: number, nowMs: nu
   if (error) return { ok: false, error };
   const readyAt = nowMs + chopMs(state, px, py);
   return { ok: true, state: { ...state, logging: [...state.logging, { patch: patchKey(px, py), readyAt }] } };
+}
+
+/** The job that is not a patch: loggers out in the hills, past the edge of the map. */
+export const HILLS = 'hills';
+
+/** Whether every patch of land has been logged. */
+export function forestGone(world: WorldState): boolean {
+  // the outer two rows of the map are sea, and a half patch beside them is never logged
+  const width = Math.floor((world.width - 2) / PATCH) * PATCH;
+  const height = Math.floor((world.height - 2) / PATCH) * PATCH;
+  return world.unlockedCells.slice(0, height).every((row) => row.slice(0, width).every(Boolean));
+}
+
+/** How long a trip to the hills takes: the best hut quickens it, as it does a patch. */
+export const hillsMs = (world: WorldState, now = Number.MAX_SAFE_INTEGER): number => F.hills.minutes * 60_000 * hutSpeed(world, now);
+
+/** Once no forest is left, hut loggers fetch bamboo and stone, so neither ever runs out for good. */
+export function startGathering(state: GameState, nowMs: number): Result {
+  if (!forestGone(state.world)) return { ok: false, error: 'FOREST_LEFT' };
+  if (huts(state.world, nowMs).length === 0) return { ok: false, error: 'NEEDS_HUT' };
+  if (state.logging.length >= woodcutters(state.world, state.extraCrew, nowMs)) return { ok: false, error: 'NO_WOODCUTTER' };
+  const readyAt = nowMs + hillsMs(state.world, nowMs);
+  return { ok: true, state: { ...state, logging: [...state.logging, { patch: HILLS, readyAt }] } };
+}
+
+/** Brings home one party that is back. */
+export function haulGathering(state: GameState, nowMs: number): Result {
+  const parties = state.logging.filter((j) => j.patch === HILLS);
+  if (parties.length === 0) return { ok: false, error: 'NOT_LOGGING' };
+  const job = parties.find((j) => j.readyAt <= nowMs);
+  if (!job) return { ok: false, error: 'NOT_READY' };
+  const materials = { ...state.materials };
+  for (const [id, amount] of Object.entries(F.hills.yields)) materials[id] = (materials[id] ?? 0) + amount;
+  return { ok: true, state: { ...state, materials, logging: state.logging.filter((j) => j !== job) } };
 }
 
 /** Takes the wood of a finished patch and opens its land. */

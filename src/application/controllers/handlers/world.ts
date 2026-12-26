@@ -8,7 +8,7 @@ import { ECONOMY } from '@/data/balance/economy';
 import { buildingFor, STARTER_BUILDINGS, buildCost } from '@/data/buildings/starterBuildings';
 import { createEmptyPlot } from '@/domain/farming/farming';
 import { createLivestockState } from '@/domain/livestock/livestock';
-import { buyTool, haulLogs, isFertile, PATCH, patchAt, sharpenAxe, startLogging } from '@/domain/forest/logging';
+import { buyTool, haulGathering, haulLogs, isFertile, PATCH, patchAt, sharpenAxe, startGathering, startLogging } from '@/domain/forest/logging';
 import { helperSlots } from '@/domain/trust/trust';
 import { buildPlan, isBuilt, queueStart, extraBuilders } from '@/domain/town/construction';
 import { needsMet, nextStage, residentsOf } from '@/domain/town/needs';
@@ -227,13 +227,15 @@ export function onUpgradeHouse(c: GameController, command: Command<'UPGRADE_HOUS
   return { ok: true };
 }
 
-export function onLogging(c: GameController, command: Command<'START_LOGGING' | 'HAUL_LOGS' | 'SHARPEN_AXE' | 'BUY_TOOL'>): CommandResult {
+export function onLogging(c: GameController, command: Command<'START_LOGGING' | 'HAUL_LOGS' | 'SHARPEN_AXE' | 'BUY_TOOL' | 'START_GATHERING' | 'HAUL_GATHERING'>): CommandResult {
   const res =
     command.type === 'SHARPEN_AXE'
       ? sharpenAxe(c.state)
       : command.type === 'BUY_TOOL'
         ? buyTool(c.state, command.toolId)
-        : (command.type === 'START_LOGGING' ? startLogging : haulLogs)(
+        : command.type === 'START_GATHERING' || command.type === 'HAUL_GATHERING'
+          ? (command.type === 'START_GATHERING' ? startGathering : haulGathering)(c.state, command.timestampMs)
+          : (command.type === 'START_LOGGING' ? startLogging : haulLogs)(
           c.state,
           patchAt(command.x, command.y).px,
           patchAt(command.x, command.y).py,

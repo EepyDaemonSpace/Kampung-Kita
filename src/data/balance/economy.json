@@ -216,6 +216,7 @@
       "kapak_besar": { "kayu": 30, "parang": 3, "speed": 0.2 }
     },
     "penebangHut": { "koin": 500, "kayu": 10 },
+    "hills": { "minutes": 20, "yields": { "kayu": 3, "bambu": 3, "batu": 2 } },
     "hut": { "fasterPerLevel": 0.08, "extraAtLevels": [2, 3, 4, 5] },
     "tools": {
       "gergaji": { "cost": { "kayu": 20, "paku": 4, "parang": 2 }, "patches": ["pohon", "pohon_tua"], "gives": "kayu", "yieldPlus": 1 },

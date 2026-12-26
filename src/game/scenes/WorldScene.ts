@@ -9,7 +9,7 @@ import { isBuilt } from '@/domain/town/construction';
 import { daylightAt } from '@/domain/daylight/daylight';
 import { gameMinuteOfDay } from '@/domain/daylight/cycle';
 import { distance, needsMet, nextStage } from '@/domain/town/needs';
-import { PATCH, patchMs, patchKey, patchType, patchAt } from '@/domain/forest/logging';
+import { HILLS, PATCH, patchMs, patchKey, patchType, patchAt } from '@/domain/forest/logging';
 import { forestSpots, noise } from '@/game/rendering/islandShape';
 import { PIXEL_RATIO } from '@/game/rendering/pixelRatio';
 import chopUrl from '@/assets/gen/chop/chop.webp';
@@ -1724,7 +1724,15 @@ export class WorldScene extends Phaser.Scene {
 
   private drawLogging(): void {
     const now = Date.now();
+    const back = this.state().logging.some((job) => job.patch === HILLS && job.readyAt <= now);
+    const hut = back ? this.state().world.buildings.find((b) => b.definitionId === 'rumah_penebang') : undefined;
+    if (hut) {
+      // parties from the hills have no patch to stand on, so their load waits over the hut
+      const at = gridToScreen(hut.originX + 1, hut.originY + 1);
+      this.bubbles.push({ area: this.bubble(at.x, at.y - DEFAULT_TILE_HEIGHT * 2.4, 'item_bambu', 0xe5a93c, true, '✓'), command: { type: 'HAUL_GATHERING', timestampMs: now } });
+    }
     for (const job of this.state().logging) {
+      if (job.patch === HILLS) continue;
       const [px, py] = job.patch.split(',').map(Number);
       const x = px * PATCH;
       const y = py * PATCH;

@@ -1,10 +1,9 @@
 import React from 'react';
-import { goodName, Slot } from '@/ui/game';
+import { goodName, Slot, TimeChip } from '@/ui/game';
 import axeArt from '@/assets/gen/hud_build.webp';
 import { ECONOMY } from '@/data/balance/economy';
 import { t } from '@/data/localization/strings';
 import { axeUpgrade, chopMs, patchAt, patchBlocker, patchKey, patchType } from '@/domain/forest/logging';
-import { formatTime } from '@/shared/formatTime';
 import { useGameStore } from '@/ui/stores/useGameStore';
 import { Icon, Panel } from '@/ui/theme';
 import type { GameCommand } from '@/application/controllers/gameController';
@@ -37,9 +36,7 @@ export function LoggingPanel(): React.ReactElement | null {
       <div className="kk-card column" data-testid="patch-status">
         <div className="kk-bottom">
           <span className="kk-tag">{t(locale, `tool.${patch.needs}`)}</span>
-          <span className="kk-time">
-            <Icon name="timer" size={16} /> {formatTime(job ? Math.max(0, job.readyAt - snapshot.lastSimAt) : chopMs(snapshot, px, py))}
-          </span>
+          {job && <TimeChip ms={job.readyAt - snapshot.lastSimAt} />}
         </div>
         <span className="kk-slots" title={t(locale, 'logging.gives')}>
           <span className="kk-arrow" aria-label={t(locale, 'logging.gives')}>➜</span>
@@ -58,7 +55,7 @@ export function LoggingPanel(): React.ReactElement | null {
           disabled={blocker !== null}
           onClick={() => run({ type: 'START_LOGGING', x, y, timestampMs: Date.now() }) && close()}
         >
-          <Icon name="build" size={26} /> {t(locale, 'action.chop')}
+          <Icon name="build" size={26} /> {t(locale, 'action.chop')} <TimeChip ms={chopMs(snapshot, px, py)} />
         </button>
       )}
       {!job && blocker && (
@@ -67,13 +64,13 @@ export function LoggingPanel(): React.ReactElement | null {
         </div>
       )}
       {upgrade && (
-        <div className="kk-card">
-          <span className="kk-slots kk-grow" title={t(locale, 'logging.needs')}>
+        <div className="kk-card column">
+          <span className="kk-slots" title={t(locale, 'logging.needs')}>
             {Object.entries(upgrade).map(([id, amount]) => (
               <Slot key={id} id={id} name={goodName(locale, id)} have={snapshot.materials[id] ?? 0} need={amount} small />
             ))}
           </span>
-          <button type="button" className="kk-btn gold" data-testid="btn-sharpen" onClick={() => run({ type: 'SHARPEN_AXE' })}>
+          <button type="button" className="kk-btn gold wide" data-testid="btn-sharpen" disabled={Object.entries(upgrade).some(([id, amount]) => (snapshot.materials[id] ?? 0) < amount)} onClick={() => run({ type: 'SHARPEN_AXE' })}>
             {t(locale, 'action.sharpen')}
           </button>
         </div>
