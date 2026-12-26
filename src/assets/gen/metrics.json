@@ -344,10 +344,10 @@
     "originY": 0.5681
   },
   "landmark_stasiun": {
-    "width": 512,
-    "height": 404,
+    "width": 640,
+    "height": 502,
     "originX": 0.5,
-    "originY": 0.6822
+    "originY": 0.6805
   },
   "landmark_candi": {
     "width": 576,

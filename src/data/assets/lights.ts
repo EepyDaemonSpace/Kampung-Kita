@@ -19,7 +19,7 @@ export const LIGHTS: Record<string, Light[]> = {
   landmark_balai_desa: [win(0.41, 0.53), win(0.64, 0.55), lamp(0.255, 0.63, 0.12)],
   landmark_gapura: [lamp(0.51, 0.54, 0.14), win(0.22, 0.63), win(0.53, 0.82)],
   landmark_alun_alun: [lamp(0.13, 0.45, 0.1), lamp(0.38, 0.43, 0.1), lamp(0.89, 0.45, 0.1), lamp(0.54, 0.68, 0.1)],
-  landmark_stasiun: [win(0.51, 0.27), win(0.43, 0.52), win(0.62, 0.66), lamp(0.07, 0.57, 0.1), lamp(0.89, 0.69, 0.1)],
+  landmark_stasiun: [win(0.473, 0.284), win(0.57, 0.638), win(0.305, 0.708), lamp(0.566, 0.758, 0.1), lamp(0.803, 0.613, 0.1)],
   landmark_candi: [win(0.5, 0.5), lamp(0.29, 0.73, 0.12), lamp(0.7, 0.73, 0.12)],
   bldg_bakery: [win(0.605, 0.349), win(0.429, 0.508)],
   bldg_bengkel_bangunan: [win(0.513, 0.430), win(0.664, 0.336)],

@@ -23,7 +23,7 @@ export const EFFECTS: Record<string, Fx[]> = {
   landmark_balai_desa: [glint(0.52, 0.01), butterfly(0.79, 0.74), leaf(0.16, 0.55)],
   landmark_gapura: [glint(0.51, 0.03), glint(0.61, 0.075), butterfly(0.1, 0.66), butterfly(0.72, 0.71)],
   landmark_alun_alun: [ripple(0.66, 0.68), glint(0.66, 0.53), leaf(0.5, 0.09), butterfly(0.3, 0.72)],
-  landmark_stasiun: [glint(0.52, 0.01), smoke(0.18, 0.72), butterfly(0.8, 0.76)],
+  landmark_stasiun: [glint(0.441, 0.02), smoke(0.74, 0.72), butterfly(0.18, 0.74)],
   landmark_candi: [glint(0.5, 0.01), glint(0.19, 0.45), glint(0.73, 0.43), butterfly(0.65, 0.85)],
   bldg_bakery: [smoke(0.632, 0.038), smoke(0.318, 0.277), fire(0.243, 0.500)],
   bldg_bengkel_bangunan: [leaf(0.263, 0.112), glint(0.388, 0.481)],

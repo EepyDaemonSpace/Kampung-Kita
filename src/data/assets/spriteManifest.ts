@@ -198,7 +198,7 @@ export const SPRITE_MANIFEST: Record<string, SpriteAssetDefinition> = {
   landmark_jembatan_front: sprite('landmark_jembatan_front', landmarkJembatanFrontUrl, { width: 6, height: 3 }),
   landmark_gapura: sprite('landmark_gapura', landmarkGapuraUrl, { width: 8, height: 8 }),
   landmark_alun_alun: sprite('landmark_alun_alun', landmarkAlunAlunUrl, { width: 9, height: 9 }),
-  landmark_stasiun: sprite('landmark_stasiun', landmarkStasiunUrl, { width: 8, height: 8 }),
+  landmark_stasiun: sprite('landmark_stasiun', landmarkStasiunUrl, { width: 10, height: 10 }),
   landmark_candi: sprite('landmark_candi', landmarkCandiUrl, { width: 9, height: 9 }),
   landmark_irigasi: sprite('landmark_irigasi', landmarkIrigasiUrl, { width: 9, height: 9 }),
   landmark_pasar_besar: sprite('landmark_pasar_besar', landmarkPasarBesarUrl, { width: 8, height: 8 }),

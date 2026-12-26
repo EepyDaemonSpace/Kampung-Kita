@@ -138,7 +138,8 @@ export const STARTER_BUILDINGS: Record<string, BuildingDefinition> = Object.from
     define(id, 'decoration', b[id].cost, b[id].level, { footprint: tile }),
   ),
   // what a finished town project leaves behind: free, one of each, looks only
-  ...(['landmark_pasar_besar', 'landmark_gapura', 'landmark_stasiun'] as const).map((id) => define(id, 'decoration', b[id].cost, b[id].level, { maxCount: 1, footprint: { width: 8, height: 8 } })),
+  ...(['landmark_pasar_besar', 'landmark_gapura'] as const).map((id) => define(id, 'decoration', b[id].cost, b[id].level, { maxCount: 1, footprint: { width: 8, height: 8 } })),
+  define('landmark_stasiun', 'decoration', b.landmark_stasiun.cost, b.landmark_stasiun.level, { maxCount: 1, footprint: { width: 10, height: 10 } }),
   ...(['landmark_irigasi', 'landmark_balai_desa', 'landmark_alun_alun', 'landmark_candi'] as const).map((id) => define(id, 'decoration', b[id].cost, b[id].level, { maxCount: 1, footprint: { width: 9, height: 9 } })),
   define('landmark_jembatan', 'decoration', b.landmark_jembatan.cost, b.landmark_jembatan.level, { maxCount: 1, footprint: { width: 6, height: 3 }, validTerrains: ['grass', 'fertile', 'river'] }),
   // from the Kepeng shop: looks only, so their ids stay out of the decorations houses count
