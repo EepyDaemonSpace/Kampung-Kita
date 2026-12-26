@@ -1,4 +1,4 @@
-/** Landmarks that move: who walks on them, what sails under them, and the part drawn in front of both. */
+/** Landmarks that move: who walks on them, and the part drawn in front of them. */
 
 /** A spot on a landmark, in game px from the middle of its footprint. */
 export type Spot = readonly [number, number];
@@ -8,8 +8,6 @@ export interface LivingLandmark {
   front?: string;
   /** Villagers go along this path and back. */
   walk: { path: readonly Spot[]; people: number; seconds: number };
-  /** A boat comes out from under, where the path starts, and goes back. */
-  boat?: { art: string; width: number; path: readonly Spot[]; seconds: number };
 }
 
 /** The paths are printed by tools/asset-pipeline/landmark_sprites.py, traced on the chosen picture. */
@@ -26,8 +24,7 @@ export const LIVING_LANDMARKS: Record<string, LivingLandmark> = {
   landmark_candi: stroll([[-214, 14], [-22, 115], [22, 115], [214, 14]]),
   landmark_jembatan: {
     front: 'landmark_jembatan_front',
-    walk: { path: [[-99, -46], [-77, -45], [-53, -42], [-29, -39], [-4, -29], [20, -16], [44, 0], [66, 20], [88, 36]], people: 3, seconds: 14 },
-    boat: { art: 'boat_jukung', width: 34, path: [[-13, 3], [-29, 9], [-23, 19], [-4, 28], [9, 34]], seconds: 8 },
+    walk: { path: [[-93, -37], [-62, -45], [-37, -44], [-17, -38], [2, -28], [25, -14], [43, -2], [61, 15], [74, 28]], people: 3, seconds: 14 },
   },
 };
 
@@ -61,8 +58,3 @@ export function walkerPose(walk: LivingLandmark['walk'], index: number, time: nu
   };
 }
 
-export function boatPose(boat: NonNullable<LivingLandmark['boat']>, time: number, flipped: boolean) {
-  const { k, back } = thereAndBack(time, boat.seconds, 0);
-  const at = along(boat.path, k);
-  return { x: flipped ? -at.x : at.x, y: at.y, alpha: Math.min(1, k * 4), facingLeft: at.leftward !== back !== flipped };
-}

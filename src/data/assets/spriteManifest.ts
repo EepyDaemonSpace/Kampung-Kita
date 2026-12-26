@@ -76,7 +76,6 @@ import tileRoadPavingUrl from '@/assets/gen/tile_road_paving.webp';
 import tileRoadAsphaltUrl from '@/assets/gen/tile_road_asphalt.webp';
 import tileRiverUrl from '@/assets/gen/tile_river.webp';
 import groundFertileUrl from '@/assets/gen/ground_fertile.webp';
-import boatJukungUrl from '@/assets/gen/boat_jukung.webp';
 import landmarkJembatanUrl from '@/assets/gen/landmark_jembatan.webp';
 import landmarkJembatanFrontUrl from '@/assets/gen/landmark_jembatan_front.webp';
 import landmarkGapuraUrl from '@/assets/gen/landmark_gapura.webp';
@@ -197,7 +196,6 @@ export const SPRITE_MANIFEST: Record<string, SpriteAssetDefinition> = {
   // landmarks of finished projects, and workshops from level 3
   landmark_jembatan: sprite('landmark_jembatan', landmarkJembatanUrl, { width: 6, height: 3 }),
   landmark_jembatan_front: sprite('landmark_jembatan_front', landmarkJembatanFrontUrl, { width: 6, height: 3 }),
-  boat_jukung: sprite('boat_jukung', boatJukungUrl),
   landmark_gapura: sprite('landmark_gapura', landmarkGapuraUrl, { width: 8, height: 8 }),
   landmark_alun_alun: sprite('landmark_alun_alun', landmarkAlunAlunUrl, { width: 9, height: 9 }),
   landmark_stasiun: sprite('landmark_stasiun', landmarkStasiunUrl, { width: 8, height: 8 }),

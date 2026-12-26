@@ -617,15 +617,15 @@
   },
   "landmark_jembatan": {
     "width": 288,
-    "height": 177,
+    "height": 181,
     "originX": 0.5,
-    "originY": 0.591
+    "originY": 0.601
   },
   "landmark_jembatan_front": {
     "width": 288,
-    "height": 177,
+    "height": 181,
     "originX": 0.5,
-    "originY": 0.591
+    "originY": 0.601
   },
   "tile_road_dirt": {
     "width": 64,

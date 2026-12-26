@@ -21,7 +21,7 @@ import { birds, confetti, drive, dust, fireworks, makeFxTextures, smoke } from '
 import { breathe, POP_MS, popScale, sway } from '@/game/fx/motion';
 import { flagShift, FX_STYLE, fxPiece, type PieceKind } from '@/game/fx/buildingFx';
 import { EFFECTS, type Fx } from '@/data/assets/effects';
-import { drawBanks, drawBridge, waterShape } from '@/game/rendering/water';
+import { accessories, bridgeRuns, bridgeWater, drawBanks, drawGlints, waterFlow, waterShape, type BridgeRun } from '@/game/rendering/water';
 import type { WorldState } from '@/domain/world/types';
 import { MILL_WHEELS, WATER_FRAMES, wheelSpeed } from '@/game/fx/wheel';
 import wheelMill from '@/assets/gen/fx_wheel_bldg_rice_mill.webp';
@@ -72,7 +72,7 @@ const CRITTER_ART = import.meta.glob<string>('@/assets/gen/critter_*.webp', { ea
 const PROP_ART = import.meta.glob<string>('@/assets/gen/prop_*.webp', { eager: true, import: 'default' });
 import { ITEM_ICONS } from '@/data/assets/itemIcons';
 import { STARTER_LIVESTOCK } from '@/domain/livestock/livestock';
-import { boatPose, LIVING_LANDMARKS, walkerPose, type LivingLandmark } from '@/data/assets/landmarks';
+import { LIVING_LANDMARKS, walkerPose, type LivingLandmark } from '@/data/assets/landmarks';
 import { CRITTERS, critterPose, type Critter } from '@/data/assets/critters';
 import { LIGHTS } from '@/data/assets/lights';
 import {
@@ -122,11 +122,18 @@ const FIELD_BADGE_RISE = 0.95;
 /** Pixels around a field's middle that always mean that field, whatever hangs over it. */
 const FIELD_CENTRE_TAP = 8;
 
+/** How wide each riverside accessory is drawn, in game px. */
+const BANK_WIDTH: Record<string, number> = { reeds: 17, rocks: 22, flowers: 21, shrub: 19, blossom: 21, lily: 16 };
+
 export class WorldScene extends Phaser.Scene {
   private controller: GameController;
   private terrainLayer!: Phaser.GameObjects.Container;
   private tiles: Phaser.GameObjects.Image[] = [];
-  private waterArt: Phaser.GameObjects.Graphics[] = [];
+  private waterArt: Array<Phaser.GameObjects.Graphics | Phaser.GameObjects.Image> = [];
+  /** The river tiles whose water moves, and the light drawn on them. */
+  private streams: Array<{ x: number; y: number; axis: 'x' | 'y'; cx: number; cy: number }> = [];
+  private glints?: Phaser.GameObjects.Graphics;
+  private glintAt = 0;
   private station!: TrainStation;
   /** Trees over locked land, and what they were last grown from. */
   private forest: Phaser.GameObjects.Image[] = [];
@@ -170,7 +177,6 @@ export class WorldScene extends Phaser.Scene {
     center: { x: number; y: number };
     flipped: boolean;
     walkers: Array<{ sprite: Phaser.GameObjects.Sprite; sheet: VillagerSheet }>;
-    boat?: Phaser.GameObjects.Image;
   }> = [];
   // a plain timer: the game's clock stretches when frames are slow, a finger does not
   private holding?: number;
@@ -847,6 +853,7 @@ export class WorldScene extends Phaser.Scene {
     this.chop(time);
     this.animateTown(time);
     this.moveLively(time);
+    this.flow(time);
     this.voiceNeed();
     const cloudStep = (delta / 1000) * 14;
     for (const [i, cloud] of this.clouds.entries()) {
@@ -1270,14 +1277,16 @@ export class WorldScene extends Phaser.Scene {
 
   private renderTerrain(): void {
     const { world } = this.state();
-    const ground = Object.keys(WORLD_TEXTURES).filter((k) => k.startsWith('ground_') && this.textures.exists(k));
-    const drawn = [world.terrain, world.unlockedCells, ground.length];
+    const ground = Object.keys(WORLD_TEXTURES).filter((k) => /^(ground|bank|bridge)_/.test(k) && this.textures.exists(k));
+    const bridges = world.buildings.filter((b) => b.definitionId === 'landmark_jembatan');
+    const drawn = [world.terrain, world.unlockedCells, ground.length, JSON.stringify(bridges.map((b) => [b.originX, b.originY, b.flipped]))];
     if (drawn.every((part, i) => part === this.drawnTerrain[i])) return;
     this.drawnTerrain = drawn;
+    const shown = bridgeWater(world.terrain, bridges);
 
     for (let y = 0; y < world.height; y++) {
       for (let x = 0; x < world.width; x++) {
-        const terrain = world.terrain[y][x];
+        const terrain = shown[y][x];
         const key =
           terrain === 'grass'
             ? `ground_grass_${(x + y) % 2 === 0 ? 'b' : 'a'}`
@@ -1298,29 +1307,71 @@ export class WorldScene extends Phaser.Scene {
         tile
           .setTexture(key)
           .setDisplaySize(DEFAULT_TILE_WIDTH + 2, DEFAULT_TILE_HEIGHT + 1)
-          .setTint(world.unlockedCells[y][x] ? 0xffffff : 0x8aa978);
+          .setTint(!world.unlockedCells[y][x] ? 0x8aa978 : terrain === 'river' || terrain === 'bridge' ? 0x8fe0f5 : 0xffffff);
       }
     }
-    this.drawWater(world);
+    this.drawWater(shown, world.width, world.height);
   }
 
-  /** The river's banks and its bridges, drawn over the flat tiles to give them height. */
-  private drawWater(world: WorldState): void {
+  /** The river's banks, what grows on them and its bridges, laid over the flat tiles. */
+  private drawWater(shown: WorldState['terrain'], width: number, height: number): void {
     for (const art of this.waterArt) art.destroy();
     const ground = this.add.graphics();
-    this.terrainLayer.add(ground);
-    this.waterArt = [ground];
-    for (let y = 0; y < world.height; y++) {
-      for (let x = 0; x < world.width; x++) {
-        const terrain = world.terrain[y][x];
+    this.glints = this.add.graphics();
+    this.terrainLayer.add([ground, this.glints]);
+    this.waterArt = [ground, this.glints];
+    this.streams = [];
+    const plants: Array<{ x: number; y: number; kind: string; roll: number }> = [];
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const terrain = shown[y][x];
         if (terrain !== 'river' && terrain !== 'bridge') continue;
-        const shape = waterShape(world.terrain, x, y);
+        const shape = waterShape(shown, x, y);
         drawBanks(ground, x, y, shape);
-        if (!shape.bridge) continue;
-        const rail = this.add.graphics().setDepth(DEPTH.standing + x + y + 1.9);
-        this.waterArt.push(rail);
-        drawBridge(ground, rail, x, y, shape.bridge);
+        if (shape.bridge) continue;
+        const centre = gridToScreen(x + 0.5, y + 0.5);
+        this.streams.push({ x, y, axis: waterFlow(shown, x, y), cx: centre.x, cy: centre.y });
+        for (const a of accessories(x, y, shape)) plants.push({ x: x + a.u, y: y + a.v, kind: a.kind, roll: a.roll });
       }
+    }
+    // far ones first, so a nearer plant stands in front
+    for (const { x, y, kind, roll } of plants.sort((a, b) => a.x + a.y - (b.x + b.y))) {
+      if (!this.textures.exists(`bank_${kind}`)) continue;
+      const at = gridToScreen(x, y);
+      const plant = this.add.image(at.x, at.y + 3, `bank_${kind}`).setOrigin(0.5, kind === 'lily' ? 0.5 : 0.9);
+      plant.setScale((BANK_WIDTH[kind] * (0.85 + 0.3 * roll)) / plant.width).setFlipX(roll > 0.5);
+      this.terrainLayer.add(plant);
+      this.waterArt.push(plant);
+    }
+    for (const run of bridgeRuns(shown)) this.placeBridge(run);
+  }
+
+  /** One span of the river bridge: the deck lies under whoever crosses, the near rail's slices stand above them. */
+  private placeBridge({ x, y, axis, length }: BridgeRun): void {
+    // the picture is 512x384 at three times the map's size, its first tile's corner at (ox, 110) (river_bridge.py)
+    const ox = (Math.floor((512 - (length + 1) * 96) / 2) + 96) / 512;
+    const top = gridToScreen(x, y);
+    const mirrored = axis === 'y';
+    for (let k = -1; k < length; k++) {
+      const key = k < 0 ? `bridge_river_${length}` : `bridge_river_${length}_front_${k}`;
+      if (!this.textures.exists(key)) return;
+      // the other direction is the same picture in a mirror, so its corner is mirrored too
+      const art = this.add.image(top.x, top.y, key).setOrigin(mirrored ? 1 - ox : ox, 110 / 384).setScale(1 / 3).setFlipX(mirrored);
+      if (k < 0) this.terrainLayer.add(art);
+      else art.setDepth(DEPTH.standing + x + y + k + 1.9);
+      this.waterArt.push(art);
+    }
+  }
+
+  /** Moves the light on the water; only the tiles in view are drawn, a dozen times a second. */
+  private flow(time: number): void {
+    if (!this.glints || time - this.glintAt < 80) return;
+    this.glintAt = time;
+    this.glints.clear();
+    const view = this.cameras.main.worldView;
+    for (const { x, y, axis, cx, cy } of this.streams) {
+      if (cx < view.x - 64 || cx > view.right + 64 || cy < view.y - 32 || cy > view.bottom + 32) continue;
+      drawGlints(this.glints, x, y, axis, time);
     }
   }
 
@@ -1907,7 +1958,7 @@ export class WorldScene extends Phaser.Scene {
     });
   }
 
-  /** The people and the boat of a landmark, and the part of its picture that passes in front of them. */
+  /** The people of a landmark, and the part of its picture that passes in front of them. */
   private drawLively(life: LivingLandmark, center: { x: number; y: number }, depth: number, flipped: boolean, scale: number): void {
     const walkers = Array.from({ length: life.walk.people }, (_, index) => {
       const sheet = VILLAGER_SHEETS[(index * 3 + 1) % VILLAGER_SHEETS.length];
@@ -1915,20 +1966,14 @@ export class WorldScene extends Phaser.Scene {
       this.keep(sprite, depth + 0.2);
       return { sprite, sheet };
     });
-    let boat: Phaser.GameObjects.Image | undefined;
-    if (life.boat && this.textures.exists(life.boat.art)) {
-      boat = this.add.image(center.x, center.y, life.boat.art);
-      boat.setScale(life.boat.width / boat.width);
-      this.keep(boat, depth + 0.1);
-    }
     if (life.front && this.textures.exists(life.front)) this.addWorldSprite(life.front, center.x, center.y, depth + 0.4, scale, flipped);
-    this.lively.push({ life, center, flipped, walkers, boat });
+    this.lively.push({ life, center, flipped, walkers });
     this.moveLively(this.time.now);
   }
 
   private moveLively(time: number): void {
     const still = useGameStore.getState().reducedMotion;
-    for (const { life, center, flipped, walkers, boat } of this.lively) {
+    for (const { life, center, flipped, walkers } of this.lively) {
       // with motion reduced they stand where a moment of the walk would put them
       const now = still ? 3000 : time;
       walkers.forEach(({ sprite, sheet }, index) => {
@@ -1938,10 +1983,6 @@ export class WorldScene extends Phaser.Scene {
         if (sprite.texture.key !== sheet.key) sprite.setTexture(sheet.key, 1).setDisplaySize(sheet.width, sheet.height);
         sprite.setFrame(walkFrame(at.tiles, !still, ECONOMY.villagers.framesPerTile, 4));
       });
-      if (boat && life.boat) {
-        const at = boatPose(life.boat, now, flipped);
-        boat.setPosition(center.x + at.x, center.y + at.y).setAlpha(at.alpha).setFlipX(at.facingLeft);
-      }
     }
   }
 
