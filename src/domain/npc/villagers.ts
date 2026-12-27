@@ -30,7 +30,7 @@ const occupied = (world: WorldState, x: number, y: number): boolean =>
 
 export function isWalkable(world: WorldState, x: number, y: number): boolean {
   if (x < 0 || y < 0 || x >= world.width || y >= world.height) return false;
-  return world.unlockedCells[y][x] && world.terrain[y][x] !== 'water' && world.terrain[y][x] !== 'river' && !occupied(world, x, y);
+  return world.unlockedCells[y][x] && world.terrain[y][x] !== 'water' && world.terrain[y][x] !== 'river' && world.terrain[y][x] !== 'rail_bridge' && !occupied(world, x, y);
 }
 
 /** Cheapest way from `from` to every reachable tile (Dijkstra with small integer costs). */

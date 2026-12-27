@@ -17,6 +17,7 @@ export function makeFxTextures(scene: Phaser.Scene): void {
   g.clear().fillStyle(0xffffff, 1).fillEllipse(8, 5, 16, 9).generateTexture('kk_leaf', 16, 10);
   g.clear().fillStyle(0xffd34d, 1).fillEllipse(5, 5, 10, 9).fillEllipse(15, 5, 10, 9).fillStyle(0xf08a24, 1).fillEllipse(6, 11, 7, 7).fillEllipse(14, 11, 7, 7);
   g.fillStyle(0x3a2412, 1).fillRect(9, 2, 2, 12).generateTexture('kk_butterfly', 20, 16);
+  g.clear().fillStyle(0xffffff, 1).fillPoints([[0, 5], [6, 0], [12, 4], [18, 0], [24, 5], [17, 3], [12, 9], [7, 3]].map(([px, py]) => new Phaser.Math.Vector2(px, py)), true).generateTexture('kk_bird', 24, 10);
   g.destroy();
 }
 

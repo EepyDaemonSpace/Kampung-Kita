@@ -81,6 +81,7 @@ export function buildingFunction(state: GameState, b: PlacedBuilding): BuildingF
   if (id.startsWith('deco_')) {
     return { group: 'deco', facts: [{ labelKey: 'fn.fact.homesNear', value: String(homesNear(state, b, ECONOMY.town.appeal.reach).length) }] };
   }
+  if (id === 'stasiun_kecil') return { group: id, facts: [] };
   if (id.startsWith('landmark_')) {
     // what the finished project gave the village: its own effect sentence
     return { group: 'landmark', facts: [{ labelKey: `project.${id.slice('landmark_'.length)}.effect`, value: '' }] };

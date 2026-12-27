@@ -8,7 +8,7 @@ import { isRoad } from '@/domain/world/surfaces';
 import type { TerrainType } from '@/domain/world/types';
 
 
-const wet = (t: TerrainType | undefined): boolean => t === 'river' || t === 'bridge' || t === 'water';
+const wet = (t: TerrainType | undefined): boolean => t === 'river' || t === 'bridge' || t === 'rail_bridge' || t === 'water';
 
 export interface WaterShape {
   /** Sides with land beside them: nw and ne are seen as walls, sw and se only as an edge. */

@@ -262,6 +262,21 @@ export class SoundEngine {
     }
   }
 
+  /** One beat of the wheels, for a train that goes on rolling: call it for as long as the train moves. */
+  trainChug(beat: number): void {
+    if (!this.unlocked || this.hidden || this.sfxMuted || this.sfxVolume <= 0) return;
+    const ctx = this.getContext();
+    // softer than the call at the platform: this one goes on for the whole trip
+    if (ctx) this.chug(ctx, 0, beat, this.sfxVolume * 0.6);
+  }
+
+  /** CHUG-a-chug-a: the first of each four is the heavier. */
+  private chug(ctx: AudioContext, t: number, beat: number, volume: number): void {
+    const accent = beat % 4 === 0;
+    this.burst(ctx, t, 'bandpass', accent ? 1100 : beat % 2 ? 2600 : 1700, volume * (accent ? 1.1 : 0.55), 0.1);
+    if (accent) this.strike(ctx, { voice: 'kendang', freq: 130, to: 65, dur: 0.16, gain: 0.8 }, volume, t);
+  }
+
   /** "Toot-tooot", a chug-a-chug beat with a tune over it, and a station bell when the train comes in. */
   trainRun(leaving: boolean, seconds: number): void {
     if (!this.unlocked || this.hidden || this.sfxMuted || this.sfxVolume <= 0) return;
@@ -292,9 +307,7 @@ export class SoundEngine {
     // the wheels: CHUG-a-chug-a, the first of each four heavier, quickening or slowing with the train
     for (let t = 0.1, beat = 0; t < seconds; beat++) {
       const speed = leaving ? t / seconds : 1 - t / seconds;
-      const accent = beat % 4 === 0;
-      this.burst(ctx, t, 'bandpass', accent ? 1100 : beat % 2 ? 2600 : 1700, volume * (accent ? 1.1 : 0.55), 0.1);
-      if (accent) this.strike(ctx, { voice: 'kendang', freq: 130, to: 65, dur: 0.16, gain: 0.8 }, volume, t);
+      this.chug(ctx, t, beat, volume);
       t += 0.26 - 0.15 * speed;
     }
 

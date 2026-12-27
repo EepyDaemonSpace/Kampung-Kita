@@ -47,6 +47,8 @@ const ASSET: Record<string, string> = {
   road_paving: 'tile_road_paving',
   road_asphalt: 'tile_road_asphalt',
   river: 'tile_river',
+  rail: 'tile_rail',
+  stasiun_kecil: 'bldg_stasiun_kecil',
   penggilingan: 'bldg_rice_mill',
   pabrik_pakan: 'bldg_feed_mill',
   dapur_keripik: 'bldg_snack_workshop',
@@ -127,10 +129,13 @@ export const STARTER_BUILDINGS: Record<string, BuildingDefinition> = Object.from
     define(id, 'civic', c.cost, c.level, { maxCount: 1, ...((c as { tiles?: number }).tiles ? { footprint: { width: (c as { tiles: number }).tiles, height: (c as { tiles: number }).tiles } } : {}) }),
   ),
   ...Object.values(ECONOMY.park).map((a) => define(a.building, 'livestock', a.cost, a.level, { maxCount: 1 })),
+  // a village halt: the track may start here before the grand station stands
+  define('stasiun_kecil', 'commercial', b.stasiun_kecil.cost, b.stasiun_kecil.level, { maxCount: 1, footprint: { width: 4, height: 4 } }),
   // a road may also be laid over a river, where it becomes a bridge
   ...SURFACE_KINDS.map((id) =>
     define(id, 'infrastructure', b[id].cost, b[id].level, {
       footprint: tile,
+      // roads and track bridge the river
       validTerrains: id === 'river' ? ['grass', 'fertile'] : ['grass', 'fertile', 'river'],
     }),
   ),
@@ -140,7 +145,8 @@ export const STARTER_BUILDINGS: Record<string, BuildingDefinition> = Object.from
   // what a finished town project leaves behind: free, one of each, looks only
   ...(['landmark_pasar_besar', 'landmark_gapura'] as const).map((id) => define(id, 'decoration', b[id].cost, b[id].level, { maxCount: 1, footprint: { width: 8, height: 8 } })),
   define('landmark_stasiun', 'decoration', b.landmark_stasiun.cost, b.landmark_stasiun.level, { maxCount: 1, footprint: { width: 10, height: 10 } }),
-  ...(['landmark_irigasi', 'landmark_balai_desa', 'landmark_alun_alun', 'landmark_candi'] as const).map((id) => define(id, 'decoration', b[id].cost, b[id].level, { maxCount: 1, footprint: { width: 9, height: 9 } })),
+  ...(['landmark_irigasi', 'landmark_balai_desa', 'landmark_candi'] as const).map((id) => define(id, 'decoration', b[id].cost, b[id].level, { maxCount: 1, footprint: { width: 9, height: 9 } })),
+  define('landmark_alun_alun', 'decoration', b.landmark_alun_alun.cost, b.landmark_alun_alun.level, { maxCount: 1, footprint: { width: 10, height: 10 } }),
   define('landmark_jembatan', 'decoration', b.landmark_jembatan.cost, b.landmark_jembatan.level, { maxCount: 1, footprint: { width: 6, height: 3 }, validTerrains: ['grass', 'fertile', 'river'] }),
   // from the Kepeng shop: looks only, so their ids stay out of the decorations houses count
   ...(['shop_penjor', 'shop_gazebo', 'shop_bendera', 'shop_gapura', 'shop_piala_kayu', 'shop_piala_bata', 'shop_piala_perunggu', 'shop_piala_perak', 'shop_piala_emas'] as const).map((id) => define(id, 'decoration', b[id].cost, b[id].level, { footprint: tile })),

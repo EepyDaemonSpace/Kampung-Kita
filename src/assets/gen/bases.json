@@ -348,5 +348,12 @@
   "cx": 345.0,
   "cy": 290.0,
   "over": 0.0
+ },
+ "bldg_stasiun_kecil": {
+  "texW": 512,
+  "baseTex": 511.0,
+  "cx": 255.5,
+  "cy": 207.2,
+  "over": 0.0
  }
 }

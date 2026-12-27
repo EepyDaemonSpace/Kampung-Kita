@@ -68,6 +68,7 @@ import decoTreeUrl from '@/assets/gen/deco_tree.webp';
 import decoTreeBambooUrl from '@/assets/gen/deco_tree_bamboo.webp';
 import decoTreeBananaUrl from '@/assets/gen/deco_tree_banana.webp';
 import npcVillagerUrl from '@/assets/gen/npc_villager.webp';
+import tileRailUrl from '@/assets/gen/tile_rail.webp';
 import tileRoadUrl from '@/assets/gen/tile_road.webp';
 import tileRoadDirtUrl from '@/assets/gen/tile_road_dirt.webp';
 import tileRoadPlankUrl from '@/assets/gen/tile_road_plank.webp';
@@ -80,6 +81,7 @@ import landmarkJembatanUrl from '@/assets/gen/landmark_jembatan.webp';
 import landmarkJembatanFrontUrl from '@/assets/gen/landmark_jembatan_front.webp';
 import landmarkGapuraUrl from '@/assets/gen/landmark_gapura.webp';
 import landmarkAlunAlunUrl from '@/assets/gen/landmark_alun_alun.webp';
+import bldgStasiunKecilUrl from '@/assets/gen/bldg_stasiun_kecil.webp';
 import landmarkStasiunUrl from '@/assets/gen/landmark_stasiun.webp';
 import landmarkCandiUrl from '@/assets/gen/landmark_candi.webp';
 import landmarkIrigasiUrl from '@/assets/gen/landmark_irigasi.webp';
@@ -170,6 +172,8 @@ export const SPRITE_MANIFEST: Record<string, SpriteAssetDefinition> = {
   deco_piala_perak: sprite('deco_piala_perak', decoPialaPerakUrl, { width: 1, height: 1 }),
   deco_piala_emas: sprite('deco_piala_emas', decoPialaEmasUrl, { width: 1, height: 1 }),
   deco_gazebo: sprite('deco_gazebo', shopGazeboUrl, { width: 1, height: 1 }),
+  bldg_stasiun_kecil: sprite('bldg_stasiun_kecil', bldgStasiunKecilUrl, { width: 2, height: 2 }),
+  tile_rail: sprite('tile_rail', tileRailUrl, { width: 1, height: 1 }),
   tile_road: sprite('tile_road', tileRoadUrl, { width: 1, height: 1 }),
   tile_road_dirt: sprite('tile_road_dirt', tileRoadDirtUrl, { width: 1, height: 1 }),
   tile_road_plank: sprite('tile_road_plank', tileRoadPlankUrl, { width: 1, height: 1 }),
@@ -197,7 +201,7 @@ export const SPRITE_MANIFEST: Record<string, SpriteAssetDefinition> = {
   landmark_jembatan: sprite('landmark_jembatan', landmarkJembatanUrl, { width: 6, height: 3 }),
   landmark_jembatan_front: sprite('landmark_jembatan_front', landmarkJembatanFrontUrl, { width: 6, height: 3 }),
   landmark_gapura: sprite('landmark_gapura', landmarkGapuraUrl, { width: 8, height: 8 }),
-  landmark_alun_alun: sprite('landmark_alun_alun', landmarkAlunAlunUrl, { width: 9, height: 9 }),
+  landmark_alun_alun: sprite('landmark_alun_alun', landmarkAlunAlunUrl, { width: 10, height: 10 }),
   landmark_stasiun: sprite('landmark_stasiun', landmarkStasiunUrl, { width: 10, height: 10 }),
   landmark_candi: sprite('landmark_candi', landmarkCandiUrl, { width: 9, height: 9 }),
   landmark_irigasi: sprite('landmark_irigasi', landmarkIrigasiUrl, { width: 9, height: 9 }),

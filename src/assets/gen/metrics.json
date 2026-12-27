@@ -185,6 +185,11 @@
     "originX": 0.5,
     "originY": 0.591
   },
+  "tile_rail": {
+    "width": 64,
+    "height": 40,
+    "originY": 0.4
+  },
   "tile_road": {
     "width": 64,
     "height": 40,
@@ -338,16 +343,16 @@
     "originY": 0.6761
   },
   "landmark_alun_alun": {
-    "width": 576,
-    "height": 334,
+    "width": 640,
+    "height": 371,
     "originX": 0.5,
     "originY": 0.5681
   },
   "landmark_stasiun": {
     "width": 640,
-    "height": 502,
+    "height": 438,
     "originX": 0.5,
-    "originY": 0.6805
+    "originY": 0.6345
   },
   "landmark_candi": {
     "width": 576,
@@ -674,5 +679,11 @@
     "height": 457,
     "originX": 0.5,
     "originY": 0.6844
+  },
+  "bldg_stasiun_kecil": {
+    "width": 128,
+    "height": 84,
+    "originX": 0.499,
+    "originY": 0.615
   }
 }

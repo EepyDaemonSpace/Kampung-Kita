@@ -1,4 +1,4 @@
-import { isRoad, isSurface, roadRun } from '@/domain/world/surfaces';
+import { isRail, isRoad, isSurface, roadRun } from '@/domain/world/surfaces';
 import * as Phaser from 'phaser';
 import { SPRITE_MANIFEST } from '@/data/assets/spriteManifest';
 import { WORLD_TEXTURES } from '@/data/assets/worldTextures';
@@ -23,13 +23,20 @@ import { flagShift, FX_STYLE, fxPiece, type PieceKind } from '@/game/fx/building
 import { EFFECTS, type Fx } from '@/data/assets/effects';
 import { accessories, bridgeRuns, bridgeWater, drawBanks, drawGlints, waterFlow, waterShape, type BridgeRun } from '@/game/rendering/water';
 import type { WorldState } from '@/domain/world/types';
-import { MILL_WHEELS, WATER_FRAMES, wheelSpeed } from '@/game/fx/wheel';
+import { POLE_FLAG, poleFlagTexture, wavePoleFlag } from '@/game/fx/poleFlag';
+import { MILL_WHEELS, type MillWheel, WATER_FRAMES, wheelSpeed } from '@/game/fx/wheel';
 import wheelMill from '@/assets/gen/fx_wheel_bldg_rice_mill.webp';
 import wheelMillFront from '@/assets/gen/fx_wheel_bldg_rice_mill_front.webp';
 import waterMill from '@/assets/gen/fx_water_bldg_rice_mill.webp';
 import waterGrown from '@/assets/gen/fx_water_up_penggilingan.webp';
 import wheelGrown from '@/assets/gen/fx_wheel_up_penggilingan.webp';
 import wheelGrownFront from '@/assets/gen/fx_wheel_up_penggilingan_front.webp';
+import wheelIrigasiL from '@/assets/gen/fx_wheel_irigasi_l.webp';
+import wheelIrigasiLFront from '@/assets/gen/fx_wheel_irigasi_l_front.webp';
+import waterIrigasiL from '@/assets/gen/fx_water_irigasi_l.webp';
+import wheelIrigasiR from '@/assets/gen/fx_wheel_irigasi_r.webp';
+import wheelIrigasiRFront from '@/assets/gen/fx_wheel_irigasi_r_front.webp';
+import waterIrigasiR from '@/assets/gen/fx_water_irigasi_r.webp';
 import fxEgretStand from '@/assets/gen/fx_egret_stand.webp';
 import fxEgretFly from '@/assets/gen/fx_egret_fly.webp';
 import worldVolcano from '@/assets/gen/world_volcano.webp';
@@ -44,6 +51,9 @@ import { flightAt, pickPerch } from '@/game/fx/egrets';
 import vehOjek from '@/assets/gen/veh_ojek.webp';
 import vehKereta from '@/assets/gen/veh_kereta.webp';
 import isoLoco from '@/assets/gen/veh_iso_loco.webp';
+import stationLoco from '@/assets/gen/veh_station_loco.webp';
+import stationLocoBack from '@/assets/gen/veh_station_loco_back.webp';
+import stationCoach from '@/assets/gen/veh_station_coach.webp';
 import isoWagon from '@/assets/gen/veh_iso_wagon.webp';
 import railway from '@/assets/gen/railway.webp';
 import railwayFront from '@/assets/gen/railway_front.webp';
@@ -51,6 +61,8 @@ import station from '@/assets/gen/station.webp';
 import trackArt from '@/assets/gen/track.webp';
 import trackTreesArt from '@/assets/gen/track_trees.webp';
 import platformArt from '@/assets/gen/platform.webp';
+import { stationsOf } from '@/domain/world/rail';
+import { drawRails, LocalTrain } from '@/game/rendering/rails';
 import { hidesTunnel, TrainStation } from '@/game/rendering/trainStation';
 import { VILLAGER_SHEETS, type VillagerSheet } from '@/data/assets/villagerSheets';
 import { isWalkable, nearestWalkable, stepVillager, walkFrame, type Villager } from '@/domain/npc/villagers';
@@ -134,7 +146,9 @@ export class WorldScene extends Phaser.Scene {
   private streams: Array<{ x: number; y: number; axis: 'x' | 'y'; cx: number; cy: number }> = [];
   private glints?: Phaser.GameObjects.Graphics;
   private glintAt = 0;
+  private rails?: Phaser.GameObjects.Graphics;
   private station!: TrainStation;
+  private localTrain!: LocalTrain;
   /** Trees over locked land, and what they were last grown from. */
   private forest: Phaser.GameObjects.Image[] = [];
   private grownFrom: readonly unknown[] = [];
@@ -156,6 +170,7 @@ export class WorldScene extends Phaser.Scene {
   private wheels: Array<{ box: Phaser.GameObjects.Container; picture: Phaser.GameObjects.Image; front: Phaser.GameObjects.Image; water: Phaser.GameObjects.Image; lean: number; dir: number; id: string }> = [];
   private pieces: { image: Phaser.GameObjects.Image; kind: PieceKind; x: number; y: number; width: number; i: number; seed: number; id: string }[] = [];
   private flags: { image: Phaser.GameObjects.Image; key: string; id: string }[] = [];
+  private poles: { image: Phaser.GameObjects.Image; id: string }[] = [];
   private flagArt = new Map<string, { canvas: Phaser.Textures.CanvasTexture; source: HTMLImageElement; sx: number; sy: number }>();
   private wash!: Phaser.GameObjects.Rectangle;
   private glowing = false;
@@ -291,6 +306,7 @@ export class WorldScene extends Phaser.Scene {
     cam.centerOn(center.x, center.y);
     cam.setZoom(1.2 * PIXEL_RATIO);
     this.station = new TrainStation(this, this.controller);
+    this.localTrain = new LocalTrain(this, DEPTH.standing);
     // a resized or rotated screen keeps the same spot in the middle
     this.viewSize = { width: this.scale.width, height: this.scale.height };
     this.scale.on('resize', this.keepMiddle, this);
@@ -387,7 +403,7 @@ export class WorldScene extends Phaser.Scene {
       if (result.ok && command.type === 'SEND_TRUCK') this.sendOff('veh_ojek', 90);
     });
     // the two vehicles the map drives are interface art, so they are loaded here
-    for (const [key, url] of [['veh_ojek', vehOjek], ['veh_kereta', vehKereta], ['veh_iso_loco', isoLoco], ['veh_iso_wagon', isoWagon], ['railway', railway], ['railway_front', railwayFront], ['station', station], ['track', trackArt], ['track_trees', trackTreesArt], ['platform', platformArt], ['ui_build', hudBuild], ['ui_people', hudPeople], ['ui_sprout', hudSprout], ['fx_wheel_bldg_rice_mill', wheelMill], ['fx_wheel_bldg_rice_mill_front', wheelMillFront], ['fx_wheel_up_penggilingan', wheelGrown], ['fx_wheel_up_penggilingan_front', wheelGrownFront], ['fx_water_bldg_rice_mill', waterMill], ['fx_water_up_penggilingan', waterGrown], ['fx_egret_stand', fxEgretStand], ['fx_egret_fly', fxEgretFly], ['world_volcano', worldVolcano], ['veh_vendor_bakso', vendorBakso], ['veh_vendor_cendol', vendorCendol], ['veh_vendor_sayur', vendorSayur], ...Object.entries(ITEM_ICONS).map(([id, url]) => [`item_${id}`, url]),
+    for (const [key, url] of [['veh_ojek', vehOjek], ['veh_kereta', vehKereta], ['veh_iso_loco', isoLoco], ['veh_iso_wagon', isoWagon], ['veh_station_loco', stationLoco], ['veh_station_loco_back', stationLocoBack], ['veh_station_coach', stationCoach], ['railway', railway], ['railway_front', railwayFront], ['station', station], ['track', trackArt], ['track_trees', trackTreesArt], ['platform', platformArt], ['ui_build', hudBuild], ['ui_people', hudPeople], ['ui_sprout', hudSprout], ['fx_wheel_bldg_rice_mill', wheelMill], ['fx_wheel_bldg_rice_mill_front', wheelMillFront], ['fx_wheel_up_penggilingan', wheelGrown], ['fx_wheel_up_penggilingan_front', wheelGrownFront], ['fx_water_bldg_rice_mill', waterMill], ['fx_water_up_penggilingan', waterGrown], ['fx_wheel_irigasi_l', wheelIrigasiL], ['fx_wheel_irigasi_l_front', wheelIrigasiLFront], ['fx_water_irigasi_l', waterIrigasiL], ['fx_wheel_irigasi_r', wheelIrigasiR], ['fx_wheel_irigasi_r_front', wheelIrigasiRFront], ['fx_water_irigasi_r', waterIrigasiR], ['fx_egret_stand', fxEgretStand], ['fx_egret_fly', fxEgretFly], ['world_volcano', worldVolcano], ['veh_vendor_bakso', vendorBakso], ['veh_vendor_cendol', vendorCendol], ['veh_vendor_sayur', vendorSayur], ...Object.entries(ITEM_ICONS).map(([id, url]) => [`item_${id}`, url]),
       ...Object.entries({ ...CRITTER_ART, ...PROP_ART }).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -'.webp'.length), url])]) {
       if (this.textures.exists(key)) continue;
       const img = new Image();
@@ -537,8 +553,11 @@ export class WorldScene extends Phaser.Scene {
 
   /** Lays the mill's own wheel over its picture, and what stands before the wheel over that. */
   private addWheel(id: string, sprite: Phaser.GameObjects.Sprite, flipped: boolean, depth: number): void {
-    const key = sprite.texture.key;
-    const wheel = MILL_WHEELS[key];
+    for (const wheel of MILL_WHEELS[sprite.texture.key]) this.addOneWheel(id, sprite, wheel, flipped, depth);
+  }
+
+  private addOneWheel(id: string, sprite: Phaser.GameObjects.Sprite, wheel: MillWheel, flipped: boolean, depth: number): void {
+    const key = wheel.art;
     const { width, height } = this.baseSize(sprite);
     const dir = flipped ? -1 : 1;
     const x = sprite.x + ((flipped ? 1 - wheel.x : wheel.x) - sprite.originX) * width;
@@ -593,6 +612,13 @@ export class WorldScene extends Phaser.Scene {
         this.flags.push({ image, key, id });
         continue;
       }
+      if (fx.kind === 'pole') {
+        const size = POLE_FLAG.share * width;
+        const image = this.add.image(x, y, poleFlagTexture(this)).setOrigin(POLE_FLAG.foot, 1).setDisplaySize(size, (size * POLE_FLAG.height) / POLE_FLAG.width);
+        this.keep(image, depth + 0.7);
+        this.poles.push({ image, id });
+        continue;
+      }
       const style = FX_STYLE[fx.kind];
       for (let i = 0; i < style.pieces; i++) {
         const image = this.add.image(x, y, style.texture).setTint(style.tint).setVisible(false);
@@ -612,6 +638,14 @@ export class WorldScene extends Phaser.Scene {
       const size = pose.size * p.width;
       p.image.setPosition(p.x + pose.dx * p.width, p.y + pose.dy * p.width).setDisplaySize(size, size * pose.squash).setAlpha(pose.alpha).setAngle(pose.angle);
     }
+    // every pole flies the same cloth: drawn once a frame, and only while one is in view
+    let flying = false;
+    for (const p of this.poles) {
+      const shown = !this.popping.has(p.id) && view.contains(p.image.x, p.image.y);
+      p.image.setVisible(shown);
+      flying ||= shown;
+    }
+    if (flying) wavePoleFlag(this, time);
     const waved = new Set<string>();
     for (const f of this.flags) {
       const shown = !this.popping.has(f.id) && view.contains(f.image.x, f.image.y);
@@ -853,6 +887,7 @@ export class WorldScene extends Phaser.Scene {
     this.chop(time);
     this.animateTown(time);
     this.moveLively(time);
+    this.localTrain.update(time);
     this.flow(time);
     this.voiceNeed();
     const cloudStep = (delta / 1000) * 14;
@@ -1226,7 +1261,7 @@ export class WorldScene extends Phaser.Scene {
     const terrain = this.state().world.terrain[tile.y]?.[tile.x];
     const kind = useGameStore.getState().placingBuildingId;
     // tiles already laid are passed over quietly
-    if (!kind || terrain === undefined || isRoad(terrain) || (kind === 'river' && terrain === 'river')) return;
+    if (!kind || terrain === undefined || isRoad(terrain) || (kind === 'rail' && isRail(terrain)) || (kind === 'river' && terrain === 'river')) return;
     if (kind === 'sawah' && this.buildingOn(tile)) return;
     const placed = this.controller.dispatch({ type: 'PLACE_BUILDING', definitionId: kind, originX: tile.x, originY: tile.y, timestampMs: Date.now() });
     useGameStore.getState().setLastError(placed.ok ? null : (placed.error ?? null));
@@ -1279,7 +1314,7 @@ export class WorldScene extends Phaser.Scene {
     const { world } = this.state();
     const ground = Object.keys(WORLD_TEXTURES).filter((k) => /^(ground|bank|bridge)_/.test(k) && this.textures.exists(k));
     const bridges = world.buildings.filter((b) => b.definitionId === 'landmark_jembatan');
-    const drawn = [world.terrain, world.unlockedCells, ground.length, JSON.stringify(bridges.map((b) => [b.originX, b.originY, b.flipped]))];
+    const drawn = [world.terrain, world.unlockedCells, ground.length, JSON.stringify([...bridges, ...stationsOf(world)].map((b) => [b.originX, b.originY, b.flipped]))];
     if (drawn.every((part, i) => part === this.drawnTerrain[i])) return;
     this.drawnTerrain = drawn;
     const shown = bridgeWater(world.terrain, bridges);
@@ -1288,10 +1323,10 @@ export class WorldScene extends Phaser.Scene {
       for (let x = 0; x < world.width; x++) {
         const terrain = shown[y][x];
         const key =
-          terrain === 'grass'
+          terrain === 'grass' || terrain === 'rail'
             ? `ground_grass_${(x + y) % 2 === 0 ? 'b' : 'a'}`
             : // a bridge stands over the river it crosses
-              `ground_${terrain === 'bridge' ? 'river' : terrain}`;
+              `ground_${terrain === 'bridge' || terrain === 'rail_bridge' ? 'river' : terrain}`;
         // the map's water rows are the island's beach, drawn with the island
         if (terrain === 'water' || !this.textures.exists(key)) continue;
 
@@ -1307,10 +1342,15 @@ export class WorldScene extends Phaser.Scene {
         tile
           .setTexture(key)
           .setDisplaySize(DEFAULT_TILE_WIDTH + 2, DEFAULT_TILE_HEIGHT + 1)
-          .setTint(!world.unlockedCells[y][x] ? 0x8aa978 : terrain === 'river' || terrain === 'bridge' ? 0x8fe0f5 : 0xffffff);
+          .setTint(!world.unlockedCells[y][x] ? 0x8aa978 : terrain === 'river' || terrain === 'bridge' || terrain === 'rail_bridge' ? 0x8fe0f5 : 0xffffff);
       }
     }
     this.drawWater(shown, world.width, world.height);
+    this.rails?.destroy();
+    this.rails = this.add.graphics();
+    this.terrainLayer.add(this.rails);
+    drawRails(this.rails, world);
+    this.localTrain.setWorld(world);
   }
 
   /** The river's banks, what grows on them and its bridges, laid over the flat tiles. */
@@ -1325,10 +1365,10 @@ export class WorldScene extends Phaser.Scene {
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
         const terrain = shown[y][x];
-        if (terrain !== 'river' && terrain !== 'bridge') continue;
+        if (terrain !== 'river' && terrain !== 'bridge' && terrain !== 'rail_bridge') continue;
         const shape = waterShape(shown, x, y);
         drawBanks(ground, x, y, shape);
-        if (shape.bridge) continue;
+        if (shape.bridge || terrain === 'rail_bridge') continue;
         const centre = gridToScreen(x + 0.5, y + 0.5);
         this.streams.push({ x, y, axis: waterFlow(shown, x, y), cx: centre.x, cy: centre.y });
         for (const a of accessories(x, y, shape)) plants.push({ x: x + a.u, y: y + a.v, kind: a.kind, roll: a.roll });
@@ -1536,6 +1576,7 @@ export class WorldScene extends Phaser.Scene {
     this.wheels = [];
     this.pieces = [];
     this.flags = [];
+    this.poles = [];
     this.choppers = [];
     this.lively = [];
     const state = this.state();
@@ -1856,7 +1897,7 @@ export class WorldScene extends Phaser.Scene {
       // picked up in build mode: lifted off its plot
       if (useGameStore.getState().build && this.isPicked(b)) sprite.y -= LIFT_PX;
       if (b.definitionId !== 'sawah') this.pictures.push({ sprite, id: b.instanceId });
-      if (MILL_WHEELS[sprite.texture.key] && !site && !useGameStore.getState().reducedMotion && this.textures.exists(`fx_wheel_${sprite.texture.key}_front`)) this.addWheel(b.instanceId, sprite, !!b.flipped, depth);
+      if (MILL_WHEELS[sprite.texture.key] && !site && !useGameStore.getState().reducedMotion) this.addWheel(b.instanceId, sprite, !!b.flipped, depth);
       if (!site && !useGameStore.getState().reducedMotion) this.addEffects(b.instanceId, sprite, !!b.flipped, depth);
       if (!site) this.drawCritters(b, center, depth);
       if (!site && LIVING_LANDMARKS[b.definitionId]) this.drawLively(LIVING_LANDMARKS[b.definitionId], center, depth, !!b.flipped, footprintScale(manifest.footprint, b.footprint));

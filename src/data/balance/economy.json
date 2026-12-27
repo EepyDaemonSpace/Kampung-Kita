@@ -122,6 +122,8 @@
     "road_stone":       { "level": 4, "cost": 10 },
     "road_paving":      { "level": 6, "cost": 15 },
     "road_asphalt":     { "level": 10, "cost": 25 },
+    "rail":             { "level": 1, "cost": 10 },
+    "stasiun_kecil":    { "level": 12, "cost": 1200 },
     "river":            { "level": 5, "cost": 10 },
     "deco_tree":        { "level": 1, "cost": 40 },
     "deco_lamp":        { "level": 1, "cost": 60 },
@@ -263,6 +265,7 @@
   },
   "conveniences": { "builderPrice": 400, "storagePrice": 150, "storageStep": 20, "storageMax": 2, "slotPrice": 150, "slotMax": 3 },
 
+  "localTrain": { "speed": 1.6, "waitMs": 4000, "gap": 2.3, "scale": 1.1 },
   "utilities": { "level": 18, "base": 6, "perStation": 12, "slowWhenShort": 0.2 },
   "water": { "level": 18, "base": 8, "perWell": 8, "perTower": 24, "slowWhenShort": 0.2 },
 

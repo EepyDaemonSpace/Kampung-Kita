@@ -4,7 +4,7 @@
  */
 import type { FxKind } from '@/data/assets/effects';
 
-export type PieceKind = Exclude<FxKind, 'flag'>;
+export type PieceKind = Exclude<FxKind, 'flag' | 'pole'>;
 
 /** `dx`, `dy` and `size` are shares of the picture's width; `squash` is height over width. */
 export interface FxPiece {
@@ -25,6 +25,8 @@ export const FX_STYLE: Record<PieceKind, { texture: string; tint: number; pieces
   glint: { texture: 'kk_star', tint: 0xfff6c8, pieces: 1, period: 3400, add: true },
   butterfly: { texture: 'kk_butterfly', tint: 0xffffff, pieces: 1, period: 7000 },
   leaf: { texture: 'kk_leaf', tint: 0x8fbf2f, pieces: 1, period: 4200 },
+  spray: { texture: 'kk_puff', tint: 0xd8f6ff, pieces: 7, period: 1100 },
+  bird: { texture: 'kk_bird', tint: 0xfffdf4, pieces: 3, period: 11000 },
 };
 
 /** Piece `i` of a `kind` effect at `time` ms; `seed` keeps neighbours out of step. */
@@ -48,6 +50,15 @@ export function fxPiece(kind: PieceKind, time: number, i: number, seed: number):
   if (kind === 'butterfly') {
     const wing = 0.35 + 0.65 * Math.abs(Math.sin(time / 70 + seed));
     return { ...piece, dx: 0.07 * Math.sin(turn), dy: 0.035 * Math.sin(turn * 3) - 0.03, size: 0.045 * wing, squash: 1 / wing, angle: 20 * Math.cos(turn) };
+  }
+  if (kind === 'spray') {
+    // drops thrown up and out of the fountain, falling back
+    return { ...piece, dx: 0.04 * Math.cos(i * 2.4) * t, dy: -0.11 * t + 0.14 * t * t, size: 0.012 + 0.006 * t, alpha: 1 - t * t };
+  }
+  if (kind === 'bird') {
+    // circling high up, wings beating
+    const wing = 0.6 + 0.4 * Math.abs(Math.sin(time / 120 + i * 2));
+    return { ...piece, dx: 0.17 * Math.cos(turn), dy: 0.045 * Math.sin(turn) + 0.015 * i, size: 0.032, squash: wing };
   }
   // a leaf falls from the tree, rocking, and fades before it lands
   return { ...piece, dx: 0.025 * Math.sin(turn * 2) + 0.03 * t, dy: 0.17 * t, size: 0.03, squash: 0.6, alpha: Math.min(1, 4 * Math.sin(Math.PI * t)), angle: 60 * Math.sin(turn * 2) };

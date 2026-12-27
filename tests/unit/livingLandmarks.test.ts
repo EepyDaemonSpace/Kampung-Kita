@@ -31,3 +31,16 @@ describe('every project landmark', () => {
     }
   });
 });
+
+describe("the town square's stroll", () => {
+  it('never takes a villager through the fountain', () => {
+    const { walk } = LIVING_LANDMARKS.landmark_alun_alun;
+    for (let time = 0; time < walk.seconds * 2000; time += 100) {
+      for (let i = 0; i < walk.people; i++) {
+        const { x, y } = walkerPose(walk, i, time, false);
+        // the basin and its spouts, in game px from the middle of the plot; a walker is about 24 px wide
+        expect(x + 12 < 51 || y > 95, `${x.toFixed(0)},${y.toFixed(0)}`).toBe(true);
+      }
+    }
+  });
+});
