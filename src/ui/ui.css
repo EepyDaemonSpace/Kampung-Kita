@@ -760,9 +760,36 @@
   color: var(--cream);
   font-size: 18px;
 }
+.kk-level .name {
+  box-sizing: border-box;
+  max-width: 180px;
+  margin-left: -20px;
+  padding: 4px 12px 4px 20px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--cream);
+  background: linear-gradient(#4a3020, #2e1e14);
+  border: 2px solid rgba(229, 169, 60, 0.8);
+  border-left: 0;
+  border-radius: 0 14px 14px 0;
+  box-shadow: 0 2px 0 rgba(36, 22, 10, 0.55);
+}
+/* the ring sits over the start of its name plate */
+.kk-level .ring {
+  position: relative;
+  z-index: 1;
+}
 .kk-level .next {
   position: absolute;
-  left: 30px;
+  z-index: 2;
+  left: -6px;
   top: 26px;
   display: grid;
   place-items: center;
@@ -1937,4 +1964,166 @@
 }
 .kk-card .kk-bottom > .kk-btn {
   flex: 1 1 140px;
+}
+
+/* the two halves of the menu are one rail unless the screen is a phone held upright */
+.kk-side {
+  display: contents;
+}
+#ui-overlay .kk-dock button.kk-home {
+  order: 1;
+}
+
+/* phones held upright: the menu is two short stacks, one at each edge, leaving the middle to the village */
+@media (max-width: 899px) and (orientation: portrait), (max-width: 899px) and (min-height: 501px) {
+  .kk-foot {
+    display: grid;
+  }
+  .kk-foot > * {
+    grid-area: 1 / 1;
+    align-self: end;
+  }
+  /* the collect buttons sit between the stacks */
+  .kk-float {
+    padding: 0 84px;
+  }
+  .kk-foot:has(.kk-dock .brick) .kk-float {
+    margin-bottom: 58px;
+  }
+  .kk-dock {
+    justify-content: space-between;
+    align-items: flex-end;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    pointer-events: none;
+  }
+  .kk-side {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 6px;
+    background: var(--teak);
+    border: 3px solid var(--teak-dark);
+    border-radius: 20px;
+    box-shadow: inset 0 2px 0 #8a6342, 0 6px 16px rgba(36, 22, 10, 0.4);
+    pointer-events: auto;
+  }
+  #ui-overlay .kk-dock .kk-side button:not(.kk-home) {
+    flex: none;
+    width: 64px;
+  }
+  #ui-overlay .kk-dock button.kk-home {
+    position: static;
+  }
+  #ui-overlay .kk-dock button.brick {
+    bottom: 4px;
+    width: auto;
+  }
+  /* under an open sheet the two menus lie down as one row of pictures, so any of them is still one tap away */
+  #ui-overlay:has(.kk-panel:not(.dialog):not(.kk-levelup)) .kk-dock {
+    padding: 4px;
+    background: var(--teak);
+    border: 3px solid var(--teak-dark);
+    border-radius: 20px;
+    pointer-events: auto;
+  }
+  #ui-overlay:has(.kk-panel:not(.dialog):not(.kk-levelup)) .kk-side {
+    display: contents;
+  }
+  #ui-overlay:has(.kk-panel:not(.dialog):not(.kk-levelup)) .kk-dock button:not(.kk-home, .brick) {
+    flex: 1 1 0;
+    width: auto;
+  }
+  /* the words stay for screen readers */
+  #ui-overlay:has(.kk-panel:not(.dialog):not(.kk-levelup)) .kk-dock .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  #ui-overlay:has(.kk-panel:not(.dialog):not(.kk-levelup)) .kk-dock .kk-badge {
+    font-size: 14px;
+  }
+  #ui-overlay:has(.kk-panel:not(.dialog):not(.kk-levelup)) .kk-dock .kk-home {
+    display: none;
+  }
+}
+
+/* phones held upright: three tidy rows of smaller plates (who and what you hold, the day, the goals) */
+@media (max-width: 899px) and (orientation: portrait), (max-width: 899px) and (min-height: 501px) {
+  .kk-top {
+    gap: 8px 5px;
+  }
+  #ui-overlay .kk-level {
+    gap: 0;
+  }
+  .kk-level .ring {
+    width: 42px;
+    height: 42px;
+  }
+  .kk-level .ring b {
+    width: 33px;
+    height: 33px;
+    font-size: 16px;
+  }
+  .kk-level .next {
+    top: 24px;
+    width: 24px;
+    height: 24px;
+  }
+  .kk-level .next img {
+    width: 18px;
+    height: 18px;
+  }
+  .kk-level .name {
+    max-width: 92px;
+    margin-left: -16px;
+    padding: 3px 6px 3px 19px;
+    font-size: 14px;
+  }
+  .kk-purses {
+    gap: 5px;
+  }
+  .kk-status,
+  .kk-goals {
+    gap: 6px;
+  }
+  .kk-goals {
+    margin-top: 6px;
+  }
+  #ui-overlay .kk-plaque {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .kk-plaque .medal {
+    width: 36px;
+    height: 36px;
+    border-width: 2px;
+  }
+  .kk-plaque .medal :is(svg, img) {
+    width: 24px;
+    height: 24px;
+  }
+  .kk-plaque .plate {
+    min-height: 26px;
+    margin-left: -14px;
+    padding: 0 6px 0 18px;
+    font-size: 14px;
+  }
+  .kk-plaque.goal .plate::after {
+    left: 18px;
+    right: 8px;
+  }
+  #ui-overlay .kk-top .kk-round {
+    width: 44px;
+    height: 44px;
+  }
 }

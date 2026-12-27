@@ -3,7 +3,7 @@ import { cloudAdapter, cloudSync } from '@/app/cloud';
 import { t } from '@/data/localization/strings';
 import { createSavePayload, type SavePayload } from '@/persistence/migrations/saveSchema';
 import { useGameStore } from '@/ui/stores/useGameStore';
-import { Panel } from '@/ui/theme';
+import { GoogleIcon, Panel } from '@/ui/theme';
 
 /** The account window: sign in with Google or stay a guest, and settle two towns that differ. */
 export function CloudSyncModal(): React.ReactElement | null {
@@ -30,6 +30,7 @@ export function CloudSyncModal(): React.ReactElement | null {
 
   const button = (testid: string, key: string, onClick: () => void, gold = false) => (
     <button type="button" className={`kk-btn${gold ? ' gold' : ''}`} data-testid={testid} onClick={onClick}>
+      {key === 'cloud.google' && <GoogleIcon />}
       {t(locale, key)}
     </button>
   );

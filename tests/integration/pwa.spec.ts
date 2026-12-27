@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { build, preview, type PreviewServer } from 'vite';
 
 // Service workers need a real server, so this builds the deployable game and serves it.

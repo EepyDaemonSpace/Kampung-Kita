@@ -26,6 +26,8 @@ import { FestivalModal } from '@/ui/panels/FestivalModal';
 import { LevelUpModal, type LevelUp } from '@/ui/panels/LevelUpModal';
 import { BuildMenu } from '@/ui/panels/BuildMenu';
 import { CloudSyncModal } from '@/ui/panels/CloudSyncModal';
+import { PlayersBoard } from '@/ui/panels/PlayersBoard';
+import { StartGate } from '@/ui/panels/StartGate';
 import { ContextualPanel } from '@/ui/panels/ContextualPanel';
 import { InventoryPanel } from '@/ui/panels/InventoryPanel';
 import { LoggingPanel } from '@/ui/panels/LoggingPanel';
@@ -159,7 +161,7 @@ export function App(): React.ReactElement {
       if (event.type === 'LEVEL_UP') playlog.add('level', event.newLevel);
     });
     const unsubScreens = useGameStore.subscribe((now, before) => {
-      for (const screen of ['buildMenuOpen', 'inventoryOpen', 'ordersOpen', 'townOpen', 'settingsOpen'] as const) {
+      for (const screen of ['buildMenuOpen', 'inventoryOpen', 'ordersOpen', 'townOpen', 'settingsOpen', 'boardOpen'] as const) {
         if (now[screen] && !before[screen]) playlog.add('screen', screen.replace('Open', ''));
       }
     });
@@ -346,6 +348,7 @@ export function App(): React.ReactElement {
         <ContextualPanel />
         <LoggingPanel />
         <CloudSyncModal />
+        <PlayersBoard />
         <PlayingElsewhere />
         <SettingsModal />
         <LevelUpModal levelUp={levelUp} onClose={() => setLevelUp(null)} />
@@ -355,6 +358,7 @@ export function App(): React.ReactElement {
           summary={offlineSummary}
           onClose={() => setOfflineSummary(null)}
         />
+        <StartGate />
       </div>
     </>
   );

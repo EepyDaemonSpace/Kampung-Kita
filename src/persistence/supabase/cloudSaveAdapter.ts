@@ -21,6 +21,14 @@ export interface CloudSaveRecord {
   updated_at: string;
 }
 
+export interface BoardRow {
+  place: number;
+  name: string;
+  points: number;
+  /** The player asking. */
+  me: boolean;
+}
+
 export function classifyCloudConflict(
   local: SavePayload,
   cloudRecord: CloudSaveRecord | null,
@@ -114,6 +122,26 @@ export class CloudSaveAdapter {
   async signOut(): Promise<void> {
     if (!this.client) return;
     await this.client.auth.signOut();
+  }
+
+  /** A week's leaderboard (top 50 and the player's own row); null when it could not be reached. */
+  async weeklyBoard(week: number): Promise<BoardRow[] | null> {
+    if (!this.client) return null;
+    const { data, error } = await this.client.rpc('weekly_board', { p_week: week });
+    return error ? null : (data as BoardRow[]);
+  }
+
+  /** The name this account plays the leaderboard under, if it chose one. */
+  async villageName(userId: string): Promise<string | null> {
+    if (!this.client) return null;
+    const { data } = await this.client.from('village_names').select('name').eq('user_id', userId).maybeSingle();
+    return (data?.name as string | undefined) ?? null;
+  }
+
+  async setVillageName(userId: string, name: string): Promise<boolean> {
+    if (!this.client) return false;
+    const { error } = await this.client.from('village_names').upsert({ user_id: userId, name });
+    return !error;
   }
 
   /** Asks the server's town (ADR-0006); null when it could not be reached. */

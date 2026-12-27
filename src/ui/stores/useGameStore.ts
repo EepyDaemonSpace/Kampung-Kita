@@ -1,3 +1,4 @@
+import { readVillageName, writeVillageName } from '@/persistence/villageName';
 import { openDraft, type Draft } from '@/application/layoutDraft';
 import { create } from 'zustand';
 import type { GameState } from '@/domain/world/starterWorld';
@@ -27,6 +28,12 @@ export interface GameUiStore {
   elsewhere: boolean;
   setElsewhere: () => void;
   settingsOpen: boolean;
+  /** The kampung's name, shown on the level badge; empty until the start screen has one. */
+  villageName: string;
+  setVillageName: (name: string) => void;
+  /** The weekly leaderboard window. */
+  boardOpen: boolean;
+  toggleBoard: () => void;
   reducedMotion: boolean;
   /** Opt-in notices while the game is in the background. */
   reminders: boolean;
@@ -99,6 +106,15 @@ export interface GameUiStore {
   setNews: (news: [string, string] | null) => void;
 }
 
+const LOCALE_KEY = 'kk_locale';
+const readLocale = (): Locale => {
+  try {
+    return globalThis.localStorage?.getItem(LOCALE_KEY) === 'en' ? 'en' : 'id';
+  } catch {
+    return 'id';
+  }
+};
+
 export const useGameStore = create<GameUiStore>((set, get) => ({
   snapshot: null,
   removedAt: null,
@@ -132,6 +148,7 @@ export const useGameStore = create<GameUiStore>((set, get) => ({
   ordersOpen: false,
   cloudOpen: false,
   settingsOpen: false,
+  boardOpen: false,
   reducedMotion:
     typeof window !== 'undefined' &&
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
@@ -177,7 +194,7 @@ export const useGameStore = create<GameUiStore>((set, get) => ({
     globalThis.localStorage?.setItem('kk_reminders', on ? '1' : '0');
     set({ reminders: on });
   },
-  locale: 'id',
+  locale: readLocale(),
   dispatch: null,
   setDispatch: (dispatch) => set({ dispatch }),
   setSnapshot: (snapshot) => set({ snapshot }),
@@ -191,7 +208,7 @@ export const useGameStore = create<GameUiStore>((set, get) => ({
       selectedBuildingInstanceId,
       // a building's sheet is the one dialog: it puts the others away
       ...(selectedBuildingInstanceId
-        ? { townOpen: false, buildMenuOpen: false, inventoryOpen: false, ordersOpen: false, cloudOpen: false, settingsOpen: false }
+        ? { townOpen: false, buildMenuOpen: false, inventoryOpen: false, ordersOpen: false, cloudOpen: false, settingsOpen: false, boardOpen: false }
         : {}),
     }),
   startPlacing: (definitionId) =>
@@ -205,6 +222,7 @@ export const useGameStore = create<GameUiStore>((set, get) => ({
       ordersOpen: false,
       cloudOpen: false,
       settingsOpen: false,
+      boardOpen: false,
       selectedBuildingInstanceId: null,
       lastError: null,
     }),
@@ -218,6 +236,7 @@ export const useGameStore = create<GameUiStore>((set, get) => ({
       ordersOpen: false,
       cloudOpen: false,
       settingsOpen: false,
+      boardOpen: false,
       lastError: null,
     })),
   toggleInventory: () =>
@@ -229,6 +248,7 @@ export const useGameStore = create<GameUiStore>((set, get) => ({
       ordersOpen: false,
       cloudOpen: false,
       settingsOpen: false,
+      boardOpen: false,
       lastError: null,
     })),
   toggleOrders: () =>
@@ -240,6 +260,7 @@ export const useGameStore = create<GameUiStore>((set, get) => ({
       inventoryOpen: false,
       cloudOpen: false,
       settingsOpen: false,
+      boardOpen: false,
       lastError: null,
     })),
   townSection: null,
@@ -259,6 +280,7 @@ export const useGameStore = create<GameUiStore>((set, get) => ({
       ordersOpen: false,
       cloudOpen: false,
       settingsOpen: false,
+      boardOpen: false,
       lastError: null,
     })),
   townOpen: false,
@@ -270,6 +292,7 @@ export const useGameStore = create<GameUiStore>((set, get) => ({
       townOpen: false,
       cloudOpen: false,
       settingsOpen: false,
+      boardOpen: false,
       selectedBuildingInstanceId: null,
       lastError: null,
       selectedTile: null,
@@ -283,11 +306,23 @@ export const useGameStore = create<GameUiStore>((set, get) => ({
       inventoryOpen: false,
       ordersOpen: false,
       settingsOpen: false,
+      boardOpen: false,
       lastError: null,
     })),
+  villageName: readVillageName(),
+  setVillageName: (villageName) => {
+    writeVillageName(villageName);
+    set({ villageName });
+  },
+  toggleBoard: () => {
+    const open = !get().boardOpen;
+    get().closePanels();
+    set({ boardOpen: open });
+  },
   toggleSettings: () =>
     set((s) => ({
       settingsOpen: !s.settingsOpen,
+      boardOpen: false,
       townOpen: false,
       selectedBuildingInstanceId: null,
       buildMenuOpen: false,
@@ -300,5 +335,13 @@ export const useGameStore = create<GameUiStore>((set, get) => ({
     set((s) => ({ reducedMotion: !s.reducedMotion })),
   setLastError: (lastError) => set({ lastError }),
   toggleLocale: () =>
-    set((s) => ({ locale: s.locale === 'id' ? 'en' : 'id' })),
+    set((s) => {
+      const locale = s.locale === 'id' ? 'en' : 'id';
+      try {
+        globalThis.localStorage?.setItem(LOCALE_KEY, locale);
+      } catch {
+        // without storage the choice lasts until the page is closed
+      }
+      return { locale };
+    }),
 }));

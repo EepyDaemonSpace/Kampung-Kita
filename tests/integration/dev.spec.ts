@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { createServer, type ViteDevServer } from 'vite';
 
 // The dev server mounts the game twice (React StrictMode), which the built game never does.

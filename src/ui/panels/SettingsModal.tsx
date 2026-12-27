@@ -3,7 +3,7 @@ import { cloudAdapter } from '@/app/cloud';
 import { t } from '@/data/localization/strings';
 import { soundEngine } from '@/game/audio/soundEngine';
 import { useGameStore } from '@/ui/stores/useGameStore';
-import { Icon, Panel } from '@/ui/theme';
+import { GoogleIcon, Icon, Panel } from '@/ui/theme';
 
 export function SettingsModal(): React.ReactElement | null {
   const { settingsOpen, locale, toggleSettings, toggleLocale, toggleCloud } = useGameStore();
@@ -89,7 +89,7 @@ export function SettingsModal(): React.ReactElement | null {
         <Icon name="language" size={24} /> {t(locale, 'settings.language')}: {locale === 'id' ? 'Bahasa Indonesia' : 'English'}
       </button>
       <button type="button" className="kk-btn" data-testid="btn-settings-cloud" onClick={account}>
-        <Icon name="cloud" size={24} /> {t(locale, signedIn ? 'settings.cloud' : 'cloud.google')}
+        {signedIn ? <Icon name="cloud" size={24} /> : <GoogleIcon />} {t(locale, signedIn ? 'settings.cloud' : 'cloud.google')}
       </button>
       <nav className="kk-legal">
         <a data-testid="link-privacy" href="./privacy.html" target="_blank" rel="noopener">
