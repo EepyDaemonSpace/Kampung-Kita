@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as Phaser from 'phaser';
 import { Analytics } from '@vercel/analytics/react';
+import { startEngagement } from '@/app/engagement';
 import { GameController } from '@/application/controllers/gameController';
 import {
   advanceSimulation,
@@ -58,6 +59,8 @@ export function App(): React.ReactElement {
   const arranging = useGameStore((s) => s.build !== null);
   const [levelUp, setLevelUp] = useState<LevelUp | null>(null);
   const [festival, setFestival] = useState<'balai' | 'candi' | 'finale' | null>(null);
+
+  useEffect(() => startEngagement(), []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && useGameStore.getState().closePanels();
