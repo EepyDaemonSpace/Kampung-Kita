@@ -1,5 +1,5 @@
 /** Release 2 and 3 screens (GDD v3 §18, §19), in the built game. */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';

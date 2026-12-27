@@ -136,8 +136,9 @@ export function handleSync(row: TownRow | null, request: SyncRequest, now: numbe
     const parsed = parseAndMigrateSave(request.save);
     if (!parsed.ok) return { reply: { status: 'bad_request' } };
     const saved = parsed.payload.state as unknown as GameState;
-    // accepted once, as it is, but for the Kepeng cap and a clock that ran ahead
-    const town = { ...saved, kepeng: cappedKepeng(saved), lastSimAt: Math.min(saved.lastSimAt, now) };
+    // accepted once, as it is, but for the Kepeng cap, a clock that ran ahead and this week's contest points,
+    // which other players see on the leaderboard
+    const town = { ...saved, kepeng: cappedKepeng(saved), lastSimAt: Math.min(saved.lastSimAt, now), league: { ...saved.league, points: 0 } };
     // the save already holds what the log says was done
     const first: TownRow = { town, revision: 1, at: now, zone, undo: null, device: request.device ?? null, seq: lastNumber(log) };
     return { reply: { status: 'ok', town, revision: 1, refused: 0, zone, now }, row: first };

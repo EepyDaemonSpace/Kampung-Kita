@@ -39,6 +39,9 @@ export function MainHud(): React.ReactElement {
     ordersOpen,
     townOpen,
     townSection,
+    boardOpen,
+    villageName,
+    toggleBoard,
     toggleBuildMenu,
     toggleInventory,
     toggleOrders,
@@ -104,11 +107,12 @@ export function MainHud(): React.ReactElement {
       <div className="kk-hud-top">
         {/* one status strip: who you are, what is happening, what you hold */}
         <header className="kk-top">
-          <button type="button" className="kk-level" data-testid="hud-level" onClick={() => openTown('road')} title={xpText} aria-label={xpText}>
+          <button type="button" className="kk-level" data-testid="hud-level" onClick={() => openTown('road')} title={xpText} aria-label={villageName ? `${villageName}. ${xpText}` : xpText}>
             {districtDue > 0 && <span className="kk-badge">!</span>}
             <span className="ring" style={{ '--xp': `${xpPct}%` } as React.CSSProperties}>
               <b>{level}</b>
             </span>
+            {villageName && <span className="name" data-testid="hud-village-name">{villageName}</span>}
             {unlock && (
               <span className="next" data-testid="hud-next-unlock" aria-label={`${t(locale, 'level.next')}: ${t(locale, unlockNameKey(unlock))}`}>
                 {nextArt ? <img src={nextArt} alt="" /> : <Icon name="star" size={18} />}
@@ -286,47 +290,56 @@ export function MainHud(): React.ReactElement {
         </div>
         {/* a bar at the bottom on narrow screens, a rail down the left on wide ones */}
         <nav className="kk-dock">
-          <button type="button" className={`gold${spot === 'build' ? ' kk-spot' : ''}`} data-testid="btn-build-menu" aria-expanded={buildMenuOpen} onClick={toggleBuildMenu}>
-            <Icon name="build" size={30} />
-            {t(locale, 'hud.build')}
-          </button>
-          {level >= ECONOMY.buildMode.level && (
-            <button type="button" data-testid="btn-arrange" onClick={enterBuild}>
-              <Icon name="upgrade" size={30} />
-              {t(locale, 'build.arrange')}
+          {/* two menus on phones; on wide screens the wrappers dissolve into one rail */}
+          <div className="kk-side">
+            <button type="button" className={`gold${spot === 'build' ? ' kk-spot' : ''}`} data-testid="btn-build-menu" aria-expanded={buildMenuOpen} onClick={toggleBuildMenu}>
+              <Icon name="build" size={30} />
+              <span className="label">{t(locale, 'hud.build')}</span>
             </button>
-          )}
-          <button type="button" className={nearlyFull ? 'full' : undefined} data-testid="btn-inventory" aria-expanded={inventoryOpen} onClick={toggleInventory} aria-label={`${t(locale, 'hud.inventory')} ${stored}/${snapshot?.inventory.capacity ?? 0}`}>
-            <Icon name="inventory" size={30} />
-            {t(locale, 'hud.inventory')}
-            {snapshot && <span className="kk-badge count">{`${stored}/${snapshot.inventory.capacity}`}</span>}
-          </button>
-          <button type="button" className={spot === 'orders' ? 'kk-spot' : undefined} data-testid="btn-orders" aria-expanded={ordersOpen} onClick={toggleOrders}>
-            <Icon name="orders" size={30} />
-            {t(locale, 'hud.orders')}
-            {(ready ?? 0) > 0 && <span className="kk-badge">{ready}</span>}
-          </button>
-          <button type="button" data-testid="btn-town" aria-expanded={townOpen && townSection !== 'tasks'} onClick={toggleTown}>
-            <Icon name="guide" size={30} />
-            {t(locale, 'hud.village')}
-          </button>
-          {snapshot && snapshot.level >= ECONOMY.login.level && (
-            <button type="button" data-testid="btn-missions" aria-expanded={townOpen && townSection === 'tasks'} onClick={() => openTown('tasks')}>
-              <Icon name="check" size={30} />
-              {t(locale, 'mission.title')}
-              {claimable(snapshot) > 0 && <span className="kk-badge">{claimable(snapshot)}</span>}
+            {level >= ECONOMY.buildMode.level && (
+              <button type="button" data-testid="btn-arrange" onClick={enterBuild}>
+                <Icon name="upgrade" size={30} />
+                <span className="label">{t(locale, 'build.arrange')}</span>
+              </button>
+            )}
+            <button type="button" className={nearlyFull ? 'full' : undefined} data-testid="btn-inventory" aria-expanded={inventoryOpen} onClick={toggleInventory} aria-label={`${t(locale, 'hud.inventory')} ${stored}/${snapshot?.inventory.capacity ?? 0}`}>
+              <Icon name="inventory" size={30} />
+              <span className="label">{t(locale, 'hud.inventory')}</span>
+              {snapshot && <span className="kk-badge count">{`${stored}/${snapshot.inventory.capacity}`}</span>}
             </button>
-          )}
+            {/* last on the rail; on phones it sits under the left menu */}
+            <button type="button" className="kk-home" data-testid="btn-home" onClick={goHome} aria-label={t(locale, 'action.home')} title={t(locale, 'action.home')}>
+              <Icon name="buildings" size={28} />
+            </button>
+          </div>
+          <div className="kk-side">
+            <button type="button" className={spot === 'orders' ? 'kk-spot' : undefined} data-testid="btn-orders" aria-expanded={ordersOpen} onClick={toggleOrders}>
+              <Icon name="orders" size={30} />
+              <span className="label">{t(locale, 'hud.orders')}</span>
+              {(ready ?? 0) > 0 && <span className="kk-badge">{ready}</span>}
+            </button>
+            <button type="button" data-testid="btn-town" aria-expanded={townOpen && townSection !== 'tasks'} onClick={toggleTown}>
+              <Icon name="guide" size={30} />
+              <span className="label">{t(locale, 'hud.village')}</span>
+            </button>
+            {snapshot && snapshot.level >= ECONOMY.login.level && (
+              <button type="button" data-testid="btn-missions" aria-expanded={townOpen && townSection === 'tasks'} onClick={() => openTown('tasks')}>
+                <Icon name="check" size={30} />
+                <span className="label">{t(locale, 'mission.title')}</span>
+                {claimable(snapshot) > 0 && <span className="kk-badge">{claimable(snapshot)}</span>}
+              </button>
+            )}
+            <button type="button" data-testid="btn-leaderboard" aria-expanded={boardOpen} onClick={toggleBoard}>
+              <Icon name="crown" size={30} />
+              <span className="label">{t(locale, 'board.hud')}</span>
+            </button>
+          </div>
           {(placingBuildingId || sowing) && (
             <button type="button" className="brick" data-testid="btn-cancel-place" onClick={cancelPlacing}>
               <Icon name="close" size={30} />
               {t(locale, 'hud.cancel')}
             </button>
           )}
-          {/* last on the rail; on narrow screens it floats just above the bar */}
-          <button type="button" className="kk-home" data-testid="btn-home" onClick={goHome} aria-label={t(locale, 'action.home')} title={t(locale, 'action.home')}>
-            <Icon name="buildings" size={28} />
-          </button>
         </nav>
       </div>
     </div>

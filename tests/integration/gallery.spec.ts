@@ -3,7 +3,7 @@
  * overflows its plot shows over a road. Screenshots are kept in production/qa/evidence/buildings/ and are looked at by eye;
  * the test itself checks that nothing throws and that every building was drawn.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';

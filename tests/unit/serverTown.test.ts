@@ -80,6 +80,12 @@ describe('a sync request', () => {
     expect(cappedKepeng({ ...edited, kepeng: 3 })).toBe(3);
   });
 
+  it('drops the contest points a first save brings, so an edited file cannot top the board', () => {
+    const edited = { ...start(), league: { week: 2930, tier: 1, points: 999_999 } };
+    const { reply } = handleSync(null, request([], { save: createSavePayload(edited, 1, T0) }), T0);
+    expect(reply.status === 'ok' && reply.town.league).toEqual({ week: 2930, tier: 1, points: 0 });
+  });
+
   it('asks for a save, refuses old rules and answers a stale device with the real town', () => {
     expect(handleSync(null, request([]), T0).reply.status).toBe('need_save');
     expect(handleSync(row(), request([], { rules: 'old' }), T0).reply.status).toBe('outdated');
