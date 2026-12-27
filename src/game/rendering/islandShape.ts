@@ -210,10 +210,15 @@ export function scenery(shape: IslandShape): Scenery[] {
     // nothing stands where the waterfall's pool runs out into the river
     if (x > -4.8 && x < 0 && y > 8.8 && y < 12.8) return;
     // or under the mountain at the far end of the line (trainStation.ts draws it over them), in screen pixels
-    if (((x - y) * 32 - 727) ** 2 / 270 ** 2 + ((x + y) * 16 - 135) ** 2 / 150 ** 2 < 1) return;
+    if (((x - y) * 32 - 727) ** 2 / 210 ** 2 + ((x + y) * 16 - 160) ** 2 / 90 ** 2 < 1) return;
     // or on the railway on its way out of the village
     if (x > 11 && x < 22 && y > -2.8 && y < 0) return;
-    add(art, x, y, scale, noise(x, y, 48) > 0.5);
+    // by the station and its hill only the plain trees: the jungle clumps' square flower beds look pasted on there
+    const plain = y < 0 && x >= 9 && x < 28 && art.startsWith('world_jungle');
+    const kind = plain ? (noise(x, y, 70) > 0.5 ? 'world_pine' : 'world_oak') : art;
+    // a big tree here would stand over the station
+    if (/oak|pine/.test(kind) && y < 0 && y > -4.5 && x > 1 && x < 13) return;
+    add(kind, x, y, scale, noise(x, y, 48) > 0.5);
   };
 
   // the forest: thin and low by the village, then groves with glades, then deep stands of one kind
@@ -226,8 +231,8 @@ export function scenery(shape: IslandShape): Scenery[] {
       // tiles out from the village
       const out = Math.max(-x, -y);
       // the station and the river keep their room
-      const beyond = y < 0 && x >= 14; // the top right past the station, wooded more thickly
-      const edge = y < 0 && x >= 0 ? (beyond ? 0.6 : x >= 1 ? 4.9 : 0.9) : y >= 8.2 ? 3.8 : 0.9;
+      const beyond = y < 0 && x >= 10; // the top right past the station, wooded more thickly
+      const edge = y < 0 && x >= 0 ? (beyond ? (x >= 14 ? 0.6 : 2.6) : x >= 1 ? 4.9 : 0.9) : y >= 8.2 ? 3.8 : 0.9;
       if (out < edge) continue;
       // the volcano's face stays in the open (screen offsets from its foot, island.ts)
       const across = (x - y) * 32 + 192;
