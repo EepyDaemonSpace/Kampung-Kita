@@ -97,6 +97,7 @@ import {
 import { formatTime } from '@/shared/formatTime';
 import { t } from '@/data/localization/strings';
 import type { GameState } from '@/domain/world/starterWorld';
+import { scrollAfterZoom } from '@/shared/math/zoomAt';
 import { useGameStore } from '@/ui/stores/useGameStore';
 import { addStep, carryStep, preview, isBareSoil } from '@/application/layoutDraft';
 
@@ -185,6 +186,8 @@ export class WorldScene extends Phaser.Scene {
   private carrying = false;
   /** Build mode: a box is being drawn over several buildings, from this tile. */
   private boxing = false;
+  /** The camera is being dragged with the right or middle mouse button. */
+  private panning = false;
   private pressed = { x: 0, y: 0 };
   private pinchAt = new Phaser.Math.Vector2();
   private lively: Array<{
@@ -962,6 +965,7 @@ export class WorldScene extends Phaser.Scene {
 
   private setupInput(): void {
     const cam = this.cameras.main;
+    this.input.mouse?.disableContextMenu();
 
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       if (this.input.pointer1.isDown && this.input.pointer2.isDown) {
@@ -974,6 +978,19 @@ export class WorldScene extends Phaser.Scene {
         this.carrying = this.boxing = false;
         window.clearTimeout(this.holding);
         this.pinchAt.set((p1.x + p2.x) / 2, (p1.y + p2.y) / 2);
+        return;
+      }
+
+      // the right or middle button only ever moves the view, even while selecting many or placing
+      this.panning = pointer.rightButtonDown() || pointer.middleButtonDown();
+      if (this.panning) {
+        window.clearTimeout(this.holding);
+        this.paint = null;
+        this.carrying = this.boxing = false;
+        this.isDragging = true;
+        this.dragDistance = 0;
+        this.dragStart.set(pointer.x, pointer.y);
+        this.camStart.set(cam.scrollX, cam.scrollY);
         return;
       }
 
@@ -1012,8 +1029,9 @@ export class WorldScene extends Phaser.Scene {
         const p2 = this.input.pointer2;
         const dist = Phaser.Math.Distance.Between(p1.x, p1.y, p2.x, p2.y);
         if (this.pinchStartDist > 0) {
-          cam.setZoom(
+          this.zoomTo(
             Phaser.Math.Clamp(this.pinchStartZoom * (dist / this.pinchStartDist), 0.25 * PIXEL_RATIO, 2.4 * PIXEL_RATIO),
+            this.pinchAt,
           );
         }
         // two fingers move the map as well
@@ -1058,6 +1076,11 @@ export class WorldScene extends Phaser.Scene {
     });
 
     this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+      // letting go after moving the view is not a tap
+      if (this.panning) {
+        this.panning = this.isDragging = false;
+        return;
+      }
       const painted = this.paint !== null;
       const carried = this.carrying;
       const boxed = this.boxing;
@@ -1167,13 +1190,13 @@ export class WorldScene extends Phaser.Scene {
     this.input.on(
       'wheel',
       (
-        _pointer: Phaser.Input.Pointer,
+        pointer: Phaser.Input.Pointer,
         _currentlyOver: Phaser.GameObjects.GameObject[],
         _deltaX: number,
         deltaY: number,
       ) => {
         const zoomFactor = deltaY > 0 ? 0.9 : 1.1;
-        cam.setZoom(Phaser.Math.Clamp(cam.zoom * zoomFactor, 0.2 * PIXEL_RATIO, 2.4 * PIXEL_RATIO));
+        this.zoomTo(Phaser.Math.Clamp(cam.zoom * zoomFactor, 0.2 * PIXEL_RATIO, 2.4 * PIXEL_RATIO), pointer);
       },
     );
 
@@ -1191,6 +1214,14 @@ export class WorldScene extends Phaser.Scene {
       return at !== null && (this.textures.getPixelAlpha(at.x, at.y, sprite.texture.key) ?? 0) > 20;
     });
     return hit && this.state().world.buildings.find((b) => b.instanceId === hit.id);
+  }
+
+  /** Zooms while what is under `at` (the cursor, or between two fingers) stays under it. */
+  private zoomTo(zoom: number, at: { x: number; y: number }): void {
+    const cam = this.cameras.main;
+    const next = scrollAfterZoom({ x: cam.scrollX, y: cam.scrollY }, cam, at, cam.zoom, zoom);
+    cam.setZoom(zoom);
+    cam.setScroll(next.x, next.y);
   }
 
   private keepMiddle(size: Phaser.Structs.Size): void {
