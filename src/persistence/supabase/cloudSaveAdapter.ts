@@ -138,10 +138,9 @@ export class CloudSaveAdapter {
     return (data?.name as string | undefined) ?? null;
   }
 
-  async setVillageName(userId: string, name: string): Promise<boolean> {
-    if (!this.client) return false;
-    const { error } = await this.client.from('village_names').upsert({ user_id: userId, name });
-    return !error;
+  /** Records the account's name. It is chosen once: an account that has one keeps it. */
+  async setVillageName(userId: string, name: string): Promise<void> {
+    await this.client?.from('village_names').insert({ user_id: userId, name });
   }
 
   /** Asks the server's town (ADR-0006); null when it could not be reached. */

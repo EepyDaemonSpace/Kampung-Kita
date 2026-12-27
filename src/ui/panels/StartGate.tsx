@@ -79,6 +79,7 @@ export function StartGate(): React.ReactElement | null {
                 <input className="kk-input" data-testid="gate-name" autoFocus value={name} minLength={3} maxLength={20} required onChange={(e) => setName(e.target.value)} />
               </label>
               <span>{t(locale, userId ? 'board.hint' : 'name.guest')}</span>
+              <strong>{t(locale, 'name.once')}</strong>
               <button type="submit" className="kk-btn leaf wide" data-testid="btn-gate-name" disabled={name.trim().length < 3}>
                 {t(locale, 'name.save')}
               </button>
