@@ -6,8 +6,8 @@ import { ECONOMY } from '@/data/balance/economy';
 describe('unlock cards', () => {
   it('gathers every unread system, once, in the order they open', () => {
     expect(unlockCards(2, [], true)).toEqual([]);
-    expect(unlockCards(6, [], true)).toEqual(['compost', 'arrange', 'soil', 'seasons']);
-    expect(unlockCards(6, ['compost', 'arrange', 'soil', 'seasons'], true)).toEqual([]);
+    expect(unlockCards(6, [], true)).toEqual(['compost', 'arrange', 'soil']);
+    expect(unlockCards(6, ['compost', 'arrange', 'soil'], true)).toEqual([]);
   });
 
   it('says nothing about compost before there is an animal to make it', () => {

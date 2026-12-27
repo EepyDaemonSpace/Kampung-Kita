@@ -9,7 +9,7 @@ import { parseAndMigrateSave } from '@/persistence/migrations/saveSchema';
 import { useZone } from '@/shared/calendar';
 
 /** Change with every release that changes a rule: a device and server on different rules would disagree. */
-export const RULES_VERSION = '3';
+export const RULES_VERSION = '5';
 
 /** One thing the player did, and when the device says they did it. */
 export interface Logged {

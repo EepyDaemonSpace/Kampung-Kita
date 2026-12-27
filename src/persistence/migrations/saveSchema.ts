@@ -197,7 +197,6 @@ export const SavePayloadSchema = z.object({
     compost: z.number().int().nonnegative().default(0),
     /** Animal products collected toward the next compost. */
     manure: z.number().int().nonnegative().default(0),
-    seasonAnchor: z.number().nullable().default(null),
     trust: z.record(z.string(), z.number().nonnegative()).default({}),
     helped: z.array(z.string()).default([]),
     contracts: z.array(ContractSchema).default([]),

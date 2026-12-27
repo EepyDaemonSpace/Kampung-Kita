@@ -2,8 +2,6 @@
 import { ECONOMY, priceOf } from '@/data/balance/economy';
 import { getItemCount, takeGoods } from '@/domain/inventory/inventory';
 import { makeableGoods, random, RESIDENTS } from '@/domain/orders/orders';
-import { seasonPrice } from '@/domain/season/season';
-import { currentSeason } from '@/domain/season/fieldRules';
 import { addTrust, preferred, trustLevel, trustMatters } from '@/domain/trust/trust';
 import type { GameState } from '@/domain/world/starterWorld';
 
@@ -45,7 +43,6 @@ export function offersFor(state: GameState): Contract[] {
     const n = state.contractsTaken[resident] ?? 0;
     const next = random(state.orderSeed + (i + 1) * 7919 + n * 104729);
     const itemId = likes[Math.floor(next() * likes.length)];
-    const season = currentSeason(state);
     return [{
       id: `contract_${i}_${n}`,
       resident,
@@ -54,7 +51,7 @@ export function offersFor(state: GameState): Contract[] {
       delivered: 0,
       days: C.days[Math.floor(next() * C.days.length)],
       expiresAt: 0,
-      unitPrice: priceOf(itemId) * (season ? seasonPrice(season, itemId) : 1),
+      unitPrice: priceOf(itemId),
     }];
   });
 }

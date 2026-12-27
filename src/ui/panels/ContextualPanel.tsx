@@ -19,6 +19,7 @@ import { CrewSection } from '@/ui/panels/CrewSection';
 import { HouseSection } from '@/ui/panels/HouseSection';
 import { STARTER_LIVESTOCK } from '@/domain/livestock/livestock';
 import { formatTime } from '@/shared/formatTime';
+import { cropWeatherFactor } from '@/domain/weather/weather';
 import { FunctionCard } from '@/ui/panels/FunctionCard';
 import { HutSection } from '@/ui/panels/HutSection';
 import { WorkshopSection } from '@/ui/panels/WorkshopSection';
@@ -230,6 +231,9 @@ export function ContextualPanel(): React.ReactElement | null {
             </button>
           )}
           {jamu('field', plot.status === 'GROWING')}
+          {plot.status === 'EMPTY' && cropWeatherFactor(snapshot.lastSimAt) < 1 && (
+            <span className="kk-tag" data-testid="field-rain">{t(locale, 'weather.effect.hujan')}</span>
+          )}
           {plot.status === 'EMPTY' && (
             <div className="kk-grid">
               {Object.values(STARTER_CROPS)
@@ -266,7 +270,7 @@ export function ContextualPanel(): React.ReactElement | null {
                             <Icon name="coin" size={18} /> {crop.plantingCost}
                           </span>
                           <span className="kk-price">
-                            <Icon name="timer" size={18} /> {formatTime(Math.round(crop.growthDurationMs * cropTimeFactor(snapshot) * cropCycleFactor(snapshot)))}
+                            <Icon name="timer" size={18} /> {formatTime(Math.round(crop.growthDurationMs * cropTimeFactor(snapshot) * cropCycleFactor(snapshot) * cropWeatherFactor(snapshot.lastSimAt)))}
                           </span>
                         </>
                       ) : (

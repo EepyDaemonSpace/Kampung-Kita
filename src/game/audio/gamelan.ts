@@ -4,7 +4,7 @@
  */
 export const SCALE: readonly number[] = [261.6, 293.7, 329.6, 392.0, 440.0];
 
-export type Voice = 'saron' | 'peking' | 'kenong' | 'gong' | 'angklung' | 'suling' | 'kendang' | 'bird' | 'cricket' | 'murmur' | 'bell';
+export type Voice = 'saron' | 'peking' | 'kenong' | 'gong' | 'angklung' | 'suling' | 'kendang' | 'bird' | 'cricket' | 'cicada' | 'murmur' | 'bell';
 
 export interface Note {
   voice: Voice;

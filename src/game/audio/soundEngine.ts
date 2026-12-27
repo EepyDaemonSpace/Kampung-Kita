@@ -76,6 +76,7 @@ const PARTIALS: Record<Note['voice'], Array<[number, number]>> = {
   kendang: [[1, 1], [1.6, 0.2]],
   bird: [[1, 1]],
   cricket: [[1, 1]],
+  cicada: [[1, 1]],
   murmur: [[1, 1], [1.5, 0.4]],
   bell: [[1, 1], [2.4, 0.2]],
 };
@@ -91,6 +92,7 @@ export class SoundEngine {
   private track: 'day' | 'night' | null = null;
   private sinceChange = Infinity;
   private noise: AudioBuffer | null = null;
+  private rain: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
   private lastChop = -1;
   /** Browsers allow no sound before the first tap or key press. */
   private unlocked = false;
@@ -142,11 +144,48 @@ export class SoundEngine {
     if (typeof window === 'undefined' || this.ambienceTimer !== null) return;
     this.ambienceTimer = window.setInterval(() => {
       // ambience is an effect: it follows the effects switch and volume
+      this.setRain(!this.hidden && !this.sfxMuted && this.heard.weather === 'hujan' ? this.sfxVolume : 0);
       if (this.hidden || this.sfxMuted || this.sfxVolume <= 0) return;
       const notes = ambienceNotes(this.ambienceStep++, this.heard, trackFor(minuteOfDay()) === 'night');
       const ctx = notes.length ? this.getContext() : null;
       if (ctx) for (const note of notes) this.strike(ctx, note, this.sfxVolume, note.at);
     }, 1000);
+  }
+
+  /** The hiss of rain: looped noise, kept going for as long as it rains. */
+  private setRain(volume: number): void {
+    if (!volume) {
+      this.rain?.source.stop();
+      this.rain = null;
+      return;
+    }
+    const ctx = this.getContext();
+    if (!ctx) return;
+    if (!this.rain) {
+      const source = ctx.createBufferSource();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      source.buffer = this.noiseBuffer(ctx);
+      source.loop = true;
+      filter.type = 'lowpass';
+      filter.frequency.value = 2200;
+      source.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      source.start();
+      this.rain = { source, gain };
+    }
+    this.rain.gain.gain.value = volume * 0.18;
+  }
+
+  /** Half a second of white noise, made once. */
+  private noiseBuffer(ctx: AudioContext): AudioBuffer {
+    if (!this.noise) {
+      this.noise = ctx.createBuffer(1, Math.round(ctx.sampleRate * 0.5), ctx.sampleRate);
+      const samples = this.noise.getChannelData(0);
+      for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    }
+    return this.noise;
   }
 
   /** A hidden tab is silent. */
@@ -323,16 +362,11 @@ export class SoundEngine {
 
   /** A short puff of filtered noise: a wheel on the rail, a blade in wood, leaves hitting the ground. */
   private burst(ctx: AudioContext, delay: number, type: BiquadFilterType, freq: number, level: number, length: number): void {
-    if (!this.noise) {
-      this.noise = ctx.createBuffer(1, Math.round(ctx.sampleRate * 0.5), ctx.sampleRate);
-      const samples = this.noise.getChannelData(0);
-      for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
-    }
     const at = ctx.currentTime + delay;
     const source = ctx.createBufferSource();
     const filter = ctx.createBiquadFilter();
     const gain = ctx.createGain();
-    source.buffer = this.noise;
+    source.buffer = this.noiseBuffer(ctx);
     filter.type = type;
     filter.frequency.setValueAtTime(freq, at);
     gain.gain.setValueAtTime(level, at);

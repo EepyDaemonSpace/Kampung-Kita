@@ -68,8 +68,6 @@ export interface GameState {
   compost: number;
   /** Animal products collected toward the next compost. */
   manure: number;
-  /** When the seasons began counting; null until they unlock. */
-  seasonAnchor: number | null;
   /** Trust points by neighbour name. */
   trust: Record<string, number>;
   /** Workshops a trusting neighbour collects from. */
@@ -199,7 +197,6 @@ export function createInitialGameState(nowMs = Date.now()): GameState {
     ordersSent: 0,
     compost: 0,
     manure: 0,
-    seasonAnchor: null,
     trust: {},
     helped: [],
     contracts: [],

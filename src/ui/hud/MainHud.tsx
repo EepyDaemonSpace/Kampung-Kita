@@ -2,8 +2,7 @@ import { ITEM_ICONS } from '@/data/assets/itemIcons';
 import { getItemCount } from '@/domain/inventory/inventory';
 import { useState } from 'react';
 import React, { useEffect } from 'react';
-import { currentSeason } from '@/domain/season/fieldRules';
-import { msUntilTurn, otherSeason } from '@/domain/season/season';
+import { weatherAt } from '@/domain/weather/weather';
 import { ECONOMY, unlocksAt } from '@/data/balance/economy';
 import { happiness, mood, taxDue } from '@/domain/town/happiness';
 import { activeEvent } from '@/domain/events/events';
@@ -26,6 +25,8 @@ import { Icon } from '@/ui/theme';
 // long enough to read, and to reach for Undo
 const ERROR_MS = 4_000;
 const UNDO_MS = 6_000;
+
+const WEATHER_ICONS = { cerah: 'sun', berawan: 'cloud', hujan: 'rain', panas: 'hot' } as const;
 
 export function MainHud(): React.ReactElement {
   const {
@@ -83,7 +84,7 @@ export function MainHud(): React.ReactElement {
     o.lines.every((l) => getItemCount(snapshot.inventory, l.itemId) >= l.quantity),
   ).length;
 
-  const season = snapshot ? currentSeason(snapshot) : null;
+  const weather = snapshot ? weatherAt(snapshot.lastSimAt) : null;
   const feast = snapshot && snapshot.hajatan.endsAt > snapshot.lastSimAt && !snapshot.hajatan.chest ? snapshot.hajatan.endsAt - snapshot.lastSimAt : null;
   const party = snapshot && snapshot.level >= ECONOMY.events.level ? activeEvent(snapshot.lastSimAt) : null;
   const event =
@@ -120,7 +121,7 @@ export function MainHud(): React.ReactElement {
             )}
           </button>
 
-          {/* the village's conditions: the time of day, the mood, the season, each a round medal on a plaque */}
+          {/* the village's conditions: the time of day, the mood, each a round medal on a plaque */}
           <div className="kk-status" role="group" aria-label={t(locale, 'hud.status')}>
             {sunset && (
               <button type="button" className={`kk-plaque${sunset.night ? ' night' : ''}`} data-testid="hud-clock" aria-expanded={clockOpen} onClick={() => setClockOpen(!clockOpen)}
@@ -136,17 +137,15 @@ export function MainHud(): React.ReactElement {
                 {taxDue(snapshot) >= snapshot.population && <span className="kk-badge">!</span>}
               </button>
             )}
-            {season && snapshot && (
-              <div className="kk-plaque" data-testid="hud-season" title={t(locale, `season.effect.${season}`)}>
-                <span className="medal"><Icon name={season === 'hujan' ? 'rain' : 'dry'} size={30} /></span>
-                <span className="plate">
-                  {t(locale, `season.${season}`)}
-                  {/* the next season is announced a day early */}
-                  {msUntilTurn(snapshot.seasonAnchor!, snapshot.lastSimAt) < 86_400_000 && ` → ${t(locale, `season.${otherSeason(season)}`)}`}
-                </span>
-              </div>
-            )}
           </div>
+
+          {/* outside the strip: on a narrow screen it floats over the map instead of taking a row */}
+          {weather && (
+            <div className="kk-plaque kk-weather" data-testid="hud-weather" title={t(locale, `weather.effect.${weather}`)}>
+              <span className="medal"><Icon name={WEATHER_ICONS[weather]} size={30} /></span>
+              <span className="plate">{t(locale, `weather.${weather}`)}</span>
+            </div>
+          )}
 
           {/* what the player holds: koin, then Kepeng with the way to the shop */}
           <div className="kk-purses">

@@ -89,7 +89,6 @@ export function townState(nowMs = Date.now()): GameState {
     ordersSent: 0,
     compost: 0,
     manure: 0,
-    seasonAnchor: null,
     trust: {},
     helped: [],
     contracts: [],
