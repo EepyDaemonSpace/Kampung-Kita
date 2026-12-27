@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { cloudAdapter } from '@/app/cloud';
+import { gameStarted } from '@/app/engagement';
 import { t } from '@/data/localization/strings';
 import { readVillageName } from '@/persistence/villageName';
 import { useGameStore } from '@/ui/stores/useGameStore';
@@ -39,6 +40,10 @@ export function StartGate(): React.ReactElement | null {
         else void needName(id);
       });
   }, []);
+
+  useEffect(() => {
+    if (step === 'done') gameStarted();
+  }, [step]);
 
   if (step === 'done') return null;
 
