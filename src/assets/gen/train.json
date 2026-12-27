@@ -10,5 +10,23 @@
     "height": 61.8,
     "originX": 0.502,
     "originY": 0.961
+  },
+  "veh_station_loco": {
+    "width": 98.4,
+    "height": 81.9,
+    "originX": 0.489,
+    "originY": 0.793
+  },
+  "veh_station_coach": {
+    "width": 91.0,
+    "height": 71.4,
+    "originX": 0.502,
+    "originY": 0.866
+  },
+  "veh_station_loco_back": {
+    "width": 101.6,
+    "height": 77.8,
+    "originX": 0.5,
+    "originY": 0.84
   }
 }

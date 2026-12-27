@@ -24,7 +24,7 @@ const at = (c: GameController, x: number) => c.getState().world.terrain[8][x];
 describe('surfaces', () => {
   it('lays every kind, at its own price', () => {
     const c = town();
-    SURFACE_KINDS.forEach((kind, i) => {
+    SURFACE_KINDS.filter((k) => k !== 'rail').forEach((kind, i) => { // rail needs a station: rail.test.ts
       const before = c.getState().currency;
       expect(lay(c, kind, i + 1).ok, kind).toBe(true);
       expect(at(c, i + 1)).toBe(kind);

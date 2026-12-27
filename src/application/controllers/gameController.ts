@@ -87,6 +87,8 @@ export type GameCommand =
       y: number;
       timestampMs: number;
     }
+  | { type: 'START_GATHERING'; timestampMs: number }
+  | { type: 'HAUL_GATHERING'; timestampMs: number }
   | {
       type: 'SHARPEN_AXE';
     }
@@ -456,6 +458,8 @@ export class GameController {
       case 'HAUL_LOGS':
       case 'SHARPEN_AXE':
       case 'BUY_TOOL':
+      case 'START_GATHERING':
+      case 'HAUL_GATHERING':
         return world.onLogging(this, command);
       case 'UNDO_REMOVE':
         return world.onUndoRemove(this, command);

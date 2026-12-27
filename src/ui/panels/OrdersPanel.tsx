@@ -39,7 +39,7 @@ export function OrdersPanel(): React.ReactElement | null {
   const send = (testId: string, ready: boolean, cmd: Parameters<typeof dispatch>[0]) => (
     <button
       type="button"
-      className="kk-btn leaf"
+      className="kk-btn leaf wide"
       data-testid={testId}
       disabled={!ready}
       onClick={() => {
@@ -66,10 +66,8 @@ export function OrdersPanel(): React.ReactElement | null {
             <TimeChip ms={order.expiresAt - snapshot.lastSimAt} />
           </div>
           {slots(order.lines)}
-          <div className="kk-bottom">
-            <Reward koin={order.rewardCurrency} xp={order.rewardXp} />
-            {send(`btn-express-${index}`, enoughFor(order.lines), { type: 'FILL_EXPRESS', orderId: order.id })}
-          </div>
+          <Reward koin={order.rewardCurrency} xp={order.rewardXp} />
+          {send(`btn-express-${index}`, enoughFor(order.lines), { type: 'FILL_EXPRESS', orderId: order.id })}
         </div>
       ))}
       {/* what can be sent now comes first */}
@@ -110,10 +108,8 @@ export function OrdersPanel(): React.ReactElement | null {
               </button>
             </div>
             {slots(order.lines)}
-            <div className="kk-bottom">
-              <Reward koin={orderPay(snapshot, order)} xp={order.rewardXp} />
-              {send(`btn-fill-${index}`, enoughFor(order.lines), { type: 'COMPLETE_ORDER', orderId: order.id })}
-            </div>
+            <Reward koin={orderPay(snapshot, order)} xp={order.rewardXp} />
+            {send(`btn-fill-${index}`, enoughFor(order.lines), { type: 'COMPLETE_ORDER', orderId: order.id })}
           </div>
         );
       })}

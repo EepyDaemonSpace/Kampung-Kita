@@ -12,6 +12,13 @@ describe('building effects', () => {
     expect(pictures.filter((id) => !EFFECTS[id]?.length)).toEqual([]);
   });
 
+  it('moves something on every landmark, and flies a flag there', () => {
+    const landmarks = readdirSync('src/assets/gen')
+      .filter((f) => /^landmark_[a-z_]+\.webp$/.test(f) && !f.endsWith('_front.webp'))
+      .map((f) => f.replace('.webp', ''));
+    expect(landmarks.filter((id) => !EFFECTS[id]?.some((fx) => fx.kind === 'pole'))).toEqual([]);
+  });
+
   it('puts every effect inside its picture, and boxes every flag', () => {
     for (const [id, list] of Object.entries(EFFECTS)) {
       for (const fx of list) {

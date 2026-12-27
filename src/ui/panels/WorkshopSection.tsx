@@ -3,7 +3,7 @@ import { MasteryCard } from '@/ui/panels/MasteryCard';
 import { Stars } from '@/ui/Stars';
 import React from 'react';
 import { ITEM_ICONS } from '@/data/assets/itemIcons';
-import { goodName, Slot } from '@/ui/game';
+import { goodName, Slot, TimeChip } from '@/ui/game';
 import { ECONOMY, slotCost, sourceOf } from '@/data/balance/economy';
 import type { RecipeDefinition } from '@/data/recipes/starterRecipes';
 import { t, type Locale } from '@/data/localization/strings';
@@ -102,9 +102,17 @@ export function WorkshopSection({ factory, recipes, inventory, level, now, local
 
       {recipes
         .filter((recipe) => level >= recipe.unlockLevel)
-        .map((recipe) => (
-          <div key={recipe.id} className="kk-card column">
-            <div className="kk-bottom">
+        .map((recipe) => {
+          const full = factory.jobs.length >= slots;
+          const short =
+            recipe.inputs.some((i) => getItemCount(inventory, i.itemId) < i.quantity) ||
+            Object.entries(recipe.materialInputs).some(([id, need]) => (snapshot?.materials[id] ?? 0) < need);
+          return (
+            <div key={recipe.id} className="kk-card column">
+              <div className="kk-title">
+                <strong>{t(locale, recipe.nameKey)}</strong>
+                <TimeChip ms={recipe.durationMs * speed * (joined ? 1 - ECONOMY.roads.speed : 1)} />
+              </div>
               <span className="kk-slots">
                 {recipe.inputs.map((i) => {
                   const have = getItemCount(inventory, i.itemId);
@@ -129,22 +137,18 @@ export function WorkshopSection({ factory, recipes, inventory, level, now, local
               </span>
               <button
                 type="button"
-                className="kk-btn leaf"
+                className="kk-btn leaf wide"
                 data-testid={`btn-start-${recipe.id}`}
                 aria-label={`${t(locale, 'action.make')} ${t(locale, recipe.nameKey)}`}
+                disabled={full || short}
                 onClick={() => run({ type: 'START_PRODUCTION', buildingInstanceId, recipeId: recipe.id, timestampMs: Date.now() })}
               >
                 <Icon name="build" size={26} /> {t(locale, 'action.make')}
               </button>
+              {(full || short) && <span className="kk-need">{t(locale, full ? 'error.QUEUE_FULL' : 'error.INSUFFICIENT_INPUTS')}</span>}
             </div>
-            <div className="kk-bottom">
-              <strong>{t(locale, recipe.nameKey)}</strong>
-              <span className="kk-time">
-                <Icon name="timer" size={16} /> {formatTime(recipe.durationMs * speed * (joined ? 1 - ECONOMY.roads.speed : 1))}
-              </span>
-            </div>
-          </div>
-        ))}
+          );
+        })}
 
       {/* below the recipes: what you came to do is never pushed out of sight */}
       <MasteryCard type={factory.buildingTypeId} run={run} />

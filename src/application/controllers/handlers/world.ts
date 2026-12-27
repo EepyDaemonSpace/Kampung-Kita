@@ -8,7 +8,7 @@ import { ECONOMY } from '@/data/balance/economy';
 import { buildingFor, STARTER_BUILDINGS, buildCost } from '@/data/buildings/starterBuildings';
 import { createEmptyPlot } from '@/domain/farming/farming';
 import { createLivestockState } from '@/domain/livestock/livestock';
-import { buyTool, haulLogs, isFertile, PATCH, patchAt, sharpenAxe, startLogging } from '@/domain/forest/logging';
+import { buyTool, haulGathering, haulLogs, isFertile, PATCH, patchAt, sharpenAxe, startGathering, startLogging } from '@/domain/forest/logging';
 import { helperSlots } from '@/domain/trust/trust';
 import { buildPlan, isBuilt, queueStart, extraBuilders } from '@/domain/town/construction';
 import { needsMet, nextStage, residentsOf } from '@/domain/town/needs';
@@ -19,7 +19,8 @@ import type { PlacedBuilding } from '@/domain/world/types';
 import { happiness, mood } from '@/domain/town/happiness';
 import { canUpgrade } from '@/domain/production/upgrade';
 import type { Command, CommandResult, GameController } from '../gameController';
-import { isRoad, isSurface } from '@/domain/world/surfaces';
+import { railError } from '@/domain/world/rail';
+import { isRail, isRoad, isSurface } from '@/domain/world/surfaces';
 
 export function onPlaceBuilding(c: GameController, command: Command<'PLACE_BUILDING'>): CommandResult {
   // a shop decoration is placed only once it has been bought
@@ -49,6 +50,11 @@ export function onPlaceBuilding(c: GameController, command: Command<'PLACE_BUILD
   // nobody moves to a town that cannot feed or look after the people it has
   if (def.id === 'rumah' && c.state.level >= ECONOMY.needs.foodLevel && mood(happiness(c.state)) === 'unhappy') return { ok: false, error: 'TOWN_UNHAPPY' };
 
+  if (def.id === 'rail') {
+    const error = railError(c.state.world, command.originX, command.originY);
+    if (error) return { ok: false, error };
+  }
+
   const plan = buildPlan(owned, def, command.timestampMs, extraBuilders(c.state));
   const owed = Object.entries(plan.materials);
   if (owed.some(([id, amount]) => (c.state.materials[id] ?? 0) < amount)) return { ok: false, error: 'INSUFFICIENT_INPUTS' };
@@ -67,7 +73,7 @@ export function onPlaceBuilding(c: GameController, command: Command<'PLACE_BUILD
 
   if (isSurface(def.id)) {
     const nextTerrain = c.state.world.terrain.map((row) => [...row]);
-    nextTerrain[command.originY][command.originX] = nextTerrain[command.originY][command.originX] === 'river' ? 'bridge' : def.id;
+    nextTerrain[command.originY][command.originX] = nextTerrain[command.originY][command.originX] === 'river' ? (def.id === 'rail' ? 'rail_bridge' : 'bridge') : def.id;
   c.state = {
       ...c.state,
       currency: c.state.currency - cost,
@@ -227,13 +233,15 @@ export function onUpgradeHouse(c: GameController, command: Command<'UPGRADE_HOUS
   return { ok: true };
 }
 
-export function onLogging(c: GameController, command: Command<'START_LOGGING' | 'HAUL_LOGS' | 'SHARPEN_AXE' | 'BUY_TOOL'>): CommandResult {
+export function onLogging(c: GameController, command: Command<'START_LOGGING' | 'HAUL_LOGS' | 'SHARPEN_AXE' | 'BUY_TOOL' | 'START_GATHERING' | 'HAUL_GATHERING'>): CommandResult {
   const res =
     command.type === 'SHARPEN_AXE'
       ? sharpenAxe(c.state)
       : command.type === 'BUY_TOOL'
         ? buyTool(c.state, command.toolId)
-        : (command.type === 'START_LOGGING' ? startLogging : haulLogs)(
+        : command.type === 'START_GATHERING' || command.type === 'HAUL_GATHERING'
+          ? (command.type === 'START_GATHERING' ? startGathering : haulGathering)(c.state, command.timestampMs)
+          : (command.type === 'START_LOGGING' ? startLogging : haulLogs)(
           c.state,
           patchAt(command.x, command.y).px,
           patchAt(command.x, command.y).py,
@@ -353,17 +361,17 @@ export function onClearSoil(c: GameController, command: Command<'CLEAR_SOIL'>): 
 
 export function onRemoveRoad(c: GameController, command: Command<'REMOVE_ROAD'>): CommandResult {
   const laid = c.state.world.terrain[command.y]?.[command.x];
-  if (laid !== 'river' && !isRoad(laid)) return { ok: false, error: 'NOT_A_ROAD' };
+  if (laid !== 'river' && !isRail(laid) && !isRoad(laid)) return { ok: false, error: 'NOT_A_ROAD' };
   const { px, py } = patchAt(command.x, command.y);
   const camp = ECONOMY.founding.camp / PATCH;
   const terrain = c.state.world.terrain.map((row) => [...row]);
   // rich soil that logging found is still there under the road
   const ground = (px >= camp || py >= camp) && isFertile(c.state.orderSeed, px, py) ? 'fertile' : 'grass';
   // a lifted bridge leaves its river; which road built it is not kept, so it pays back as the village road
-  terrain[command.y][command.x] = laid === 'bridge' ? 'river' : ground;
+  terrain[command.y][command.x] = laid === 'bridge' || laid === 'rail_bridge' ? 'river' : ground;
   c.state = {
     ...c.state,
-    currency: c.state.currency + Math.floor(ECONOMY.buildings[laid !== 'bridge' && isSurface(laid!) ? laid : 'road'].cost * 0.5),
+    currency: c.state.currency + Math.floor(ECONOMY.buildings[laid === 'rail_bridge' ? 'rail' : laid !== 'bridge' && isSurface(laid!) ? laid : 'road'].cost * 0.5),
     world: { ...c.state.world, terrain },
   };
   c.notifyState();

@@ -70,6 +70,17 @@ export function hasAdjacentRoad(
   return false;
 }
 
+/** True when the river under either end of the footprint's long side carries on past it. */
+function endsInRiver(world: WorldState, def: BuildingDefinition, originX: number, originY: number): boolean {
+  const { width, height } = def.footprint;
+  const [long, short] = width >= height ? [width, height] : [height, width];
+  const river = (along: number, across: number) =>
+    world.terrain[originY + (width >= height ? across : along)]?.[originX + (width >= height ? along : across)] === 'river';
+  return Array.from({ length: short }, (_, across) => across).some(
+    (across) => (river(0, across) && river(-1, across)) || (river(long - 1, across) && river(long, across)),
+  );
+}
+
 /**
  * Validates building placement against all 8 rules in GDD §7.5.
  */
@@ -153,6 +164,11 @@ export function validatePlacement(
     if (!def.validTerrains.includes(terrain)) {
       return { valid: false, error: 'INVALID_TERRAIN' };
     }
+  }
+
+  // a building that may stand in a river spans it: neither end of its long side stops in the water
+  if (def.category !== 'infrastructure' && def.validTerrains.includes('river') && endsInRiver(world, def, originX, originY)) {
+    return { valid: false, error: 'INVALID_TERRAIN' };
   }
 
   // 7. Required road access exists

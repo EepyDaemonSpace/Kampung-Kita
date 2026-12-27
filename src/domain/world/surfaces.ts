@@ -1,11 +1,14 @@
-/** Ground the player lays tile by tile: the road kinds and the river. A road laid over a river is a bridge. */
+/** Ground the player lays tile by tile: the road kinds, the river and the station's track. A road or track laid over a river is a bridge. */
 import type { TerrainType } from './types';
 
 export const ROAD_KINDS = ['road', 'road_dirt', 'road_plank', 'road_stone', 'road_paving', 'road_asphalt'] as const;
-export const SURFACE_KINDS = [...ROAD_KINDS, 'river'] as const;
+export const SURFACE_KINDS = [...ROAD_KINDS, 'river', 'rail'] as const;
 export type SurfaceKind = (typeof SURFACE_KINDS)[number];
 
 export const isSurface = (id: string): id is SurfaceKind => (SURFACE_KINDS as readonly string[]).includes(id);
+
+/** The player's track, on land or on its trestle over the river. */
+export const isRail = (terrain: TerrainType | undefined): boolean => terrain === 'rail' || terrain === 'rail_bridge';
 
 /** Anything walked and driven on: a road of any kind, or a bridge. */
 export const isRoad = (terrain: TerrainType | undefined): boolean => terrain === 'bridge' || (ROAD_KINDS as readonly (string | undefined)[]).includes(terrain);

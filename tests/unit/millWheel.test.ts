@@ -10,12 +10,13 @@ describe('the mill wheel', () => {
     expect(wheelSpeed(false)).toBeGreaterThan(0);
   });
 
-  it('is fitted for both mill pictures, basic and grown', () => {
-    expect(Object.keys(MILL_WHEELS).sort()).toEqual([SPRITE_MANIFEST.bldg_rice_mill.textureKey, SPRITE_MANIFEST.up_penggilingan.textureKey].sort());
+  it('is fitted for both mill pictures, basic and grown, and the irrigation landmark', () => {
+    expect(Object.keys(MILL_WHEELS).sort()).toEqual([SPRITE_MANIFEST.bldg_rice_mill.textureKey, SPRITE_MANIFEST.up_penggilingan.textureKey, SPRITE_MANIFEST.landmark_irigasi.textureKey].sort());
   });
 
   it('lies inside its picture, seen at a slant, with both its layers cut', () => {
-    for (const [key, wheel] of Object.entries(MILL_WHEELS)) {
+    for (const wheel of Object.values(MILL_WHEELS).flat()) {
+      const key = wheel.art;
       expect(wheel.x).toBeGreaterThan(0);
       expect(wheel.x).toBeLessThan(1);
       expect(wheel.y).toBeGreaterThan(0);

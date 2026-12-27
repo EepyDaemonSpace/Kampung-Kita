@@ -19,6 +19,7 @@ import { nextCapBuilding, populationCap } from '@/domain/town/town';
 import type { BuildingCategory } from '@/domain/world/types';
 import { tipTab } from '@/domain/progression/tips';
 import { readClosed } from '@/ui/hud/TipsList';
+import { stationsOf } from '@/domain/world/rail';
 import { useGameStore } from '@/ui/stores/useGameStore';
 import { Icon, Panel } from '@/ui/theme';
 
@@ -57,6 +58,8 @@ export function BuildMenu(): React.ReactElement | null {
     .filter((id) => !id.startsWith('shop_') || snapshot.owned.includes(id))
     // a landmark appears once its project is finished
     .filter((id) => !landmarkLocked(snapshot, id) && !prestigeLocked(snapshot, id) && !perkLocked(snapshot, id))
+    // track starts at the station's platform
+    .filter((id) => id !== 'rail' || stationsOf(world).length > 0)
     .map((id) => buildingFor(id, ownedBuildings(snapshot))!)
     .filter((def) => TAB_OF[def.category] === tab)
     // what is more than a few levels off is not worth showing yet

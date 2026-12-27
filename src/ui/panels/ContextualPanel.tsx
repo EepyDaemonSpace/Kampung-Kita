@@ -1,4 +1,4 @@
-import { isRoad, isSurface } from '@/domain/world/surfaces';
+import { isRail, isRoad, isSurface } from '@/domain/world/surfaces';
 import React, { useState } from 'react';
 import { ITEM_ICONS } from '@/data/assets/itemIcons';
 import { SPRITE_MANIFEST } from '@/data/assets/spriteManifest';
@@ -41,9 +41,9 @@ export function ContextualPanel(): React.ReactElement | null {
   };
   // a road or a river is ground rather than a building, so it gets its own small sheet
   const laid = selectedTile ? snapshot.world.terrain[selectedTile.y]?.[selectedTile.x] : undefined;
-  if (!selectedBuildingInstanceId && selectedTile && (laid === 'river' || isRoad(laid))) {
+  if (!selectedBuildingInstanceId && selectedTile && (laid === 'river' || isRail(laid) || isRoad(laid))) {
     return (
-      <Panel testId="road-panel" title={t(locale, `building.${laid}`)} onClose={() => setSelectedTile(null, null)}>
+      <Panel testId="road-panel" title={t(locale, `building.${laid === 'rail_bridge' ? 'rail' : laid}`)} onClose={() => setSelectedTile(null, null)}>
         <button
           type="button"
           className="kk-btn brick wide"
@@ -54,7 +54,7 @@ export function ContextualPanel(): React.ReactElement | null {
             if (res.ok) setSelectedTile(null, null);
           }}
         >
-          {t(locale, 'road.remove')} <Icon name="coin" /> +{Math.floor(ECONOMY.buildings[laid && isSurface(laid) ? laid : 'road'].cost * 0.5)}
+          {t(locale, isRail(laid) ? 'rail.remove' : 'road.remove')} <Icon name="coin" /> +{Math.floor(ECONOMY.buildings[isRail(laid) ? 'rail' : laid && isSurface(laid) ? laid : 'road'].cost * 0.5)}
         </button>
       </Panel>
     );

@@ -185,6 +185,11 @@
     "originX": 0.5,
     "originY": 0.591
   },
+  "tile_rail": {
+    "width": 64,
+    "height": 40,
+    "originY": 0.4
+  },
   "tile_road": {
     "width": 64,
     "height": 40,
@@ -338,16 +343,16 @@
     "originY": 0.6761
   },
   "landmark_alun_alun": {
-    "width": 576,
-    "height": 334,
+    "width": 640,
+    "height": 371,
     "originX": 0.5,
     "originY": 0.5681
   },
   "landmark_stasiun": {
-    "width": 512,
-    "height": 404,
+    "width": 640,
+    "height": 438,
     "originX": 0.5,
-    "originY": 0.6822
+    "originY": 0.6345
   },
   "landmark_candi": {
     "width": 576,
@@ -617,15 +622,15 @@
   },
   "landmark_jembatan": {
     "width": 288,
-    "height": 177,
+    "height": 181,
     "originX": 0.5,
-    "originY": 0.591
+    "originY": 0.601
   },
   "landmark_jembatan_front": {
     "width": 288,
-    "height": 177,
+    "height": 181,
     "originX": 0.5,
-    "originY": 0.591
+    "originY": 0.601
   },
   "tile_road_dirt": {
     "width": 64,
@@ -674,5 +679,11 @@
     "height": 457,
     "originX": 0.5,
     "originY": 0.6844
+  },
+  "bldg_stasiun_kecil": {
+    "width": 128,
+    "height": 84,
+    "originX": 0.499,
+    "originY": 0.615
   }
 }

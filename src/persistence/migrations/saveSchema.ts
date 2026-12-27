@@ -148,7 +148,7 @@ export const SavePayloadSchema = z.object({
     world: z.object({
       width: z.number().int().positive(),
       height: z.number().int().positive(),
-      terrain: z.array(z.array(z.enum(['grass', 'fertile', 'water', 'river', 'bridge', 'road', 'road_dirt', 'road_plank', 'road_stone', 'road_paving', 'road_asphalt']))),
+      terrain: z.array(z.array(z.enum(['grass', 'fertile', 'water', 'river', 'bridge', 'road', 'road_dirt', 'road_plank', 'road_stone', 'road_paving', 'road_asphalt', 'rail', 'rail_bridge']))),
       unlockedCells: z.array(z.array(z.boolean())),
       buildings: z.array(PlacedBuildingSchema),
       parcels: z.array(
