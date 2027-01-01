@@ -236,12 +236,12 @@ export function App(): React.ReactElement {
 
     // Hydrate guest save from IndexedDB & apply bounded offline progression
     let disposed = false;
-    const saveRead = saveManager.loadGame();
     // the sign-in is read first, so what settles while the town loads is paid to an account
-    const session = cloudAdapter.getSessionUserId().catch(() => null);
+    const session = cloudAdapter.getSessionUser().catch(() => null);
+    const saveRead = saveManager.loadGame(session);
     void Promise.all([saveRead, session]).then(([loaded, user]) => {
       if (disposed) return;
-      if (user) setUser(user, false);
+      if (user) setUser(user.id, user.guest);
       // after the town is on screen, so the server's answer is not written over by the device's save
       const begin = () => {
         if (townIsReal) {

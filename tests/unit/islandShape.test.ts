@@ -41,7 +41,7 @@ describe('island shape', () => {
   });
 
   it('lines both back edges with mountains, none of them twice', () => {
-    const peaks = scenery(shape).filter((p) => /peak|hill|volcano/.test(p.art));
+    const peaks = scenery(shape).filter((p) => !p.far && /peak|hill|volcano/.test(p.art));
     expect(new Set(peaks.map((p) => p.art)).size).toBe(peaks.length);
     expect(peaks.map((p) => p.art)).not.toContain('world_peak_b');
     expect(peaks.filter((p) => p.y < 0 && p.x > 0).length).toBeGreaterThanOrEqual(5);

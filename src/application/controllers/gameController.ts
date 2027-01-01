@@ -264,10 +264,6 @@ function settleKnown(state: GameState): GameState {
   return fresh.length ? { ...state, known: [...state.known, ...fresh] } : state;
 }
 
-/** Seasons start counting the first time the player is high enough to meet them. */
-const settleSeason = (state: GameState): GameState =>
-  state.seasonAnchor === null && state.level >= ECONOMY.introducedAtLevel.seasons ? { ...state, seasonAnchor: state.lastSimAt } : state;
-
 export class GameController {
   state: GameState;
   /** What the last removal took, kept for ten seconds of game time. Never saved. */
@@ -308,7 +304,7 @@ export class GameController {
   /** One place keeps the board, the train and the daily lists current after any change. */
   private refresh(state: GameState): GameState {
     // buildings placed on a smaller plot take the bigger one they now have, when there is room
-    return growPlots(settleRewardBox(settleMoveIn(refreshHajatan(refreshLeague(refreshTasks(refreshExpress(refreshMarket(refreshTrain(refillOrders(expireContracts(refreshRace(settleHouses(settleSeason(settleKnown(state)))))))))))))));
+    return growPlots(settleRewardBox(settleMoveIn(refreshHajatan(refreshLeague(refreshTasks(refreshExpress(refreshMarket(refreshTrain(refillOrders(expireContracts(refreshRace(settleHouses(settleKnown(state))))))))))))));
   }
 
   /** Takes on the state a rule returns, or reports why it refused. */

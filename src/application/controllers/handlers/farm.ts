@@ -17,6 +17,7 @@ import { pondFish } from '@/domain/world/perks';
 import { staffed } from '@/domain/town/workers';
 import { cropTimeFactor } from '@/domain/store/boosters';
 import { cropCycleFactor, nightExtra } from '@/domain/daylight/cycle';
+import { cropWeatherFactor } from '@/domain/weather/weather';
 import { harvestCareXp } from '@/domain/farming/care';
 import type { Command, CommandResult, GameController } from '../gameController';
 
@@ -29,7 +30,7 @@ export function onPlantCrop(c: GameController, command: Command<'PLANT_CROP'>): 
   const crop = STARTER_CROPS[command.cropId];
   const res = plantCrop(
     c.state.cropPlots[plotIdx],
-    crop && { ...crop, growthDurationMs: Math.round(crop.growthDurationMs * cropTimeFactor(c.state) * cropCycleFactor(c.state, command.timestampMs)) },
+    crop && { ...crop, growthDurationMs: Math.round(crop.growthDurationMs * cropTimeFactor(c.state) * cropCycleFactor(c.state, command.timestampMs) * cropWeatherFactor(command.timestampMs)) },
     c.state.currency,
     c.state.level,
     command.timestampMs,

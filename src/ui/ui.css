@@ -2127,3 +2127,18 @@
     height: 44px;
   }
 }
+
+/* the weather: floating at the right edge on a narrow screen, in the top strip where there is room */
+#ui-overlay .kk-weather {
+  position: fixed;
+  right: 8px;
+  top: 22vh;
+}
+@media (min-width: 900px), (orientation: landscape) and (max-height: 500px) {
+  #ui-overlay .kk-weather {
+    position: relative;
+    top: auto;
+    right: auto;
+    margin-left: 8px;
+  }
+}

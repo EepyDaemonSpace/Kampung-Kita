@@ -35,15 +35,14 @@ describe('village projects', () => {
     expect(give(start({ level: 6 }), 'irigasi', 'koin', 1)).toMatchObject({ ok: false, error: 'LOCKED' });
   });
 
-  it('irrigation keeps the rice yield all year and allows one more field', () => {
+  it('irrigation gives one more rice per planting', () => {
     const c = start();
     finish(c, 'irigasi');
     expect(hasProject(c.getState(), 'irigasi')).toBe(true);
     const state = c.getState();
     const plot = state.cropPlots[5];
-    const dry = { ...state, seasonAnchor: state.lastSimAt - 4 * 86_400_000 };
-    const wet = { ...state, seasonAnchor: state.lastSimAt };
-    expect(planting(dry, plot, undefined, 'padi', false).units).toBe(planting(wet, plot, undefined, 'padi', false).units);
+    const before = start().getState();
+    expect(planting(state, plot, undefined, 'padi', false).units).toBe(planting(before, before.cropPlots[5], undefined, 'padi', false).units + 1);
   });
 
   it('the bridge brings the train back in 90 minutes', () => {

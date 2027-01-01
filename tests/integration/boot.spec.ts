@@ -530,13 +530,13 @@ test('town building: a well beside a house lets it grow, and the needs view show
 });
 
 
-test('the game day turns to night on its own clock, and soil and season show on a field', async ({ page }) => {
+test('the game day turns to night on its own clock, and soil and weather show on a field', async ({ page }) => {
   // a game day is 12 minutes: 8 of light, 4 of night
   const dawn = Math.ceil(new Date(2027, 0, 5, 12, 0).getTime() / 720_000) * 720_000;
   await page.clock.install({ time: dawn + 60_000 });
   const errors = await openTown(page);
   await expect(page.getByTestId('hud-clock')).toContainText(/\d:\d\d/);
-  await expect(page.getByTestId('hud-season')).toContainText(/Hujan|Kemarau/);
+  await expect(page.getByTestId('hud-weather')).toContainText(/Cerah|Berawan|Hujan|Panas/);
   await page.screenshot({ path: 'production/qa/evidence/phase6/noon.png' });
 
   await page.clock.setSystemTime(dawn + 9 * 60_000);

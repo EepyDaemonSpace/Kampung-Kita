@@ -1,4 +1,4 @@
-/** What the current level and season mean for this town's fields and orders. Pure. */
+/** What the current level and village projects mean for this town's fields and orders. Pure. */
 import { ECONOMY, priceOf, sellValue } from '@/data/balance/economy';
 import { baseId, specialNeeded } from '@/domain/inventory/inventory';
 import { priceFactor } from '@/domain/market/prices';
@@ -10,7 +10,6 @@ import { danaBonus } from '@/domain/projects/dana';
 import { coffeeTeaFactor, marketDayFactor } from '@/domain/world/perks';
 import { hasProject } from '@/domain/projects/projects';
 import { orderTrustBonus } from '@/domain/trust/trust';
-import { seasonAt, seasonDelta, seasonPrice, type Season } from './season';
 import type { CropPlotState } from '@/domain/farming/farming';
 import type { TownOrder } from '@/domain/orders/orders';
 import type { GameState } from '@/domain/world/starterWorld';
@@ -22,29 +21,21 @@ export const soilMatters = (state: GameState): boolean => state.level >= ECONOMY
 export const startSoil = (state: GameState, plot: CropPlotState, field: PlacedBuilding | undefined): number =>
   plot.soil ?? (field && state.world.terrain[field.originY][field.originX] === 'fertile' ? ECONOMY.soil.max : ECONOMY.soil.start);
 
-export const currentSeason = (state: GameState): Season | null =>
-  state.seasonAnchor === null ? null : seasonAt(state.seasonAnchor, state.lastSimAt);
-
 /** What planting this crop here would do, decided now so the picker shows what will grow. */
 export function planting(state: GameState, plot: CropPlotState, field: PlacedBuilding | undefined, cropId: string, compost: boolean) {
   const useCompost = compost && state.compost > 0 && soilMatters(state);
   const soil = plantSoil(startSoil(state, plot, field), plot.lastCrop, cropId, useCompost);
-  const season = currentSeason(state);
-  let delta = season ? seasonDelta(season, cropId) : 0;
-  // irrigation: no dry-season penalty, and the crops that love the rains get them all year
-  if (season === 'kemarau' && hasProject(state, 'irigasi')) delta = Math.max(delta, seasonDelta('hujan', cropId), 0);
+  const delta = hasProject(state, 'irigasi') ? ((ECONOMY.projects.irigasi.cropBonus as Record<string, number>)[cropId] ?? 0) : 0;
   const units = soilMatters(state) ? yieldFor(soil, delta) : Math.max(1, ECONOMY.crops[cropId as keyof typeof ECONOMY.crops].yield + delta);
   const special = state.level >= ECONOMY.introducedAtLevel.quality && soil >= ECONOMY.quality.fertilityForSpecialHarvest;
   return { soil, units, useCompost, special };
 }
 
-/** The list value of goods sold today: season, price drop and starred units included. */
+/** The list value of goods sold today: price drop and starred units included. */
 export function marketValue(state: GameState, good: string, quantity: number, special = 0): number {
-  const season = currentSeason(state);
   return (
     priceOf(good) *
     (quantity + special * (ECONOMY.quality.priceMultiplier - 1)) *
-    (season ? seasonPrice(season, good) : 1) *
     priceFactor(state, good, quantity) *
     nightPriceFactor(state, good)
   );
@@ -53,8 +44,7 @@ export function marketValue(state: GameState, good: string, quantity: number, sp
 /** Koin for selling to the lumbung. */
 export function sellPay(state: GameState, itemId: string, quantity: number): number {
   const good = baseId(itemId);
-  const season = currentSeason(state);
-  return Math.round(sellValue(itemId, quantity) * (season ? seasonPrice(season, good) : 1) * priceFactor(state, good, quantity) * nightPriceFactor(state, good) * marketDayFactor(state) * coffeeTeaFactor(state, good));
+  return Math.round(sellValue(itemId, quantity) * priceFactor(state, good, quantity) * nightPriceFactor(state, good) * marketDayFactor(state) * coffeeTeaFactor(state, good));
 }
 
 /** An order's koin today: prices, starred goods it would take, nearby houses and trust. */

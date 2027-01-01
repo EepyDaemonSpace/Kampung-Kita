@@ -24,8 +24,8 @@ export const MILL_WHEELS: Record<string, MillWheel[]> = {
   up_penggilingan: [{ art: 'up_penggilingan', x: 167.2 / 691, y: 224.4 / 442, long: 64.5 / 691, short: 47.9 / 691, lean: 1.11, water: { x: 96 / 691, y: 236 / 442, w: 140 / 691, h: 77 / 442 } }],
   // the water boxes are printed by mill_wheel.py
   landmark_irigasi: [
-    { art: 'irigasi_l', x: 300 / 1152, y: 615 / 914, long: 42 / 1152, short: 28 / 1152, lean: 1.491, water: { x: 258 / 1152, y: 506 / 914, w: 211 / 1152, h: 234 / 914 } },
-    { art: 'irigasi_r', x: 787 / 1152, y: 599 / 914, long: 58 / 1152, short: 44 / 1152, lean: 0.872, water: { x: 662 / 1152, y: 435 / 914, w: 270 / 1152, h: 275 / 914 } },
+    { art: 'irigasi_l', x: 298 / 1152, y: 613 / 914, long: 61 / 1152, short: 38 / 1152, lean: 1.436, water: { x: 258 / 1152, y: 506 / 914, w: 211 / 1152, h: 234 / 914 } },
+    { art: 'irigasi_r', x: 780 / 1152, y: 605 / 914, long: 83 / 1152, short: 61.2 / 1152, lean: 0.841, water: { x: 662 / 1152, y: 435 / 914, w: 270 / 1152, h: 275 / 914 } },
   ],
 };
 

@@ -25,10 +25,12 @@ export class SaveManager {
     return nextRev;
   }
 
-  async loadGame(): Promise<{ state: GameState; savedAt: number; revision: number } | null> {
+  /** `ready`: what else the caller waits for before it shows the town; saving stays off until then. */
+  async loadGame(ready?: Promise<unknown>): Promise<{ state: GameState; savedAt: number; revision: number } | null> {
     // stays set if the load fails: better not to save than to overwrite what could not be read
     this.loading = true;
     const payload = await this.adapter.load();
+    await ready;
     this.loading = false;
     if (!payload) return null;
     this.revision = payload.revision;

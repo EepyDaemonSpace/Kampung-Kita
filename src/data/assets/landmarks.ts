@@ -19,7 +19,8 @@ export const LIVING_LANDMARKS: Record<string, LivingLandmark> = {
   landmark_pasar_besar: stroll([[-190, 12], [-20, 100], [20, 100], [190, 12]]),
   landmark_balai_desa: stroll([[-219, 8], [-136, 53], [-15, 99], [122, 38]]),
   landmark_gapura: stroll([[10, 112], [75, 78], [140, 45], [196, 14]]),
-  landmark_alun_alun: stroll([[-184, 9], [-83, 68], [0, 83], [30, 68]]),
+  // an open lane along the front of the paving, clear of the lamps, statues, flower beds and fountain
+  landmark_alun_alun: { walk: { path: [[-157, -13], [-102, 17], [-53, 47], [-31, 68], [7, 70]], people: 3, seconds: 20 } },
   landmark_stasiun: stroll([[-10, 112], [60, 77], [130, 42], [190, 12]]),
   landmark_candi: stroll([[-214, 14], [-22, 115], [22, 115], [214, 14]]),
   landmark_jembatan: {

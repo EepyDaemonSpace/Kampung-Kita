@@ -81,7 +81,8 @@ export function drawIsland(
     const front = Math.max(...shape.cells.map((cell) => cell.y)) + 1;
     const west = Math.min(...shape.cells.map((cell) => cell.x));
     const east = Math.max(...shape.cells.map((cell) => cell.x)) + 1;
-    const shoreFrom = gridToScreen(west, front);
+    // the front row's own west end: the extra land behind the waterfall is wider than the beach
+    const shoreFrom = gridToScreen(Math.min(...shape.cells.filter((cell) => cell.y === front - 1).map((cell) => cell.x)), front);
     const shoreTo = gridToScreen(east, front);
     const beach = new Path2D();
     beach.moveTo(shoreFrom.x, shoreFrom.y);
@@ -224,17 +225,33 @@ export function drawIsland(
     if (!still) scene.tweens.add({ targets: image, x: x + 60 + (w % 90), duration: 14_000 + (w % 97) * 120, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   };
 
+  /** A copy of a picture faded towards the sky, for the far range. */
+  const hazed = (art: string): string => {
+    const key = `${art}_far`;
+    const source = scene.textures.get(art).getSourceImage() as HTMLImageElement;
+    const canvas = scene.textures.exists(key) ? null : scene.textures.createCanvas(key, source.width, source.height);
+    if (canvas) {
+      const g = canvas.getContext();
+      g.drawImage(source, 0, 0);
+      g.globalCompositeOperation = 'source-atop';
+      g.fillStyle = 'rgba(122,181,232,0.6)';
+      g.fillRect(0, 0, source.width, source.height);
+      canvas.refresh();
+    }
+    return key;
+  };
+
   const stand = (piece: Scenery) => {
     const size = sizes[piece.art];
     if (!size || !scene.textures.exists(piece.art)) return;
     const p = gridToScreen(piece.x, piece.y);
     const image = scene.add
-      .image(p.x, p.y, piece.art)
+      .image(p.x, p.y, piece.far ? hazed(piece.art) : piece.art)
       .setOrigin(0.5, /volcano|peak|hill/.test(piece.art) ? 0.86 : 0.9)
       .setDisplaySize(size.width * piece.scale, size.height * piece.scale)
       .setFlipX(piece.flip)
       // the volcano behind everything; along the back edges, whatever stands farther back is covered
-      .setDepth(piece.art === 'world_volcano' ? -9 : piece.x < 0 || piece.y < 0 ? -8 + (piece.x + piece.y) / 1000 : depthOf(piece.x, piece.y));
+      .setDepth(piece.far ? -11 + (piece.x + piece.y) / 1000 : piece.art === 'world_volcano' ? -9 : piece.x < 0 || piece.y < 0 ? -8 + (piece.x + piece.y) / 1000 : depthOf(piece.x, piece.y));
     if (piece.art === 'world_oak') image.setTint(0xd2e6bc); // toned to sit with the pines and the forest
     // a breeze through the back forest: one tree in six, so a phone is not asked to move them all
     if (!still && /world_(oak|pine)/.test(piece.art) && noise(piece.x, piece.y, 95) < 0.16) {
@@ -287,7 +304,8 @@ export function drawIsland(
         const p = gridToScreen(x, Math.max(...shape.cells.map((cell) => cell.y)) + 1);
         return { x: p.x, y: p.y + CLIFF };
       };
-      animateBackdrop(scene, pieces, sizes, course, [under(Math.min(...shape.cells.map((cell) => cell.x))), under(Math.max(...shape.cells.map((cell) => cell.x)) + 1)], water);
+      const low = Math.max(...shape.cells.map((cell) => cell.y));
+      animateBackdrop(scene, pieces, sizes, course, [under(Math.min(...shape.cells.filter((cell) => cell.y === low).map((cell) => cell.x))), under(Math.max(...shape.cells.map((cell) => cell.x)) + 1)], water);
     }
     onArt();
   });

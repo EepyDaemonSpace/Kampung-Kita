@@ -5,7 +5,7 @@ import { useGameStore } from '@/ui/stores/useGameStore';
 const hud = import.meta.glob<string>('@/assets/gen/hud_*.webp', { eager: true, import: 'default' });
 
 export type IconName =
-  | 'account' | 'build' | 'buildings' | 'check' | 'close' | 'cloud' | 'coin' | 'guide'
+  | 'account' | 'build' | 'buildings' | 'check' | 'close' | 'cloud' | 'coin' | 'guide' | 'hot'
   | 'crown' | 'dry' | 'flame' | 'happiness' | 'inventory' | 'language' | 'lock' | 'music' | 'orders' | 'pause'
   | 'jamu' | 'mood_fine' | 'mood_happy' | 'mood_unhappy' | 'moon' | 'population' | 'rain' | 'settings' | 'sound'
   | 'kepeng' | 'star' | 'sun' | 'timer' | 'upgrade' | 'warning';

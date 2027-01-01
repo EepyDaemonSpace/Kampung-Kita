@@ -7,6 +7,8 @@ import SCENERY_SIZES from '@/assets/gen/world/world.json';
 import { drawIsland, SKY_COLOR } from '@/game/rendering/island';
 import { isBuilt } from '@/domain/town/construction';
 import { daylightAt } from '@/domain/daylight/daylight';
+import { weatherAt, type Weather } from '@/domain/weather/weather';
+import { WeatherFx } from '@/game/fx/weather';
 import { gameMinuteOfDay } from '@/domain/daylight/cycle';
 import { distance, needsMet, nextStage } from '@/domain/town/needs';
 import { HILLS, PATCH, patchMs, patchKey, patchType, patchAt } from '@/domain/forest/logging';
@@ -160,6 +162,8 @@ export class WorldScene extends Phaser.Scene {
   private structures: Phaser.GameObjects.GameObject[] = [];
   private fxLayer!: Phaser.GameObjects.Container;
   private clouds: Phaser.GameObjects.Image[] = [];
+  private weatherFx!: WeatherFx;
+  private weather: Weather = 'cerah';
   /** The patch of shade each cloud throws on the ground, moving with it. */
   private cloudShadows: Phaser.GameObjects.Image[] = [];
   /** The rice mills' wheels, each laid over its own picture and turned every frame. */
@@ -273,6 +277,7 @@ export class WorldScene extends Phaser.Scene {
     this.previewGraphics = this.add.graphics().setDepth(DEPTH.preview);
     this.fxLayer = this.add.container(0, 0).setDepth(500);
     this.wash = this.add.rectangle(0, 0, 40000, 40000, 0, 0).setDepth(DEPTH.wash);
+    this.weatherFx = new WeatherFx(this, DEPTH.wash);
     this.glowing = false;
     this.lightAt = -Infinity;
     if (!this.textures.exists('kk_glow')) {
@@ -850,8 +855,11 @@ export class WorldScene extends Phaser.Scene {
       ? { tint: 0, alpha: 0, glow: false }
       : daylightAt(gameMinuteOfDay(Date.now()));
     this.wash.setFillStyle(tint, alpha);
+    const { lastSimAt } = this.state();
+    this.weather = weatherAt(lastSimAt);
+    const thick = this.weatherFx.set(this.weather);
     // fainter at night, when a pale patch over the town stands out
-    for (const cloud of this.clouds) cloud.setAlpha(CLOUD_ALPHA * (1 - alpha * 1.5));
+    for (const cloud of this.clouds) cloud.setAlpha(CLOUD_ALPHA * thick * (1 - alpha * 1.5));
     // and no shade by night: there is no sun to throw it
     for (const shade of this.cloudShadows) shade.setAlpha(SHADE_ALPHA * (1 - alpha * 2));
     if (glow !== this.glowing) {
@@ -869,7 +877,7 @@ export class WorldScene extends Phaser.Scene {
         const at = gridToScreen(b.originX + b.footprint.width / 2, b.originY + b.footprint.height / 2);
         return view.contains(at.x, at.y);
       });
-    soundEngine.setAmbience({ field: inView('sawah'), market: inView('warung') });
+    soundEngine.setAmbience({ field: inView('sawah'), market: inView('warung'), weather: this.weather });
   }
 
   update(time: number, delta: number): void {
@@ -880,6 +888,7 @@ export class WorldScene extends Phaser.Scene {
       this.updateAmbience();
     }
     if (useGameStore.getState().reducedMotion) return;
+    this.weatherFx.update(delta);
     // from the clock, not a tween: the bubbles are rebuilt every second and must not jump
     for (const { box, y } of this.bobbers) box.y = y + Math.sin(time / 220) * 3;
     for (const c of this.critters) {
