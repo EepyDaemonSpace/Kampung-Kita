@@ -23,6 +23,7 @@ function Board({ week }: { week: number }): React.ReactElement {
   const { locale } = useGameStore();
   const [rows, setRows] = useState<BoardRow[] | null | 'wait'>('wait');
   const [signedIn, setSignedIn] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     void cloudAdapter.weeklyBoard(week).then(setRows, () => setRows(null));
@@ -47,11 +48,12 @@ function Board({ week }: { week: number }): React.ReactElement {
         ))
       )}
       {!signedIn && cloudAdapter.isConfigured() && (
-        <button type="button" className="kk-btn gold" data-testid="btn-board-google" onClick={() => void cloudAdapter.signInWithGoogle()}>
+        <button type="button" className="kk-btn gold" data-testid="btn-board-google" onClick={() => void cloudAdapter.signInWithGoogle().then((r) => setFailed(!r.ok))}>
           <GoogleIcon />
           {t(locale, 'board.signin')}
         </button>
       )}
+      {failed && <span role="alert">{t(locale, 'cloud.error')}</span>}
       <span>{t(locale, 'board.hint')}</span>
     </div>
   );

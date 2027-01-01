@@ -14,14 +14,16 @@ export function SettingsModal(): React.ReactElement | null {
   const [sfxMuted, setSfxMuted] = useState(soundEngine.isSfxMuted());
 
   const [signedIn, setSignedIn] = useState(false);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
+    setFailed(false);
     if (settingsOpen) void cloudAdapter.getSessionUserId().then((id) => setSignedIn(id !== null));
   }, [settingsOpen]);
 
   if (!settingsOpen) return null;
 
   // a guest goes straight to Google; without a server set up, the window says why it cannot
-  const account = () => (!signedIn && cloudAdapter.isConfigured() ? void cloudAdapter.signInWithGoogle() : toggleCloud());
+  const account = () => (!signedIn && cloudAdapter.isConfigured() ? void cloudAdapter.signInWithGoogle().then((r) => setFailed(!r.ok)) : toggleCloud());
 
   return (
     <Panel dialog testId="settings-modal" title={t(locale, 'settings.title')} onClose={toggleSettings}>
@@ -91,6 +93,7 @@ export function SettingsModal(): React.ReactElement | null {
       <button type="button" className="kk-btn" data-testid="btn-settings-cloud" onClick={account}>
         {signedIn ? <Icon name="cloud" size={24} /> : <GoogleIcon />} {t(locale, signedIn ? 'settings.cloud' : 'cloud.google')}
       </button>
+      {failed && <span role="alert">{t(locale, 'cloud.error')}</span>}
       <nav className="kk-legal">
         <a data-testid="link-privacy" href="./privacy.html" target="_blank" rel="noopener">
           {t(locale, 'settings.privacy')}

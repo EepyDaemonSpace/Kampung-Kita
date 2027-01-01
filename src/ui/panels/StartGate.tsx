@@ -8,7 +8,8 @@ import { GoogleIcon } from '@/ui/theme';
 
 /**
  * What stands between opening the game and playing it: anyone not signed in with Google picks Google or guest (every
- * visit), and a kampung without a name gets one. There is no way to close it.
+ * visit), and a kampung without a name gets one. There is no way to close it. It comes back during play when the server
+ * ends a Google sign-in.
  */
 export function StartGate(): React.ReactElement | null {
   const { locale, setVillageName } = useGameStore();
@@ -41,6 +42,16 @@ export function StartGate(): React.ReactElement | null {
       });
   }, []);
 
+  useEffect(
+    () =>
+      cloudAdapter.onSessionChange(() => {
+        if (!cloudAdapter.signInExpired()) return;
+        setUserId(null);
+        setStep('choose');
+      }),
+    [],
+  );
+
   useEffect(() => {
     if (step === 'done') gameStarted();
   }, [step]);
@@ -67,12 +78,12 @@ export function StartGate(): React.ReactElement | null {
             <p>{t(locale, 'cloud.wait')}</p>
           ) : step === 'choose' ? (
             <div style={{ display: 'grid', gap: 12 }}>
-              <p>{t(locale, 'gate.body')}</p>
+              <p>{t(locale, cloudAdapter.signInExpired() ? 'gate.expired' : 'gate.body')}</p>
               <button type="button" className="kk-btn gold wide" data-testid="btn-gate-google" onClick={() => void cloudAdapter.signInWithGoogle().then((r) => setFailed(!r.ok), () => setFailed(true))}>
                 <GoogleIcon />
                 {t(locale, 'cloud.google')}
               </button>
-              <button type="button" className="kk-btn wide" data-testid="btn-gate-guest" onClick={() => void needName(null)}>
+              <button type="button" className="kk-btn wide" data-testid="btn-gate-guest" onClick={() => (cloudAdapter.playAsGuest(), void needName(null))}>
                 {t(locale, 'gate.guest')}
               </button>
               {failed && <span role="alert">{t(locale, 'cloud.error')}</span>}

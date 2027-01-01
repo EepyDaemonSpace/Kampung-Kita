@@ -21,6 +21,24 @@ describe('save schema, rolling backups, and corrupt recovery (GDD §23.3)', () =
     expect((await adapter.load())?.state.currency).toBe(1000);
   });
 
+  it('keeps saving off until the sign-in is read too, since the stored town is not on screen before that', async () => {
+    const adapter = new MemorySaveAdapter();
+    const rich = createInitialGameState(1_000_000);
+    await new SaveManager(adapter).saveGame({ ...rich, currency: 999 }, 1_000_000);
+
+    const manager = new SaveManager(adapter);
+    let signInRead = () => {};
+    const loading = manager.loadGame(new Promise<void>((resolve) => (signInRead = resolve)));
+    await new Promise((resolve) => setTimeout(resolve)); // the store has long answered
+    await manager.saveGame(createInitialGameState(1_000_100), 1_000_100);
+    expect((await adapter.load())?.state.currency).toBe(999);
+
+    signInRead();
+    expect((await loading)?.state.currency).toBe(999);
+    await manager.saveGame({ ...rich, currency: 1000 }, 1_000_200);
+    expect((await adapter.load())?.state.currency).toBe(1000);
+  });
+
   it('validates and round-trips a save through SaveManager', async () => {
     const adapter = new MemorySaveAdapter();
     const manager = new SaveManager(adapter);
