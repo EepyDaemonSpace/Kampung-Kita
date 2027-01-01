@@ -75,7 +75,9 @@ export function App(): React.ReactElement {
     const controller = new GameController(createInitialGameState());
     // no waiting while developing; tests and every build keep the real timers
     controller.instant = import.meta.env.MODE === 'development';
-    const saveManager = new SaveManager(new IndexedDbSaveAdapter());
+    const saveManager = new SaveManager(new IndexedDbSaveAdapter(), (problem) => useGameStore.getState().setSaveProblem(problem));
+    // a failed save is told to the player, and the next one tries again
+    const saveHere = (now?: number) => void saveManager.saveGame(controller.getState(), now).catch((error: unknown) => console.warn('save failed:', error));
     // Kepeng from playing is for accounts: a guest until the stored sign-in says otherwise
     let userId: string | null = null;
     const setUser = (id: string | null, guest: boolean) => {
@@ -187,7 +189,7 @@ export function App(): React.ReactElement {
       saveQueued = true;
       queueMicrotask(() => {
         saveQueued = false;
-        void saveManager.saveGame(controller.getState());
+        saveHere();
       });
     };
 
@@ -228,7 +230,7 @@ export function App(): React.ReactElement {
     };
     const saveEverywhere = () => {
       const now = Date.now();
-      void saveManager.saveGame(controller.getState(), now);
+      saveHere(now);
       if (synced && !townIsReal && !useGameStore.getState().cloudOpen) void syncOnline(createSavePayload(controller.getState(), saveManager.getRevision() + 1, now));
       if (synced) void syncTown();
     };
@@ -273,9 +275,7 @@ export function App(): React.ReactElement {
       tickHealthy(readyThings(controller.getState()).length);
     }, 1000);
 
-    const fallbackSaveTimer = window.setInterval(() => {
-      void saveManager.saveGame(controller.getState());
-    }, 45_000);
+    const fallbackSaveTimer = window.setInterval(saveHere, 45_000);
 
     const onVisibilityChange = () => {
       // coming back: find out at once if another device took over

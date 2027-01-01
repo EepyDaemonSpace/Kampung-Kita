@@ -8,6 +8,7 @@ const DB_NAME = 'kampung_kita_db';
 const DB_VERSION = 1;
 const STORE_NAME = 'saves';
 const PRIMARY_KEY = 'guest_primary';
+/** The save before this one, then one that moves on every hour, then one that moves on every day. */
 const BACKUP_KEYS = ['guest_backup_0', 'guest_backup_1', 'guest_backup_2'] as const;
 /** The last save from before the current schema. Never rotated, so a bad conversion can be undone. */
 const PRE_UPGRADE_KEY = `guest_pre_v${CURRENT_SAVE_SCHEMA_VERSION}`;
@@ -15,6 +16,27 @@ const PRE_UPGRADE_KEY = `guest_pre_v${CURRENT_SAVE_SCHEMA_VERSION}`;
 const isOlder = (save: unknown): boolean =>
   ((save as { schemaVersion?: number } | null)?.schemaVersion ?? CURRENT_SAVE_SCHEMA_VERSION) <
   CURRENT_SAVE_SCHEMA_VERSION;
+
+const HOUR_MS = 3_600_000;
+
+/** Whether a backup may be replaced: it is missing, old enough, or from a clock that ran ahead. */
+function isDue(backup: unknown, ageMs: number, now: number): boolean {
+  const at = (backup as { savedAt?: unknown } | null)?.savedAt;
+  return typeof at !== 'number' || at > now || now - at >= ageMs;
+}
+
+/** What to write for a new save. The older backups wait their turn: the game saves every second. */
+function rotate(payload: SavePayload, previous: unknown, hourly: unknown, daily: unknown): Array<{ key: string; value: unknown }> {
+  const writes: Array<{ key: string; value: unknown }> = [{ key: PRIMARY_KEY, value: payload }];
+  if (!previous) return writes;
+  if (isOlder(previous)) writes.push({ key: PRE_UPGRADE_KEY, value: previous });
+  writes.push({ key: BACKUP_KEYS[0], value: previous });
+  if (isDue(hourly, HOUR_MS, payload.savedAt)) {
+    writes.push({ key: BACKUP_KEYS[1], value: previous });
+    if (hourly && isDue(daily, 24 * HOUR_MS, payload.savedAt)) writes.push({ key: BACKUP_KEYS[2], value: hourly });
+  }
+  return writes;
+}
 
 export interface SaveStorageAdapter {
   save(payload: SavePayload): Promise<void>;
@@ -56,6 +78,8 @@ function idbPutMany(
     }
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
+    // a full disk shows up here, when the writes are kept, and never as an error
+    tx.onabort = () => reject(tx.error ?? new Error('The save was not kept'));
   });
 }
 
@@ -68,26 +92,10 @@ export class IndexedDbSaveAdapter implements SaveStorageAdapter {
 
     const db = await openDb();
     try {
-      const existingPrimary = await idbGet(db, PRIMARY_KEY);
-      const b0 = await idbGet(db, BACKUP_KEYS[0]);
-      const b1 = await idbGet(db, BACKUP_KEYS[1]);
-
-      const writes: Array<{ key: string; value: unknown }> = [
-        { key: PRIMARY_KEY, value: validated.payload },
-      ];
-      if (isOlder(existingPrimary)) {
-        writes.push({ key: PRE_UPGRADE_KEY, value: existingPrimary });
-      }
-      if (existingPrimary) {
-        writes.push({ key: BACKUP_KEYS[0], value: existingPrimary });
-      }
-      if (b0) {
-        writes.push({ key: BACKUP_KEYS[1], value: b0 });
-      }
-      if (b1) {
-        writes.push({ key: BACKUP_KEYS[2], value: b1 });
-      }
-      await idbPutMany(db, writes);
+      const previous = await idbGet(db, PRIMARY_KEY);
+      const hourly = await idbGet(db, BACKUP_KEYS[1]);
+      const daily = await idbGet(db, BACKUP_KEYS[2]);
+      await idbPutMany(db, rotate(validated.payload, previous, hourly, daily));
     } finally {
       db.close();
     }
@@ -113,7 +121,7 @@ export class IndexedDbSaveAdapter implements SaveStorageAdapter {
 }
 
 /**
- * In-memory adapter implementing identical 3-backup rotation for unit tests.
+ * In-memory adapter with the same backups, for unit tests.
  */
 export class MemorySaveAdapter implements SaveStorageAdapter {
   readonly store = new Map<string, unknown>();
@@ -123,15 +131,8 @@ export class MemorySaveAdapter implements SaveStorageAdapter {
     if (!validated.ok) {
       throw new Error(`Refusing to write invalid save: ${validated.error}`);
     }
-    const existingPrimary = this.store.get(PRIMARY_KEY);
-    const b0 = this.store.get(BACKUP_KEYS[0]);
-    const b1 = this.store.get(BACKUP_KEYS[1]);
-
-    if (b1) this.store.set(BACKUP_KEYS[2], b1);
-    if (b0) this.store.set(BACKUP_KEYS[1], b0);
-    if (isOlder(existingPrimary)) this.store.set(PRE_UPGRADE_KEY, existingPrimary);
-    if (existingPrimary) this.store.set(BACKUP_KEYS[0], existingPrimary);
-    this.store.set(PRIMARY_KEY, validated.payload);
+    const [previous, hourly, daily] = [PRIMARY_KEY, BACKUP_KEYS[1], BACKUP_KEYS[2]].map((key) => this.store.get(key));
+    for (const { key, value } of rotate(validated.payload, previous, hourly, daily)) this.store.set(key, value);
   }
 
   async load(): Promise<SavePayload | null> {
