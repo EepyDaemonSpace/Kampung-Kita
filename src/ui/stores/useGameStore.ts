@@ -1,4 +1,5 @@
 import { readVillageName, writeVillageName } from '@/persistence/villageName';
+import type { SaveProblem } from '@/persistence/save-manager/saveManager';
 import { openDraft, type Draft } from '@/application/layoutDraft';
 import { create } from 'zustand';
 import type { GameState } from '@/domain/world/starterWorld';
@@ -27,6 +28,9 @@ export interface GameUiStore {
   /** Another device is playing this account; only a reload takes it back. */
   elsewhere: boolean;
   setElsewhere: () => void;
+  /** Why this device is not keeping the town; null while it is. */
+  saveProblem: SaveProblem | null;
+  setSaveProblem: (problem: SaveProblem | null) => void;
   settingsOpen: boolean;
   /** The kampung's name, shown on the level badge; empty until the start screen has one. */
   villageName: string;
@@ -202,6 +206,9 @@ export const useGameStore = create<GameUiStore>((set, get) => ({
   setGuest: (guest) => set({ guest }),
   elsewhere: false,
   setElsewhere: () => set({ elsewhere: true }),
+  saveProblem: null,
+  // every save reports, once a second: only a change is worth redrawing for
+  setSaveProblem: (saveProblem) => set((s) => (s.saveProblem === saveProblem ? s : { saveProblem })),
   setSelectedTile: (selectedTile, selectedBuildingInstanceId) =>
     set({
       selectedTile,

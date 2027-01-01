@@ -34,6 +34,7 @@ export function MainHud(): React.ReactElement {
     placingBuildingId,
     sowing,
     lastError,
+    saveProblem,
     locale,
     buildMenuOpen,
     inventoryOpen,
@@ -222,6 +223,13 @@ export function MainHud(): React.ReactElement {
         <TipsList />
         {/* messages float over the game, under the bar at the top, and close themselves */}
         <div className="kk-toasts">
+          {/* stays until a save works: closing the game now would lose progress */}
+          {saveProblem && (
+            <div role="alert" data-testid="save-problem" className="kk-toast">
+              <Icon name="warning" /> {t(locale, `save.problem.${saveProblem}`)}
+            </div>
+          )}
+
           {lastError && (
             <div role="alert" data-testid="placement-error" className="kk-toast">
               <Icon name="warning" /> {t(locale, `error.${lastError}`)}

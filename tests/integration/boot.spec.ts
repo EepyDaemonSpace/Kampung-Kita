@@ -282,6 +282,30 @@ async function openTown(page: Page, materials: Record<string, number> = {}, patc
   return errors;
 }
 
+test('a full device says the town is not being saved, until it can be again', async ({ page }) => {
+  await page.addInitScript(() => {
+    // what a full disk does: the write is taken, then the whole transaction is given up
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (this: IDBObjectStore, ...args: Parameters<typeof put>) {
+      const request = put.apply(this, args);
+      if ((window as unknown as { full?: boolean }).full) this.transaction.abort();
+      return request;
+    };
+  });
+  const errors = await openTown(page);
+  const warning = page.getByTestId('save-problem');
+  await expect(warning).toHaveCount(0);
+  await page.evaluate(() => Object.assign(window, { full: true }));
+  await expect(warning).toBeVisible({ timeout: 20_000 });
+  await page.screenshot({ path: 'production/qa/evidence/save-problem/desktop.png' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(warning).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: 'production/qa/evidence/save-problem/mobile.png' });
+  await page.evaluate(() => Object.assign(window, { full: false }));
+  await expect(warning).toHaveCount(0, { timeout: 20_000 });
+  expect(errors).toEqual([]);
+});
+
 test('town services: train, market, tasks, jamu and a bigger lumbung', async ({ page }) => {
   const errors = await openTown(page);
 
